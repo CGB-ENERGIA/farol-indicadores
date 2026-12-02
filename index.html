@@ -2102,7 +2102,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
         <strong>Arraste aqui os arquivos do SIGA</strong>
         <span class="muted">ou <label for="f-arq">escolha os arquivos</label> no computador</span>
         <span class="muted" style="font-size:12px">Também aceita o <b>Relatório de Produção</b> (UPS), a planilha <b>EQUIPES E FREQUÊNCIA</b> (escala) os relatórios do SISCO <b>RelatorioNaoConformidades</b> (defeitos) e <b>Fiscalização</b> (notas do Tático), as <b>interrupções de trafo</b> (data_…) e a <b>BASE AÇÃO TRAFO</b>, do jeito que saem do sistema</span>
-        <input type="file" id="f-arq" accept=".xlsx,.xls" multiple hidden>
+        <input type="file" id="f-arq" accept=".xlsx,.xls,.csv" multiple hidden>
       </div>
       <div class="arqs" id="arqs"></div>
       <div class="prog" id="prog-env" hidden><div class="prog-t"></div><div class="prog-b"><i></i></div></div>
@@ -5096,8 +5096,20 @@ function lerArquivo(file){
 }
 /* barra de progresso: id do bloco, fração 0..1 (null = indeterminado), texto; esconder com fr===false */
 function progSet(id,fr,txt){const b=$(id);if(!b)return;if(fr===false){b.hidden=true;return}b.hidden=false;b.querySelector('.prog-t').textContent=txt||'';const bar=b.querySelector('.prog-b');bar.classList.toggle('ind',fr==null);b.querySelector('i').style.width=fr==null?'':Math.round(Math.max(0,Math.min(1,fr))*100)+'%'}
+/* CSV (o SIGA às vezes exporta "Atividades-Centro ... .csv"): vira planilha lendo tudo como TEXTO.
+   Lido direto pelo XLSX, "01/12/26" viraria 12/jan (mês e dia trocados). Se falhar, devolve o arquivo original e o erro aparece na lista. */
+async function csvParaPlanilha(f){
+  if(!/\.csv$/i.test(f.name))return f;
+  try{
+    const buf=await f.arrayBuffer();let txt;
+    try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('windows-1252').decode(buf)}
+    txt=txt.replace(/^\uFEFF/,'');
+    const wb=XLSX.read(txt,{type:'string',raw:true});
+    return new File([XLSX.write(wb,{type:'array',bookType:'xlsx'})],f.name,{type:f.type||'text/csv'});
+  }catch(e){return f}
+}
 async function receber(files){
-  const lista=[...files].filter(f=>/\.xlsx?$/i.test(f.name));let feitos=0;
+  const lista=await Promise.all([...files].filter(f=>/\.(xlsx?|csv)$/i.test(f.name)).map(csvParaPlanilha));let feitos=0;
   const nomes=()=>lista.filter(f=>!f._ok).map(f=>f.name).slice(0,2).join(', ');
   progSet('prog-env',0,'Lendo 0 de '+lista.length+' arquivo(s)…');
   const novos=await Promise.all(lista.map(f=>new Promise(r=>setTimeout(r,0)).then(()=>lerArquivo(f)).then(x=>{f._ok=1;feitos++;progSet('prog-env',feitos/lista.length,'Lendo '+feitos+' de '+lista.length+' arquivo(s)'+(feitos<lista.length?' · '+nomes():' · concluído'));return x})));
