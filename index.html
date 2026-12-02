@@ -8577,7 +8577,8 @@ function trfIndicadores(E0,cc,BLc){
   {const L=Ob.slice().sort((a,b)=>a.fimObs<b.fimObs?-1:1),top=L.slice(0,8);
    out.push(card('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','Fechando a observação','Concluídos ainda dentro dos 90 dias, os que terminam primeiro',top.length?'<div class="tlst">'+top.map(e=>{const f=Math.max(0,Math.round((tMs(e.fimObs)-tMs(TR.ult))/T_DIA));return '<div class="clk" tabindex="0" data-tdet="t|'+esc(e.t)+'"><span><b class="mono">'+esc(e.t)+'</b> <small>'+esc(e.mun||'—')+' · serviço em '+dataBR(e.d)+'</small></span><span class="r">'+f+' dia'+(f===1?'':'s')+'<small>até '+dataBR(e.fimObs)+'</small></span></div>'}).join('')+'</div>'+(L.length>8?'<button type="button" class="tmais clk" data-tdet="ls|obs">+ '+(L.length-8)+' trafo(s) a mais · ver todos</button>':''):vz('Nenhum trafo em observação.')))}
 
-  return out.join('');
+  /* versão enxuta: só o essencial na tela (os demais blocos seguem no código) */
+  return [0,1,2,4].map(k=>out[k]||'').join('');
 }
 function renderTrf(){
   if(!TR)return;
