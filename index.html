@@ -1071,6 +1071,20 @@ section[data-pag^="trf-"] .ubar::before{right:72px;top:50%;width:92px;height:92p
 .tlg{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);font-weight:700;margin-top:10px}.tlg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 .tlst{display:grid}.tlst>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px dashed var(--line);align-items:center}.tlst>div:last-child{border-bottom:0}.tlst b.mono{font-size:13.5px}.tlst small{color:var(--muted);font-size:11.5px;font-weight:600}.tlst small+small{display:block}.tlst .tef{margin:0 6px}.tlst .r{text-align:right;font-weight:800;font-size:13px;white-space:nowrap}.tlst .r small{display:block}
 .tmais{font-size:11.5px;color:var(--muted);margin:8px 0 0;font-weight:600}.tvz{color:var(--muted);font-size:13px;padding:14px 0;text-align:center}
+.clk{cursor:pointer;border-radius:8px;transition:background .15s}.clk:hover{background:var(--hover,rgba(113,20,36,.06))}.clk:focus-visible{outline:2px solid var(--accent,#711424);outline-offset:2px}
+button.tmais{display:block;width:100%;background:none;border:0;padding:10px 0 2px;color:var(--accent,#711424);font:inherit;font-size:12px;font-weight:800;text-align:left}
+.tver{margin-top:14px;background:none;border:1px solid var(--line);border-radius:10px;padding:9px 14px;font:inherit;font-size:12.5px;font-weight:800;color:var(--accent,#711424);cursor:pointer}.tver:hover{background:rgba(113,20,36,.06)}
+#gavTrf{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(760px,94vw);max-height:90vh;border-radius:18px;overflow:hidden;box-shadow:0 24px 70px rgba(37,30,32,.35);z-index:72}#gavTrf>.gaveta-bd{min-height:0}#trfFundo{z-index:71;background:rgba(37,30,32,.45)}@media(max-width:600px){#gavTrf{width:96vw;max-height:92vh;border-radius:14px}}#gavTrf .gaveta-hd{gap:10px}#gavTrf .gaveta-hd>div{min-width:0;flex:1}#gavTrf .gaveta-hd h3{overflow:hidden;text-overflow:ellipsis}#gavTrf .gaveta-hd small{display:block;color:var(--muted);font-size:12px;font-weight:600;margin-top:2px}
+#gavTrf .gaveta-bd{gap:18px;overflow-x:hidden}.gvolta{background:none;border:1px solid var(--line);border-radius:10px;width:36px;height:36px;display:grid;place-items:center;cursor:pointer;color:var(--ink,inherit)}.gvolta[hidden]{display:none}
+.gk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.gk>div{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:var(--sunken,transparent)}.gk small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.gk b{display:block;font-size:22px;font-weight:900;margin-top:3px;font-variant-numeric:tabular-nums;line-height:1.1}.gk em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:3px}.gk b.ok{color:#2a8f30}.gk b.mal{color:#c8102e}
+.gsec{display:grid;gap:10px}.gsec>h4{margin:0;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--soft,var(--muted))}
+.gver{border-radius:12px;padding:13px 15px;font-size:13.5px;font-weight:700;line-height:1.45;border:1px solid}.gver.R{background:#fbe4e6;color:#8f0f22;border-color:#f0b9c0}.gver.A{background:#fff1d9;color:#7a4800;border-color:#f0d49c}.gver.N{background:#e6f4e6;color:#1e6a22;border-color:#b5dcb7}.gver.P{background:var(--sunken,#f4f0f1);color:var(--muted);border-color:var(--line)}
+.gstk{display:flex;height:16px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}.gstk i{display:block;height:100%}
+.gl{display:grid}.gl-i{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 6px;border:0;border-bottom:1px dashed var(--line);background:none;font:inherit;text-align:left;cursor:pointer;color:inherit;border-radius:8px}.gl-i:last-child{border-bottom:0}.gl-i:hover{background:rgba(113,20,36,.06)}.gl-i b.mono{font-size:13.5px}.gl-i .tef{margin:0 6px}.gl-i small{display:block;color:var(--muted);font-size:11.5px;font-weight:600}.gl-i .r{text-align:right;font-weight:800;font-size:13px;white-space:nowrap}
+.gtl{display:grid;position:relative;padding-left:18px}.gtl:before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line)}.gtl>div{position:relative;padding:7px 0 7px 10px;font-size:13px;font-weight:700}.gtl>div:before{content:"";position:absolute;left:-18px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid #c9b9bd}.gtl>div small{display:block;color:var(--muted);font-weight:600;font-size:11.5px}
+.gtl .f-ant:before{border-color:#a5485b}.gtl .f-dep:before{background:#c8102e;border-color:#c8102e}.gtl .f-pos:before{border-color:#2a8f30}.gtl .f-srv{background:rgba(113,20,36,.07);border-radius:8px}.gtl .f-srv:before{background:#711424;border-color:#711424;border-radius:3px}
+.gfase{display:inline-block;font-size:10.5px;font-weight:800;color:var(--muted);margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
+.gac{display:grid;gap:8px}.gac>div{border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-size:13px;font-weight:700}.gac small{display:block;color:var(--muted);font-weight:600;font-size:11.5px;margin-top:3px}
 .tmini{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}.tmc{display:grid;justify-items:center;gap:6px;padding:12px 8px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#fff,#fbf6f7)}.tmc h5{margin:0;font-size:12.5px;font-weight:800;text-align:center;color:var(--accent-2)}.tmc small{font-size:11px;color:var(--muted);font-weight:700}
 .tcol{display:flex;align-items:flex-end;gap:10px;min-height:290px;padding:6px 4px 0;overflow-x:auto}
 .tc{flex:1;min-width:58px;display:grid;justify-items:center;gap:5px;border:0;background:none;cursor:pointer;padding:6px 2px;border-radius:12px;font:inherit;color:inherit}.tc:hover{background:var(--sunken)}
@@ -2386,6 +2400,11 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
   </section>
 
 </main></div>
+<div class="gaveta-fundo" id="trfFundo" hidden></div>
+<aside class="gaveta" id="gavTrf" hidden aria-label="Resumo">
+  <div class="gaveta-hd"><button class="gvolta" id="trfVolta" type="button" aria-label="Voltar" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><div><h3 id="trfTit">Resumo</h3><small id="trfSub"></small></div><button class="fecha" id="trfFecha" type="button" aria-label="Fechar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="gaveta-bd" id="trfCorpo"></div>
+</aside>
 <div class="gaveta-fundo" id="cadFundo" hidden></div>
 <aside class="gaveta" id="gavCad" hidden aria-label="Prefixo">
   <div class="gaveta-hd"><h3 id="cadTit">Prefixo</h3><button class="fecha" id="b-fechaCad" type="button" aria-label="Fechar"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -8340,7 +8359,7 @@ function montarTrf(){
     const sv={};for(const r of rs)for(const k in r.sv){const kk=tSvNome(k);sv[kk]=(sv[kk]||0)+r.sv[k]}
     const ult0=rs[rs.length-1],ef=st!=='CONCLUIDO'?'':posJ.length?'R':fimObs>ult?'A':'N';
     return {t,st,d,d0,dias:rs.filter(r=>r.d).length,eq:[...new Set(rs.map(r=>r.eq).filter(Boolean))].join(', '),mun:munT[t]||tMun(ult0.loc),al:rs.map(r=>r.al).find(Boolean)||'',
-      ant:ant.length,chiAnt:ant.reduce((s,n)=>s+n.chi,0),pos:posJ.length,chiPos:posJ.reduce((s,n)=>s+n.chi,0),posTot:pos.length,ultPos:pos.length?pos[pos.length-1].d:'',priPos:posJ.length?posJ[0].d:'',fimObs,ef,sv,
+      ant:ant.length,chiAnt:ant.reduce((s,n)=>s+n.chi,0),pos:posJ.length,chiPos:posJ.reduce((s,n)=>s+n.chi,0),posTot:pos.length,ultPos:pos.length?pos[pos.length-1].d:'',priPos:posJ.length?posJ[0].d:'',fimObs,ef,sv,acoes:rs,
       cli:Math.max(0,...rs.map(r=>r.cli||0),...L.map(n=>n.cl))}});
   /* candidatos à blindagem: trafos com nota reincidente nos últimos 90 dias e sem serviço concluído depois da última saída */
   const lim=tIsoAdd(ult,-90),bl=[];
@@ -8366,47 +8385,128 @@ function tDonut(parts,size,centro,sub){
   const arcs=tot?parts.filter(p=>p.v).map(p=>{const l=p.v/tot*C,s='<circle cx="'+size/2+'" cy="'+size/2+'" r="'+R+'" fill="none" stroke="'+p.c+'" stroke-width="22" stroke-dasharray="'+Math.max(0,l-2).toFixed(2)+' '+(C-l+2).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 '+size/2+' '+size/2+')"><title>'+esc(p.n)+': '+p.v+' ('+pct(p.v/tot)+')</title></circle>';off+=l;return s}).join(''):'<circle cx="'+size/2+'" cy="'+size/2+'" r="'+R+'" fill="none" stroke="#eee3e5" stroke-width="22"/>';
   return '<svg class="tdn" viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" role="img" aria-label="'+esc(sub||'')+'">'+arcs+'<text x="50%" y="46%" text-anchor="middle" class="tdn-v">'+centro+'</text><text x="50%" y="62%" text-anchor="middle" class="tdn-s">'+esc(sub||'')+'</text></svg>';
 }
+/* ===== Resumo ao clicar (gaveta) ===== */
+let trfCtx={E:[],cc:[]},trfPilha=[];
+const T_STN={CONCLUIDO:'Concluído',PARCIAL:'Parcial',PENDENTE:'Pendente'};
+const gEf=e=>e.st!=='CONCLUIDO'?'<span class="tef P">'+(T_STN[e.st]||e.st)+'</span>':'<span class="tef '+e.ef+'">'+T_EF[e.ef].n+'</span>';
+const gEqs=e=>String(e.eq||'').split(/[,;]\s*/).map(x=>x.trim()).filter(Boolean);
+function gK(a){return '<div class="gk">'+a.map(([l,v,h,c])=>'<div><small>'+l+'</small><b'+(c?' class="'+c+'"':'')+'>'+v+'</b>'+(h?'<em>'+h+'</em>':'')+'</div>').join('')+'</div>'}
+function gSec(t,corpo){return corpo?'<div class="gsec"><h4>'+t+'</h4>'+corpo+'</div>':''}
+function gRank(R){return R.length?'<div class="trk">'+R.map(r=>'<div'+(r.k?' class="clk" tabindex="0" data-tdet="'+esc(r.k)+'"':'')+'><span title="'+esc(r.n)+'">'+esc(r.n)+(r.s?'<small>'+r.s+'</small>':'')+'</span><i style="--w:'+(r.w*100).toFixed(1)+'%;--c:'+r.c+'"></i><b>'+r.v+(r.x?'<small>'+r.x+'</small>':'')+'</b></div>').join('')+'</div>':''}
+const gEfi=L=>L.length?(L.length-L.filter(e=>e.ef==='R').length)/L.length:null;
+const gCor=v=>v==null?'#c9b9bd':v>=0.9?T_EF.N.c:v>=0.75?T_EF.A.c:T_EF.R.c;
+function gLista(L,modo){
+  return L.length?'<div class="gl">'+L.map(e=>{
+    let dir;
+    if(modo==='cmp'){const v=e.ant?(e.ant-e.pos)/e.ant:null;dir=e.ant+' → '+e.pos+' saídas<small>'+(v==null?'sem saída antes':(v>0?'−':v<0?'+':'')+pct(Math.abs(v)))+' · CHI '+dN(Math.round(e.chiAnt))+' → '+dN(Math.round(e.chiPos))+'</small>'}
+    else if(modo==='jn'){const d=e.priPos&&e.d?Math.round((tMs(e.priPos)-tMs(e.d))/T_DIA):null;dir=(d==null?'–':d+' dias')+'<small>até a 1ª saída · '+e.pos+' saída'+(e.pos===1?'':'s')+'</small>'}
+    else if(e.st==='CONCLUIDO'&&e.ef==='A'){const f=Math.max(0,Math.round((tMs(e.fimObs)-tMs(TR.ult))/T_DIA));dir=f+' dia'+(f===1?'':'s')+'<small>até '+dataBR(e.fimObs)+'</small>'}
+    else if(e.st==='CONCLUIDO'){dir=e.ant+' → '+e.pos+' saídas<small>serviço '+dataBR(e.d)+'</small>'}
+    else dir=(e.chiAnt?'CHI '+dN(Math.round(e.chiAnt)):'sem CHI')+'<small>'+(e.ant||0)+' saída'+(e.ant===1?'':'s')+' antes</small>';
+    return '<button type="button" class="gl-i" data-tdet="t|'+esc(e.t)+'"><span><b class="mono">'+esc(e.t)+'</b>'+gEf(e)+'<small>'+esc(e.mun||'—')+' · '+esc(e.eq||'—')+(e.cli?' · '+e.cli+' clientes':'')+'</small></span><span class="r">'+dir+'</span></button>'}).join('')+'</div>':'<div class="tvz">Nenhum trafo.</div>'}
+function gGrupo(L,o){
+  o=o||{};const cn=L.filter(e=>e.st==='CONCLUIDO'),R=cn.filter(e=>e.ef==='R').length,A=cn.filter(e=>e.ef==='A').length,N=cn.length-R-A,ef=gEfi(cn);
+  const W=cn.filter(e=>e.ef==='R'||e.ef==='N'),sa=W.reduce((s,e)=>s+e.ant,0),sp=W.reduce((s,e)=>s+e.pos,0),red=sa?(sa-sp)/sa:null;
+  const sv={};for(const e of cn)for(const k in e.sv)if(e.sv[k]>0)sv[k]=(sv[k]||0)+e.sv[k];
+  const svR=Object.entries(sv).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,q])=>{const l=cn.filter(e=>e.sv[k]>0),v=gEfi(l);return{n:k,k:o.semSv?'':'sv|'+k,s:dN(q)+' executados',v:pct(v),x:l.length+' trafo'+(l.length===1?'':'s'),w:v||0,c:gCor(v)}});
+  const eqm={};for(const e of cn)for(const q of gEqs(e))(eqm[q]=eqm[q]||[]).push(e);
+  const eqR=Object.entries(eqm).sort((a,b)=>b[1].length-a[1].length).slice(0,8).map(([k,l])=>{const v=gEfi(l);return{n:k,k:'eq|'+k,s:(d=>d+' dia'+(d===1?'':'s')+' de serviço')(l.reduce((s,e)=>s+e.dias,0)),v:pct(v),x:l.length+' trafo'+(l.length===1?'':'s'),w:v||0,c:gCor(v)}});
+  const mm={};for(const e of cn)(mm[e.mun||'—']=mm[e.mun||'—']||[]).push(e);
+  const mR=Object.entries(mm).sort((a,b)=>b[1].length-a[1].length).slice(0,8).map(([k,l])=>{const v=gEfi(l);return{n:k,k:'mu|'+k,s:'',v:pct(v),x:l.length+' trafo'+(l.length===1?'':'s'),w:v||0,c:gCor(v)}});
+  const tot=Math.max(1,cn.length),seg=(v,c)=>v?'<i style="width:'+(v/tot*100).toFixed(1)+'%;background:'+c+'" title="'+v+'"></i>':'';
+  return gK([['Trafos',L.length,cn.length+' concluído'+(cn.length===1?'':'s')+' · '+(L.length-cn.length)+' em aberto'],['Eficiência',ef==null?'–':pct(ef),R+' reincidente'+(R===1?'':'s'),ef==null?'':ef>=0.9?'ok':ef<0.75?'mal':''],['Saídas depois do serviço',red==null?'–':(red>0?'−':red<0?'+':'')+pct(Math.abs(red)),sa+' → '+sp+' (trafos com 90 dias completos)',red!=null&&red>0?'ok':red!=null&&red<0?'mal':''],['Clientes atendidos',dN(L.reduce((s,e)=>s+(e.cli||0),0)),'soma dos trafos']])
+   +(cn.length?gSec('Como ficaram','<div class="gstk">'+seg(N,T_EF.N.c)+seg(A,T_EF.A.c)+seg(R,T_EF.R.c)+'</div><div class="tlg">'+[['N',N],['A',A],['R',R]].map(([k,v])=>'<span><i style="background:'+T_EF[k].c+'"></i>'+T_EF[k].n+': <b>'+v+'</b></span>').join('')+'</div>'):'')
+   +(o.semSv?'':gSec('Serviços executados',gRank(svR)))+(o.semEq?'':gSec('Equipes',gRank(eqR)))+(o.semMu?'':gSec('Municípios',mR.length>1?gRank(mR):''))
+   +gSec((o.tituloLista||'Trafos')+' ('+L.length+')',gLista(L,o.modo));
+}
+function gTrafo(e){
+  const L=(TR.P[e.t]||[]),d0=e.d0,d=e.d,fase=n=>{if(!d)return['','anterior'];if(n.d<=d0&&n.d>=tIsoAdd(d0,-90))return['ant','90 dias antes'];if(n.d>d&&n.d<=tIsoAdd(d,90))return['dep','reincidência'];if(n.d>tIsoAdd(d,90))return['pos','após a observação'];return['','anterior']};
+  let ver;
+  if(e.st!=='CONCLUIDO')ver='<div class="gver P">Serviço '+(e.st==='PARCIAL'?'parcial':'pendente')+'. '+(e.chiAnt?'Nos 90 dias antes do serviço teve '+e.ant+' saída'+(e.ant===1?'':'s')+' (CHI '+dN(Math.round(e.chiAnt))+').':'Ainda sem saídas registradas.')+'</div>';
+  else if(e.ef==='R'){const dd=e.priPos?Math.round((tMs(e.priPos)-tMs(e.d))/T_DIA):null;ver='<div class="gver R">Reincidiu: '+e.pos+' saída'+(e.pos===1?'':'s')+' em até 90 dias depois do serviço'+(dd!=null?' (a primeira '+dd+' dia'+(dd===1?'':'s')+' depois, em '+dataBR(e.priPos)+')':'')+'. Antes eram '+e.ant+'.</div>'}
+  else if(e.ef==='A'){const f=Math.max(0,Math.round((tMs(e.fimObs)-tMs(TR.ult))/T_DIA));ver='<div class="gver A">Em observação: sem saída até agora. Faltam '+f+' dia'+(f===1?'':'s')+' para fechar os 90 dias (até '+dataBR(e.fimObs)+').</div>'}
+  else ver='<div class="gver N">Não reincidiu: 90 dias completos sem nova saída depois do serviço'+(e.ant?' (antes eram '+e.ant+' saída'+(e.ant===1?'':'s')+').':'.')+'</div>';
+  const tl=[];let pus=false;
+  for(const n of L){
+    if(d&&!pus&&n.d>d){tl.push('<div class="f-srv"><b>Serviço concluído em '+dataBR(d)+'</b>'+(d0&&d0!==d?'<small>iniciado em '+dataBR(d0)+' · '+e.dias+' dia'+(e.dias===1?'':'s')+' de serviço</small>':'')+'</div>');pus=true}
+    const f=fase(n);tl.push('<div class="f-'+f[0]+'"><b>'+dataBR(n.d)+'</b><span class="gfase">'+f[1]+'</span>'+(n.re?' <span class="tef R">nota reincidente</span>':'')+'<small>'+n.cl+' cliente'+(n.cl===1?'':'s')+' · CHI '+dN(Math.round(n.chi))+' · '+esc(n.cau||'—')+(n.sub?' / '+esc(n.sub):'')+'</small></div>')}
+  if(d&&!pus)tl.push('<div class="f-srv"><b>Serviço concluído em '+dataBR(d)+'</b>'+(d0&&d0!==d?'<small>iniciado em '+dataBR(d0)+' · '+e.dias+' dia'+(e.dias===1?'':'s')+' de serviço</small>':'')+'</div>');
+  const ac=(e.acoes||[]).slice().sort((a,b)=>(a.d||'')<(b.d||'')?-1:1).map(r=>'<div><span>'+(r.d?dataBR(r.d):'sem data')+' · '+esc(r.eq||'—')+' <span class="tef '+(r.st==='CONCLUIDO'?'N':'P')+'">'+(T_STN[r.st]||esc(r.st))+'</span></span><small>'+(Object.entries(r.sv||{}).map(([k,q])=>esc(k)+': '+dN(q)).join(' · ')||'sem serviços lançados')+(r.loc?' · '+esc(r.loc):'')+'</small></div>').join('');
+  const sv=Object.entries(e.sv||{}).filter(([,q])=>q>0);
+  return ver+gK([['Clientes',e.cli||'–',e.al?'Alimentador '+esc(e.al):''],['Saídas antes → depois',e.ant+' → '+e.pos,'CHI '+dN(Math.round(e.chiAnt))+' → '+dN(Math.round(e.chiPos))],['Dias de serviço',e.dias,e.eq?esc(e.eq):''],['Total de saídas',L.length,'desde '+(L.length?dataBR(L[0].d):'–')]])
+   +gSec('Serviços executados',sv.length?'<div class="gac">'+sv.map(([k,q])=>'<div class="clk" tabindex="0" data-tdet="sv|'+esc(k)+'">'+esc(k)+' <span style="float:right">'+dN(q)+'</span></div>').join('')+'</div>':'')
+   +gSec('Ordens de serviço ('+(e.acoes||[]).length+')',ac?'<div class="gac">'+ac+'</div>':'')
+   +gSec('Linha do tempo das saídas',tl.length?'<div class="gtl">'+tl.join('')+'</div>':'<div class="tvz">Sem saídas registradas.</div>');
+}
+function trfGavDados(kind,key){
+  const E=trfCtx.E,cc=trfCtx.cc,aq=TR.eqs;
+  if(kind==='t'){const e=aq.find(x=>x.t===key);if(!e)return null;return{t:e.t,s:[e.mun,e.eq].filter(Boolean).join(' · ')+' · '+(e.st==='CONCLUIDO'?T_EF[e.ef].n:T_STN[e.st]),h:gTrafo(e)}}
+  if(kind==='sv'){const L=cc.filter(e=>e.sv[key]>0),q=L.reduce((s,e)=>s+e.sv[key],0);return{t:key,s:'Serviço executado · '+dN(q)+' no total em '+L.length+' trafo'+(L.length===1?'':'s'),h:gGrupo(L,{semSv:1,tituloLista:'Trafos que receberam este serviço'})}}
+  if(kind==='eq'){const L=cc.filter(e=>gEqs(e).includes(key));return{t:key,s:'Equipe · '+L.length+' trafo'+(L.length===1?'':'s')+' concluído'+(L.length===1?'':'s'),h:gGrupo(L,{semEq:1,tituloLista:'Trafos atendidos'})}}
+  if(kind==='ms'){const L=cc.filter(e=>e.d&&e.d.slice(0,7)===key);return{t:mesNome(key),s:'Serviços concluídos no mês',h:gGrupo(L,{tituloLista:'Concluídos no mês'})}}
+  if(kind==='pt'){const[a,b]=key.split('-').map(Number),L=cc.filter(e=>e.cli>=a&&e.cli<=b);return{t:b>=1e9?'Mais de '+(a-1)+' clientes':a+' a '+b+' clientes',s:'Porte do trafo',h:gGrupo(L,{tituloLista:'Trafos da faixa'})}}
+  if(kind==='jn'){const[a,b]=key.split('-').map(Number),L=cc.filter(e=>{if(e.ef!=='R'||!e.priPos||!e.d)return false;const d=Math.round((tMs(e.priPos)-tMs(e.d))/T_DIA);return d>=a&&d<=b});return{t:'Voltaram a sair em '+(a===0?'até '+b:a+' a '+b)+' dias',s:'Reincidentes por tempo até a 1ª saída',h:gGrupo(L,{modo:'jn',tituloLista:'Trafos'})}}
+  if(kind==='mu'){const L=aq.filter(e=>e.mun===key);return{t:key,s:'Município · '+L.length+' trafo'+(L.length===1?'':'s')+' trabalhado'+(L.length===1?'':'s'),h:gGrupo(L,{semMu:1,tituloLista:'Trafos do município'})}}
+  if(kind==='cmp'){const L=cc.filter(e=>e.ef==='R'||e.ef==='N').sort((a,b)=>(b.ant-b.pos)-(a.ant-a.pos));return{t:'Antes × depois, trafo a trafo',s:'Concluídos com 90 dias completos · maior queda de saídas primeiro',h:gGrupo(L,{modo:'cmp',tituloLista:'Do que mais melhorou ao que mais piorou',semSv:1,semEq:1,semMu:1})}}
+  if(kind==='ls'){
+    if(key==='nova')return{t:'Pedem nova ação',s:'Reincidiram depois do serviço',h:gLista(cc.filter(e=>e.ef==='R').sort((a,b)=>b.pos-a.pos||b.chiPos-a.chiPos))};
+    if(key==='fila')return{t:'Fila de execução',s:'Parciais e pendentes, pelo maior CHI antes do serviço',h:gLista(E.filter(e=>e.st!=='CONCLUIDO').sort((a,b)=>b.chiAnt-a.chiAnt||b.ant-a.ant||b.cli-a.cli))};
+    return{t:'Fechando a observação',s:'Concluídos ainda dentro dos 90 dias',h:gLista(cc.filter(e=>e.ef==='A').sort((a,b)=>a.fimObs<b.fimObs?-1:1))}}
+  return null;
+}
+function trfGavAbrir(kind,key,empilha){
+  const r=trfGavDados(kind,key);if(!r)return;
+  if(empilha!==false)trfPilha.push([kind,key]);
+  $('trfTit').textContent=r.t;$('trfSub').textContent=r.s||'';$('trfCorpo').innerHTML=r.h;$('trfCorpo').scrollTop=0;
+  $('trfVolta').hidden=trfPilha.length<2;$('gavTrf').hidden=false;$('trfFundo').hidden=false;
+}
+function trfGavFecha(){$('gavTrf').hidden=true;$('trfFundo').hidden=true;trfPilha=[]}
+$('trfFecha').onclick=trfGavFecha;$('trfFundo').onclick=trfGavFecha;
+$('trfVolta').onclick=()=>{trfPilha.pop();const a=trfPilha[trfPilha.length-1];if(a)trfGavAbrir(a[0],a[1],false);else trfGavFecha()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tdet]');if(!b)return;const[k,...r]=b.dataset.tdet.split('|');if(b.closest('#trfCorpo')||b.closest('#tInd')||b.closest('#tMini'))trfGavAbrir(k,r.join('|'))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gavTrf').hidden){trfGavFecha();return}if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-tdet][tabindex]')){e.preventDefault();e.target.click()}});
 /* Indicadores da blindagem (substituem a tabela "Status por equipamento"; usam os mesmos dados de TR.eqs) */
 function trfIndicadores(E0,cc){
+  trfCtx={E:E0,cc};
   const card=(ic,t,sub,corpo,cls)=>'<div class="dcard'+(cls?' '+cls:'')+'"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg></span><div><h4>'+t+'</h4><small>'+sub+'</small></div></div>'+corpo+'</div>';
   const vz=m=>'<div class="tvz">'+m+'</div>';
   const efi=L=>L.length?(L.length-L.filter(e=>e.ef==='R').length)/L.length:null;
   const cor=v=>v==null?'#c9b9bd':v>=0.9?T_EF.N.c:v>=0.75?T_EF.A.c:T_EF.R.c;
-  const rank=(R,fmt)=>R.length?'<div class="trk">'+R.map(r=>'<div><span title="'+esc(r.n)+'">'+esc(r.n)+(r.s?'<small>'+r.s+'</small>':'')+'</span><i style="--w:'+(r.w*100).toFixed(1)+'%;--c:'+r.c+'"></i><b>'+r.v+(r.x?'<small>'+r.x+'</small>':'')+'</b></div>').join('')+'</div>':vz('Sem dados neste filtro.');
+  const rank=(R,fmt)=>R.length?'<div class="trk">'+R.map(r=>'<div'+(r.k?' class="clk" tabindex="0" data-tdet="'+esc(r.k)+'"':'')+'><span title="'+esc(r.n)+'">'+esc(r.n)+(r.s?'<small>'+r.s+'</small>':'')+'</span><i style="--w:'+(r.w*100).toFixed(1)+'%;--c:'+r.c+'"></i><b>'+r.v+(r.x?'<small>'+r.x+'</small>':'')+'</b></div>').join('')+'</div>':vz('Sem dados neste filtro.');
   const W=cc.filter(e=>e.ef==='R'||e.ef==='N'),Rr=cc.filter(e=>e.ef==='R'),Ob=cc.filter(e=>e.ef==='A');
   const out=[];
   /* 1 · antes × depois */
   {const sa=W.reduce((s,e)=>s+e.ant,0),sp=W.reduce((s,e)=>s+e.pos,0),ca=W.reduce((s,e)=>s+e.chiAnt,0),cp=W.reduce((s,e)=>s+e.chiPos,0);
    const red=sa?(sa-sp)/sa:null,pair=(t,a,b,f)=>{const m=Math.max(a,b,1);return '<div><h5>'+t+'</h5><div class="trk"><div><span>Antes (90d)</span><i style="--w:'+(a/m*100).toFixed(1)+'%;--c:#a5485b"></i><b>'+f(a)+'</b></div><div><span>Depois (90d)</span><i style="--w:'+(b/m*100).toFixed(1)+'%;--c:'+T_EF.N.c+'"></i><b>'+f(b)+'</b></div></div></div>'};
-   out.push(card('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>','Antes × depois do serviço','Só trafos concluídos com os 90 dias de observação completos ('+W.length+')',W.length?'<div class="tbig"><b class="'+(red!=null&&red>0?'ok':'mal')+'">'+(red==null?'–':(red>0?'−':'+')+pct(Math.abs(red)))+'</b><span>de variação nas saídas depois do serviço</span></div><div class="tcmp">'+pair('Saídas (interrupções)',sa,sp,dN)+pair('CHI (horas de interrupção × clientes)',Math.round(ca),Math.round(cp),dN)+'</div>':vz('Ainda não há trafo com os 90 dias completos.')))}
+   out.push(card('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>','Antes × depois do serviço','Só trafos concluídos com os 90 dias de observação completos ('+W.length+')',W.length?'<div class="tbig"><b class="'+(red!=null&&red>0?'ok':'mal')+'">'+(red==null?'–':(red>0?'−':'+')+pct(Math.abs(red)))+'</b><span>de variação nas saídas depois do serviço</span></div><div class="tcmp">'+pair('Saídas (interrupções)',sa,sp,dN)+pair('CHI (horas de interrupção × clientes)',Math.round(ca),Math.round(cp),dN)+'</div><button type="button" class="tver" data-tdet="cmp|x">Ver trafo a trafo</button>':vz('Ainda não há trafo com os 90 dias completos.')))}
   /* 2 · quando reincidiram */
   {const f=[['Até 30 dias',0,30],['31 a 60 dias',31,60],['61 a 90 dias',61,90]],dias=e=>e.priPos&&e.d?Math.round((tMs(e.priPos)-tMs(e.d))/T_DIA):null;
-   const R=f.map(([n,a,b])=>({n,v:Rr.filter(e=>{const d=dias(e);return d!=null&&d>=a&&d<=b}).length}));const mx=Math.max(1,...R.map(r=>r.v));
-   out.push(card('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','Quando voltaram a sair','Dias entre o fim do serviço e a 1ª saída seguinte ('+Rr.length+' reincidente'+(Rr.length===1?'':'s')+')',Rr.length?rank(R.map(r=>({n:r.n,v:r.v,x:Rr.length?pct(r.v/Rr.length):'',w:r.v/mx,c:'#a5485b'}))):vz('Nenhum trafo reincidiu depois do serviço.')))}
+   const R=f.map(([n,a,b])=>({n,k:'jn|'+a+'-'+b,v:Rr.filter(e=>{const d=dias(e);return d!=null&&d>=a&&d<=b}).length}));const mx=Math.max(1,...R.map(r=>r.v));
+   out.push(card('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','Quando voltaram a sair','Dias entre o fim do serviço e a 1ª saída seguinte ('+Rr.length+' reincidente'+(Rr.length===1?'':'s')+')',Rr.length?rank(R.map(r=>({n:r.n,k:r.k,v:r.v,x:Rr.length?pct(r.v/Rr.length):'',w:r.v/mx,c:'#a5485b'}))):vz('Nenhum trafo reincidiu depois do serviço.')))}
   /* 3 · por serviço executado */
   {const m={};for(const e of cc)for(const k in e.sv)if(e.sv[k]>0){const o=m[k]=m[k]||{L:[],q:0};o.L.push(e);o.q+=e.sv[k]}
-   const R=Object.entries(m).sort((a,b)=>b[1].L.length-a[1].L.length).slice(0,8).map(([k,o])=>{const v=efi(o.L);return{n:k,s:dN(o.q)+' executados',v:pct(v),x:o.L.length+' trafo'+(o.L.length===1?'':'s'),w:v||0,c:cor(v)}});
+   const R=Object.entries(m).sort((a,b)=>b[1].L.length-a[1].L.length).slice(0,8).map(([k,o])=>{const v=efi(o.L);return{n:k,k:'sv|'+k,s:dN(o.q)+' executados',v:pct(v),x:o.L.length+' trafo'+(o.L.length===1?'':'s'),w:v||0,c:cor(v)}});
    out.push(card('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>','Eficiência por serviço executado','% de trafos que não reincidiram, por tipo de serviço (um trafo pode ter vários)',rank(R)))}
   /* 4 · por equipe */
   {const m={};for(const e of cc)for(const q of new Set(String(e.eq||'').split(/[,;]\s*/).map(x=>x.trim()).filter(Boolean)))(m[q]=m[q]||[]).push(e);
-   const R=Object.entries(m).sort((a,b)=>b[1].length-a[1].length).slice(0,8).map(([k,L])=>{const v=efi(L);return{n:k,s:L.reduce((s,e)=>s+e.dias,0)+' dias de serviço',v:pct(v),x:L.length+' trafo'+(L.length===1?'':'s'),w:v||0,c:cor(v)}});
+   const R=Object.entries(m).sort((a,b)=>b[1].length-a[1].length).slice(0,8).map(([k,L])=>{const v=efi(L);return{n:k,k:'eq|'+k,s:L.reduce((s,e)=>s+e.dias,0)+' dias de serviço',v:pct(v),x:L.length+' trafo'+(L.length===1?'':'s'),w:v||0,c:cor(v)}});
    out.push(card('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5 6-5s5.4 1.6 6 5M16 5.2a3 3 0 0 1 0 5.6M18 15.4c1.6.6 2.6 2.1 3 4.6"/>','Eficiência por equipe','Trafos concluídos e % sem reincidência',rank(R)))}
   /* 5 · por mês */
   {const m={};for(const e of cc)if(e.d)(m[e.d.slice(0,7)]=m[e.d.slice(0,7)]||[]).push(e);const ks=Object.keys(m).sort(),mx=Math.max(1,...ks.map(k=>m[k].length)),H=150;
-   out.push(card('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>','Serviços concluídos por mês','Quantos trafos foram concluídos e como ficaram',ks.length?'<div class="tms">'+ks.map(k=>{const L=m[k],r=L.filter(e=>e.ef==='R').length,a=L.filter(e=>e.ef==='A').length,n=L.length-r-a,seg=(v,c)=>v?'<i style="height:'+(v/mx*H).toFixed(1)+'px;background:'+c+'"></i>':'';return '<div title="'+mesNome(k)+': '+L.length+' concluídos · '+r+' reincidentes · '+a+' em observação · '+n+' sem reincidência"><b>'+L.length+'</b><div class="st">'+seg(n,T_EF.N.c)+seg(a,T_EF.A.c)+seg(r,T_EF.R.c)+'</div><span>'+mesNome(k).slice(0,3)+'</span></div>'}).join('')+'</div><div class="tlg">'+['N','A','R'].map(k=>'<span><i style="background:'+T_EF[k].c+'"></i>'+T_EF[k].n+'</span>').join('')+'</div>':vz('Nenhum trafo concluído.')))}
+   out.push(card('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>','Serviços concluídos por mês','Quantos trafos foram concluídos e como ficaram',ks.length?'<div class="tms">'+ks.map(k=>{const L=m[k],r=L.filter(e=>e.ef==='R').length,a=L.filter(e=>e.ef==='A').length,n=L.length-r-a,seg=(v,c)=>v?'<i style="height:'+(v/mx*H).toFixed(1)+'px;background:'+c+'"></i>':'';return '<div class="clk" tabindex="0" data-tdet="ms|'+k+'" title="'+mesNome(k)+': '+L.length+' concluídos · '+r+' reincidentes · '+a+' em observação · '+n+' sem reincidência"><b>'+L.length+'</b><div class="st">'+seg(n,T_EF.N.c)+seg(a,T_EF.A.c)+seg(r,T_EF.R.c)+'</div><span>'+mesNome(k).slice(0,3)+'</span></div>'}).join('')+'</div><div class="tlg">'+['N','A','R'].map(k=>'<span><i style="background:'+T_EF[k].c+'"></i>'+T_EF[k].n+'</span>').join('')+'</div>':vz('Nenhum trafo concluído.')))}
   /* 6 · por porte (clientes) */
   {const f=[['Até 50 clientes',0,50],['51 a 100',51,100],['101 a 200',101,200],['Mais de 200',201,1e9]];
-   const R=f.map(([n,a,b])=>{const L=cc.filter(e=>e.cli>=a&&e.cli<=b),v=efi(L);return{n,s:'',v:v==null?'–':pct(v),x:L.length+' trafo'+(L.length===1?'':'s'),w:v||0,c:cor(v)}});
+   const R=f.map(([n,a,b])=>{const L=cc.filter(e=>e.cli>=a&&e.cli<=b),v=efi(L);return{n,k:'pt|'+a+'-'+b,s:'',v:v==null?'–':pct(v),x:L.length+' trafo'+(L.length===1?'':'s'),w:v||0,c:cor(v)}});
    out.push(card('<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/>','Eficiência por porte do trafo','Faixas de clientes atendidos pelo trafo',rank(R)))}
   /* 7 · atenção: reincidiram depois do serviço */
   {const L=Rr.slice().sort((a,b)=>b.pos-a.pos||b.chiPos-a.chiPos),top=L.slice(0,8);
-   out.push(card('<path d="M12 3 2 20h20zM12 10v5M12 18v.5"/>','Pedem nova ação','Reincidiram depois do serviço, do pior para o menos grave',top.length?'<div class="tlst">'+top.map(e=>'<div><span><b class="mono">'+esc(e.t)+'</b> <small>'+esc(e.mun||'—')+' · '+esc(e.eq||'—')+'</small><small>serviço em '+dataBR(e.d)+'</small></span><span class="r">'+e.pos+' saída'+(e.pos===1?'':'s')+'<small>CHI '+dN(Math.round(e.chiPos))+' · última '+dataBR(e.ultPos).slice(0,5)+'</small></span></div>').join('')+'</div>'+(L.length>8?'<p class="tmais">+ '+(L.length-8)+' trafo(s) a mais</p>':''):vz('Nenhum trafo reincidiu depois do serviço.')))}
+   out.push(card('<path d="M12 3 2 20h20zM12 10v5M12 18v.5"/>','Pedem nova ação','Reincidiram depois do serviço, do pior para o menos grave',top.length?'<div class="tlst">'+top.map(e=>'<div class="clk" tabindex="0" data-tdet="t|'+esc(e.t)+'"><span><b class="mono">'+esc(e.t)+'</b> <small>'+esc(e.mun||'—')+' · '+esc(e.eq||'—')+'</small><small>serviço em '+dataBR(e.d)+'</small></span><span class="r">'+e.pos+' saída'+(e.pos===1?'':'s')+'<small>CHI '+dN(Math.round(e.chiPos))+' · última '+dataBR(e.ultPos).slice(0,5)+'</small></span></div>').join('')+'</div>'+(L.length>8?'<button type="button" class="tmais clk" data-tdet="ls|nova">+ '+(L.length-8)+' trafo(s) a mais · ver todos</button>':''):vz('Nenhum trafo reincidiu depois do serviço.')))}
   /* 8 · fila de execução */
   {const L=E0.filter(e=>e.st!=='CONCLUIDO').sort((a,b)=>b.chiAnt-a.chiAnt||b.ant-a.ant||b.cli-a.cli),top=L.slice(0,8);
-   out.push(card('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>','Fila de execução','Parciais e pendentes, pelo maior CHI nos 90 dias antes do serviço',top.length?'<div class="tlst">'+top.map(e=>'<div><span><b class="mono">'+esc(e.t)+'</b> <span class="tef P">'+(e.st==='PARCIAL'?'Parcial':'Pendente')+'</span><small>'+esc(e.mun||'—')+(e.cli?' · '+e.cli+' clientes':'')+'</small></span><span class="r">'+(e.chiAnt?'CHI '+dN(Math.round(e.chiAnt)):'sem CHI')+'<small>'+(e.ant||0)+' saída'+(e.ant===1?'':'s')+' antes</small></span></div>').join('')+'</div>'+(L.length>8?'<p class="tmais">+ '+(L.length-8)+' trafo(s) a mais</p>':''):vz('Nada pendente neste filtro.')))}
+   out.push(card('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>','Fila de execução','Parciais e pendentes, pelo maior CHI nos 90 dias antes do serviço',top.length?'<div class="tlst">'+top.map(e=>'<div class="clk" tabindex="0" data-tdet="t|'+esc(e.t)+'"><span><b class="mono">'+esc(e.t)+'</b> <span class="tef P">'+(e.st==='PARCIAL'?'Parcial':'Pendente')+'</span><small>'+esc(e.mun||'—')+(e.cli?' · '+e.cli+' clientes':'')+'</small></span><span class="r">'+(e.chiAnt?'CHI '+dN(Math.round(e.chiAnt)):'sem CHI')+'<small>'+(e.ant||0)+' saída'+(e.ant===1?'':'s')+' antes</small></span></div>').join('')+'</div>'+(L.length>8?'<button type="button" class="tmais clk" data-tdet="ls|fila">+ '+(L.length-8)+' trafo(s) a mais · ver todos</button>':''):vz('Nada pendente neste filtro.')))}
   /* 9 · fechando a observação */
   {const L=Ob.slice().sort((a,b)=>a.fimObs<b.fimObs?-1:1),top=L.slice(0,8);
-   out.push(card('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','Fechando a observação','Concluídos ainda dentro dos 90 dias, os que terminam primeiro',top.length?'<div class="tlst">'+top.map(e=>{const f=Math.max(0,Math.round((tMs(e.fimObs)-tMs(TR.ult))/T_DIA));return '<div><span><b class="mono">'+esc(e.t)+'</b> <small>'+esc(e.mun||'—')+' · serviço em '+dataBR(e.d)+'</small></span><span class="r">'+f+' dia'+(f===1?'':'s')+'<small>até '+dataBR(e.fimObs)+'</small></span></div>'}).join('')+'</div>'+(L.length>8?'<p class="tmais">+ '+(L.length-8)+' trafo(s) a mais</p>':''):vz('Nenhum trafo em observação.')))}
+   out.push(card('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','Fechando a observação','Concluídos ainda dentro dos 90 dias, os que terminam primeiro',top.length?'<div class="tlst">'+top.map(e=>{const f=Math.max(0,Math.round((tMs(e.fimObs)-tMs(TR.ult))/T_DIA));return '<div class="clk" tabindex="0" data-tdet="t|'+esc(e.t)+'"><span><b class="mono">'+esc(e.t)+'</b> <small>'+esc(e.mun||'—')+' · serviço em '+dataBR(e.d)+'</small></span><span class="r">'+f+' dia'+(f===1?'':'s')+'<small>até '+dataBR(e.fimObs)+'</small></span></div>'}).join('')+'</div>'+(L.length>8?'<button type="button" class="tmais clk" data-tdet="ls|obs">+ '+(L.length-8)+' trafo(s) a mais · ver todos</button>':''):vz('Nenhum trafo em observação.')))}
   return out.join('');
 }
 function renderTrf(){
@@ -8434,7 +8534,7 @@ function renderTrf(){
     /* pequenos múltiplos por município */
     const mm={};for(const e of E0.filter(e=>e.st==='CONCLUIDO'))(mm[e.mun]=mm[e.mun]||[]).push(e);
     $('tMini').innerHTML=Object.entries(mm).sort((a,b)=>b[1].length-a[1].length).map(([m,L])=>{const r=L.filter(e=>e.ef==='R').length,a=L.filter(e=>e.ef==='A').length,nn=L.filter(e=>e.ef==='N').length;
-      return '<div class="tmc"><h5>'+esc(m)+'</h5>'+tDonut([{n:T_EF.R.n,v:r,c:T_EF.R.c},{n:T_EF.A.n,v:a,c:T_EF.A.c},{n:T_EF.N.n,v:nn,c:T_EF.N.c}],120,pct((L.length-r)/L.length),'eficiência')+'<small>'+L.length+' concluído(s) · '+r+' reinc.</small></div>'}).join('')||'<div class="empty">Nenhum trafo concluído.</div>';
+      return '<div class="tmc clk" tabindex="0" data-tdet="mu|'+esc(m)+'"><h5>'+esc(m)+'</h5>'+tDonut([{n:T_EF.R.n,v:r,c:T_EF.R.c},{n:T_EF.A.n,v:a,c:T_EF.A.c},{n:T_EF.N.n,v:nn,c:T_EF.N.c}],120,pct((L.length-r)/L.length),'eficiência')+'<small>'+L.length+' concluído(s) · '+r+' reinc.</small></div>'}).join('')||'<div class="empty">Nenhum trafo concluído.</div>';
   }else if(p==='trf-indice'){
     const m=$('t-mes').value||TR.meses[TR.meses.length-1],ano=m.slice(0,4);$('periodoTxt').textContent=mesNome(m);
     const N0=TR.N;const idxF=(a,b)=>{const S=N0.filter(n=>n.d>=a&&n.d<=b&&okM(n.mun)),num=S.filter(n=>n.re).length,den=new Set(S.map(n=>n.t)).size;return{num,den,v:den?num/den:null,notas:S.length}};
