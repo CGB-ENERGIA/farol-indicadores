@@ -5064,7 +5064,7 @@ function lerArquivo(file){
     if(NN.includes('FISCALIZA')||NN.includes('NAOCONFORMIDADE')||NN.includes('NAO CONFORMIDADE')){const fr2=new FileReader();fr2.onload=()=>{try{
       if(!DCFG)throw new Error('Configuração de defeitos ainda carregando · tente de novo');
       const wb=XLSX.read(new Uint8Array(fr2.result),{type:'array',cellDates:false});
-      if(NN.includes('DEFEITO')||NN.includes('CONFORMIDADE')){const r=defDeLinhas(wb);res({nome:file.name,fonte:'DEFEITOS',datas:[],data:hojeIso(),linhas:r.total,cgb:r.cgb,itens:r.itens,fora:r.fora,todos:r.todos})}
+      if(NN.includes('DEFEITO')||NN.includes('CONFORMIDADE')){const r=defDeLinhas(wb);res({nome:file.name,fonte:'DEFEITOS',datas:[],data:hojeIso(),linhas:r.total,cgb:r.cgb,itens:r.itens,fora:r.fora,todos:r.todos,pf:r.pf})}
       else{const r=defTatDeLinhas(wb);res({nome:file.name,fonte:'FISCDEF',datas:[],linhas:r.linhas,tat:r.notas})}
     }catch(e){res({nome:file.name,fonte:NN.includes('DEFEITO')||NN.includes('CONFORMIDADE')?'DEFEITOS':'FISCDEF',erro:e.message})}};fr2.onerror=()=>res({nome:file.name,fonte:'SISCO',erro:'Não foi possível ler o arquivo'});fr2.readAsArrayBuffer(file);return}
     const fonte=N.includes('AJUSTE')?'AJUSTE':N.includes('EQUIPES')?'ESCALA':(N.includes('RELAT')&&N.includes('PRODU'))?'PROD':Disp.fonteDoArquivo(file.name);
@@ -5120,7 +5120,7 @@ async function receber(files){
 function atualizarLocais(){try{atualizarLocais0()}finally{try{montarBanco()}catch(e){}}}
 function atualizarLocais0(){
   locais=[];upsLocais={};escalaLocal=null;aderLocais={};ajusteLocal=null;iniLocais={};defLocais={};defTatLocal=null;defTecLocal=null;trfLocalA=null;trfLocalN=null;mixLocais={};tmLocais={};prdLocais={};bancoLocal={};
-  for(const p of pendentes){if(p.erro)continue;if(p.banco){const b=bancoLocal[p.fonte]=bancoLocal[p.fonte]||{cols:p.banco.cols,dias:{}};for(const d in p.banco.dias)b.dias[d]=p.banco.dias[d]}if(p.mix)for(const d in p.mix)mixLocais[d]=p.mix[d];if(p.tm)for(const d in p.tm)tmLocais[d]=p.tm[d];if(p.prd)for(const d in p.prd.dias)prdLocais[d]={eq:p.prd.dias[d],arquivo:p.nome,ultFim:p.prd.ultFim};if(p.fonte==='DEFEITOS'){defLocais[p.data]={itens:p.itens,fora:p.fora};continue}if(p.fonte==='FISCDEF'){defTatLocal={notas:p.tat};continue}if(p.fonte==='MEDICAO'){defTecLocal={m:p.tec};continue}if(p.fonte==='TRAFOAC'){trfLocalA=p.acoes;continue}if(p.fonte==='TRAFOINT'){trfLocalN=Object.assign(trfLocalN||{},p.meses);continue}for(const d of p.datas)locais.push({data:d,fonte:p.fonte,eq:p.dias[d]});if(p.ups)for(const d in p.ups)upsLocais[d]=p.ups[d];if(p.ader)for(const d in p.ader)aderLocais[d]=p.ader[d];if(p.ini)for(const d in p.ini)iniLocais[d+'#'+p.fonte]=p.ini[d];if(p.escala)escalaLocal=p.escala;if(p.ajuste)ajusteLocal=p.ajuste}
+  for(const p of pendentes){if(p.erro)continue;if(p.banco){const b=bancoLocal[p.fonte]=bancoLocal[p.fonte]||{cols:p.banco.cols,dias:{}};for(const d in p.banco.dias)b.dias[d]=p.banco.dias[d]}if(p.mix)for(const d in p.mix)mixLocais[d]=p.mix[d];if(p.tm)for(const d in p.tm)tmLocais[d]=p.tm[d];if(p.prd)for(const d in p.prd.dias)prdLocais[d]={eq:p.prd.dias[d],arquivo:p.nome,ultFim:p.prd.ultFim};if(p.fonte==='DEFEITOS'){if(!defLocais[p.data]){const j=defJunta(pendentes.filter(q=>!q.erro&&q.fonte==='DEFEITOS'&&q.data===p.data));defLocais[p.data]={itens:j.itens,fora:j.fora}}continue}if(p.fonte==='FISCDEF'){defTatLocal={notas:[...new Set([...(defTatLocal?defTatLocal.notas:[]),...p.tat])]};continue}if(p.fonte==='MEDICAO'){defTecLocal={m:p.tec};continue}if(p.fonte==='TRAFOAC'){trfLocalA=p.acoes;continue}if(p.fonte==='TRAFOINT'){trfLocalN=Object.assign(trfLocalN||{},p.meses);continue}for(const d of p.datas)locais.push({data:d,fonte:p.fonte,eq:p.dias[d]});if(p.ups)for(const d in p.ups)upsLocais[d]=p.ups[d];if(p.ader)for(const d in p.ader)aderLocais[d]=p.ader[d];if(p.ini)for(const d in p.ini)iniLocais[d+'#'+p.fonte]=p.ini[d];if(p.escala)escalaLocal=p.escala;if(p.ajuste)ajusteLocal=p.ajuste}
   $('arqs').innerHTML=pendentes.map(p=>'<div class="arq'+(p.erro?' erro':'')+'"><span class="tag">'+esc(p.fonte==='PROD'?'UPS':p.fonte==='FISCDEF'?'FISC':p.fonte==='MEDICAO'?'MEDIÇÃO':p.fonte==='TRAFOAC'||p.fonte==='TRAFOINT'||p.fonte==='TRAFO'?'TRAFO':p.fonte||'?')+'</span><span class="nome">'+esc(p.nome)+'<br><span class="muted">'+(p.erro?esc(p.erro):p.fonte==='DEFEITOS'?'SISCO · situação de '+dataBR(p.data)+' · '+p.linhas.toLocaleString('pt-BR')+' defeitos no arquivo, '+p.cgb.toLocaleString('pt-BR')+' da CGB (sem Devolvido de Campo) · <b>'+p.itens.filter(x=>x[14]).length+' em tratativa</b>':p.fonte==='TRAFOAC'?'Base de ações nos trafos · '+p.linhas+' registros · '+new Set(p.acoes.map(a=>a.t)).size+' trafos':p.fonte==='TRAFOINT'?'Interrupções de trafo · '+p.linhas.toLocaleString('pt-BR')+' notas de '+dataBR(p.dIni.slice(0,10))+' a '+dataBR(p.dFim.slice(0,10))+' · substitui os meses do arquivo':p.fonte==='MEDICAO'?'Banco Medição · '+p.linhas.toLocaleString('pt-BR')+' linhas · '+Object.keys(p.tec).length.toLocaleString('pt-BR')+' PEPs (ciclo e responsável dos defeitos)':p.fonte==='FISCDEF'?'SISCO · Relatório de Fiscalização · '+p.linhas+' obras · '+p.tat.length+' notas do Tático (prioridade de tratamento)':p.fonte==='AJUSTE'?'Ajustes de horário da aderência · '+p.linhas+' registros':p.fonte==='ESCALA'?'Escala de '+p.linhas+' equipes · substitui a escala atual da UPS e da aderência':((()=>{const ds=p.datas.length?p.datas:(p.datasUps&&p.datasUps.length?p.datasUps:(p.parcial?[p.parcial]:[]));return ds.length===1?'Dia '+dataBR(ds[0]):ds.length+' dias ('+dataBR(ds[0])+' a '+dataBR(ds[ds.length-1])+')'})())+' · '+(p.vazio?'sem atividades no dia (o SIGA exportou o relatório vazio)':p.linhas.toLocaleString('pt-BR')+' atividades válidas')+(p.parcial&&!p.datas.length?' · <b>dia ainda aberto</b>: atualiza só a Produção do dia'+(p.prd&&p.prd.dias[p.parcial]?' ('+brl0(Object.values(p.prd.dias[p.parcial]).reduce((a,e)=>a+e[0],0))+')':'')+' · UPS, aderência, disponibilidade, Mix e TME esperam o dia fechar'+(p.ct?' · <b>atualiza também a Gestão de Contingência e o Farol de Prazos</b> ('+p.ct.linhas.length.toLocaleString('pt-BR')+' atividades de hoje'+(p.upsHoje?', UPS parcial do dia':'')+(p.ct.semEq?', '+p.ct.semEq+' sem equipe ignoradas':'')+')':' · Contingência e Prazos não mudam (o relatório não é de hoje)'):p.fonte==='COI'&&p.ups&&Object.keys(p.ups).length?' · também atualiza a UPS, a aderência e a produção do dia'+(p.prd&&Object.keys(p.prd.dias).length?' ('+brl0(Object.values(Object.values(p.prd.dias)[0]).reduce((a,e)=>a+e[0],0))+')':'')+' · Contingência e Prazos não mudam (só o SIGA de hoje atualiza)':p.ini&&!p.vazio?' · também atualiza o início das atividades':p.fonte==='PROD'?' · só UPS':''))+'</span></span><span class="'+(p.erro?'st-err':'st-ok')+'">'+(p.erro?'ERRO':'PRONTO')+'</span></div>').join('');
   const ok=pendentes.filter(p=>!p.erro&&p.datas.length), msg=$('envio-msg'), okTodos=pendentes.filter(p=>!p.erro);
   if(ok.length){
@@ -5131,6 +5131,7 @@ function atualizarLocais0(){
     const ult=datas[datas.length-1].slice(0,7);if($('f-mes').value!==ult){$('f-mes').value='';}
   }else if(okTodos.length){msg.innerHTML='<div class="note warn">Arquivo carregado só no seu navegador. '+((podeSalvar||podeEnviar)?'Clique em <b>Salvar na base</b>.':'')+'</div>';$('envio-acoes').hidden=false;$('b-salvar').hidden=!(podeSalvar||podeEnviar)}
   else{msg.innerHTML='';$('envio-acoes').hidden=pendentes.length===0;$('b-salvar').hidden=true}
+  msg.innerHTML+=defAviso();
   montar();montarAder();montarIni();montarDef();montarPrd();montarTrf();montarMix();montarTm();
   if(ok.length){const ult=[...new Set(ok.flatMap(p=>p.datas))].sort().pop().slice(0,7);if([...$('f-mes').options].some(o=>o.value===ult)){$('f-mes').value=ult;preencherDias();render()}}
 }
@@ -5143,7 +5144,7 @@ $('b-salvar').onclick=async()=>{
     if(ruim){$('envio-msg').innerHTML='<div class="note warn">Seu acesso só envia o <b>COI do dia atual</b> ('+dataBR(hj)+'). O arquivo <b>'+esc(ruim.nome)+'</b> não é desse tipo, então nada foi salvo. Tire-o da lista (Descartar) e envie só o COI de hoje.</div>';return}
   }
   const btn=$('b-salvar');btn.disabled=true;btn.textContent='Salvando…';
-  let n=0,erro=null,erroArq='',ctAvisos=[];const totS=pendentes.filter(p=>!p.erro).length;
+  let n=0,erro=null,erroArq='',ctAvisos=[],defFeito=0,tatFeito=0;const totS=pendentes.filter(p=>!p.erro).length;
   outer: for(const p of pendentes){if(p.erro)continue;
     progSet('prog-env',n/Math.max(1,totS),'Salvando '+(n+1)+' de '+totS+' · '+p.nome);
     try{
@@ -5156,14 +5157,14 @@ $('b-salvar').onclick=async()=>{
       if(p.banco)await bancoSalvar(p);
       if(p.upsHoje)await db.collection('config').doc('upsHoje').set({data:p.upsHoje.dia,eq:JSON.stringify(p.upsHoje.eq),arquivo:p.nome,enviadoEm:new Date().toISOString()});
       if(p.ct){try{const nm=/\.xlsx?$/i.test(p.nome)?p.nome:p.nome+'.xlsx';const rr=await ctApi('contingencia',{method:'POST',body:{arquivo:nm,cab:p.ct.cab,linhas:p.ct.linhas,nums:p.ct.nums}});ctAvisos.push('Contingência e Prazos: '+rr.meta.total+' atividades de hoje atualizadas.');CT.versao=0;CT.ajusta=true;try{await ctCarregar(false)}catch(e9){}}catch(e8){const pr=(e8&&(e8.problemas||(e8.dados&&e8.dados.problemas)))||[];ctAvisos.push('Contingência e Prazos NÃO foram atualizados ('+esc(pr.length?pr[0].mensagem+(pr[0].coluna?' · '+pr[0].coluna:'')+(pr[0].linha?' · linha '+pr[0].linha:''):(e8&&e8.message)||'falha de comunicação')+'). O SIGA foi salvo normalmente; a base anterior continua valendo.');console.error('ct COI',e8)}}
-      if(p.fonte==='DEFEITOS'){await defBaseAtualiza(p)}
+      if(p.fonte==='DEFEITOS'&&!defFeito){defFeito=1;await defBaseAtualiza(defJunta(pendentes.filter(q=>!q.erro&&q.fonte==='DEFEITOS')))}
       if(p.prd)for(const d in p.prd.dias){await db.collection('prod').doc(d).set({data:d,arquivo:p.nome,eq:JSON.stringify(p.prd.dias[d]),ultFim:p.prd.ultFim?p.prd.ultFim.join('|'):'',enviadoEm:new Date().toISOString()})}
       if(p.tm)for(const d in p.tm){await db.collection('tm').doc(d).set({data:d,arquivo:p.nome,j:JSON.stringify(p.tm[d]),enviadoEm:new Date().toISOString()})}
       if(p.mix)for(const d in p.mix){await db.collection('mix').doc(d).set({data:d,arquivo:p.nome,j:JSON.stringify(p.mix[d]),enviadoEm:new Date().toISOString()})}
       if(p.fonte==='TRAFOAC'){await db.collection('trafo').doc('acoes').set({rows:JSON.stringify(p.acoes),arquivo:p.nome,enviadoEm:new Date().toISOString()})}
       if(p.fonte==='TRAFOINT')for(const m in p.meses){await db.collection('trafo').doc('n-'+m).set({m,rows:JSON.stringify(p.meses[m]),arquivo:p.nome,enviadoEm:new Date().toISOString()})}
       if(p.fonte==='MEDICAO'){await db.collection('config').doc('defTecnicos').set({m:JSON.stringify(p.tec),arquivo:p.nome,editadoEm:new Date().toISOString()})}
-      if(p.fonte==='FISCDEF'){await db.collection('config').doc('defTatico').set({notas:p.tat,arquivo:p.nome,editadoEm:new Date().toISOString()})}
+      if(p.fonte==='FISCDEF'&&!tatFeito){tatFeito=1;const fs2=pendentes.filter(q=>!q.erro&&q.fonte==='FISCDEF');await db.collection('config').doc('defTatico').set({notas:[...new Set(fs2.flatMap(q=>q.tat))],arquivo:fs2.map(q=>q.nome).join(' + '),editadoEm:new Date().toISOString()})}
       n++;
     }catch(e){erro=e;erroArq=p.nome;console.error('Falha ao salvar',p.nome,e);break outer}}
   progSet('prog-env',erro?false:1,'Concluído');setTimeout(()=>progSet('prog-env',false),1500);
@@ -7256,6 +7257,22 @@ function defAplica(ant,x,dia){
   if(JSON.stringify(d)===antes)return null;
   d.atualizado=new Date().toISOString();return d;
 }
+/* Defeitos/Fiscalização do SISCO em 2 arquivos (o SISCO exporta um parceiro por usuário: CGB e CGB Energia): junta tudo como um relatório só.
+   Defeito repetido (mesmo DEFEITO_ID) entra uma vez; nada de um arquivo apaga o outro. */
+function defJunta(ps){
+  const vistos=new Set(),todos=[],itens=[],fora=[];let linhas=0;const pf={};
+  for(const p of ps){linhas+=p.linhas||0;for(const k in (p.pf||{}))pf[k]=(pf[k]||0)+p.pf[k];
+    for(const x of p.todos){if(vistos.has(x.id))continue;vistos.add(x.id);todos.push(x);if(x.item)itens.push(x.item);else if(x.valido)fora.push(x.id)}}
+  return {nome:ps.map(p=>p.nome).join(' + '),data:ps[ps.length-1].data,linhas,cgb:todos.length,itens,fora,todos,pf};
+}
+function defAviso(){
+  const ds=pendentes.filter(p=>!p.erro&&p.fonte==='DEFEITOS'),fs=pendentes.filter(p=>!p.erro&&p.fonte==='FISCDEF');let h='';
+  const nf=n=>n.toLocaleString('pt-BR');
+  if(ds.length>1){const j=defJunta(ds);h+='<div class="note ok"><b>'+ds.length+' arquivos de Defeitos serão juntados</b> como um relatório só: '+nf(j.todos.length)+' defeitos da CGB sem repetição ('+nf(j.itens.length)+' em tratativa). Defeito que aparece nos dois arquivos entra uma vez só.</div>'}
+  if(fs.length>1)h+='<div class="note ok"><b>'+fs.length+' arquivos de Fiscalização serão juntados</b>: as notas do Tático dos dois entram.</div>';
+  for(const p of ds){const k=Object.keys(p.pf||{});if(k.length)h+='<div class="note warn"><b>'+esc(p.nome)+'</b>: '+nf(k.reduce((a,x)=>a+p.pf[x],0))+' defeito(s) ficaram de fora porque o PARCEIRO não está na lista da CGB: '+esc(k.slice(0,4).join(', '))+(k.length>4?'…':'')+'. Se algum desses é a CGB Energia, me avise para incluir o nome na configuração.</div>'}
+  return h;
+}
 async function defBaseAtualiza(p){
   const dia=p.data,vistos=new Set();let alt=0;
   const lote=[],grava=async()=>{if(!lote.length)return;const l=lote.splice(0);const col=db.collection('defeitos_base');if(col.setMany)await col.setMany(l);else for(const y of l)await col.doc(y.id).set(y.dados)};
@@ -7278,16 +7295,16 @@ function defDeLinhas(wb){
   const need=['DEFEITO_ID','PARCEIRO','PEP','STATUS_DEFEITO','DEFEITO_VALIDO','IDSTATUSFISCAL'];const f=need.filter(n=>ix(n)<0);if(f.length)throw new Error('Faltam colunas: '+f.join(', '));
   const parc=new Set(DCFG.parceiros.map(dUp)),excl=new Set(DCFG.excluirStatusFiscal.map(dUp));
   const g=(r,n)=>{const i=ix(n);return i<0?null:r[i]};
-  let total=0,cgb=0;const itens=[],fora=[],todos=[];
+  let total=0,cgb=0;const itens=[],fora=[],todos=[],pf={};
   for(const r of rows.slice(hi+1)){if(!r||g(r,'DEFEITO_ID')==null||g(r,'DEFEITO_ID')==='')continue;total++;
-    if(!parc.has(dUp(g(r,'PARCEIRO')))||excl.has(dUp(g(r,'IDSTATUSFISCAL'))))continue;cgb++;
+    if(!parc.has(dUp(g(r,'PARCEIRO')))){const nn=defTxt(g(r,'PARCEIRO'))||'(vazio)';pf[nn]=(pf[nn]||0)+1;continue}if(excl.has(dUp(g(r,'IDSTATUSFISCAL'))))continue;cgb++;
     const st=defTxt(g(r,'STATUS_DEFEITO')),raw={};H.forEach((h,k)=>{if(h&&r[k]!=null&&r[k]!=='')raw[h]=/^DATA/.test(h)?(defData(r[k])||defTxt(r[k])):(typeof r[k]==='number'&&Number.isInteger(r[k])?String(r[k]):r[k])});
     const tdo={id:defTxt(g(r,'DEFEITO_ID')),st,valido:dUp(g(r,'DEFEITO_VALIDO'))==='SIM',sisco:raw,item:null};todos.push(tdo);
     if(!defEmTrat(st)){if(tdo.valido)fora.push(tdo.id);continue}
     const pep=defPep(g(r,'PEP')),pc=DCFG.pepCid[pep],mun0=defTxt(g(r,'MUNICIPIO')),cid=pc?pc[0]:mun0;
     const dist=(pc&&pc[1])||DCFG.acDist[pep]||DCFG.cidDist[dUp(cid)]||'';
     tdo.item=[defTxt(g(r,'DEFEITO_ID')),pep,defTxt(g(r,'SIGLA')),defTxt(g(r,'PRI_DESCRICAO')).replace('PRIORIDADE ','P'),defTxt(g(r,'TB_TP_DESCRICAO')),defTxt(g(r,'TB_DFM_DESCRICAO')).replace(/  /g,' '),defTxt(g(r,'RECOMENDAÇÃO')),cid,dist,DCFG.pepNota[pep]||defTxt(g(r,'NOTA')),defTxt(g(r,'CÓDIGO')),defData(g(r,'DATA_FISCALIZACAO')),defData(g(r,'DATA_VENCIMENTO')),st,dUp(g(r,'DEFEITO_VALIDO'))==='SIM'?1:0,defTxt(g(r,'BARRAMENTO'))];itens.push(tdo.item)}
-  return {total,cgb,itens,fora,todos};
+  return {total,cgb,itens,fora,todos,pf};
 }
 /* Relatório de Fiscalização do SISCO → notas do Tático de Projetos */
 function defTatDeLinhas(wb){
