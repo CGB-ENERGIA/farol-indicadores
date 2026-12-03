@@ -258,7 +258,8 @@ body::after { content: ""; position: fixed; right: -60px; bottom: -80px; width: 
 section[data-pag="contingencia"] .ubar,section[data-pag="prazos"] .ubar{background:linear-gradient(135deg,#7a1628,#3f0912)}
 .ct-ult-g{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:4px 2px}.ct-ult-g div{display:grid;gap:2px;min-width:0}.ct-ult-g small{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.ct-ult-g b{font-size:14.5px;overflow-wrap:anywhere}.ct-ult-g .vz{grid-column:1/-1;color:var(--muted);font-size:13.5px}
 .ct-ult.novo{animation:ctPisca 1.6s ease}@keyframes ctPisca{0%,40%{box-shadow:0 0 0 3px rgba(47,129,247,.55)}100%{box-shadow:none}}
-.tiacf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}.tiacf label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:600}.tiacf input,.tiacf select{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--surface);color:inherit}.tiacb{grid-column:1/-1;display:flex;gap:12px;align-items:center}.tiacl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tiacl span{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 10px;font-size:.76rem}.tiacl button{min-width:28px;min-height:28px;border:0;background:none;cursor:pointer;font-size:1rem;color:inherit}
+.tiacd{border:0;border-radius:16px;padding:0;width:min(640px,calc(100vw - 24px));background:var(--surface);color:inherit;box-shadow:0 24px 60px rgba(40,0,10,.35)}.tiacd::backdrop{background:rgba(30,10,15,.55)}.tiacd form{padding:20px 22px;display:grid;gap:14px}.tiacdh{display:flex;align-items:center;justify-content:space-between}.tiacdh h3{margin:0;font-size:1.05rem}.tiacdh button{min-width:44px;min-height:44px;border:0;background:none;font-size:1.5rem;cursor:pointer;color:inherit}.tiacd fieldset{border:1px solid var(--line);border-radius:12px;margin:0;padding:10px 14px 14px}.tiacd legend{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:0 6px;color:var(--muted)}.tiacg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.tiacg label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:600}.tiacg input,.tiacg select{min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--surface);color:inherit}.tiacb{display:flex;gap:10px;align-items:center;justify-content:flex-end}#tiAcErr{margin-right:auto;color:#b3261e;font-size:.8rem}
+.tiacl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tiacl span{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 10px;font-size:.76rem}.tiacl button{min-width:28px;min-height:28px;border:0;background:none;cursor:pointer;font-size:1rem;color:inherit}
 .ba-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.ba{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.ba b{font-size:13px}.ba span{font-size:12px;color:var(--muted)}.ba em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--accent)}
 .ct-imp-c{display:grid;gap:10px}.ct-imp-b{display:flex;gap:8px;flex-wrap:wrap}.ct-imp-b .btn{cursor:pointer}.ct-imp-b .btn[aria-disabled="true"]{opacity:.5;pointer-events:none}
 .ct-nome{font-size:13px;color:var(--muted);overflow-wrap:anywhere}.ct-nota{margin:0;font-size:12px;color:var(--muted);line-height:1.45}
@@ -1650,6 +1651,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="grp">Trafos</div>
     <div class="fld"><label for="t-mun">Município</label><div class="msel" id="t-mun" data-todos="Todos" data-nome="município(s)"></div></div>
     <div class="fld"><label for="t-ef">Efetividade</label><div class="msel" id="t-ef" data-todos="Todas" data-nome="efetividade(s)"></div></div>
+    <div class="fld"><label for="t-prefx">Prefixo</label><div class="msel" id="t-prefx" data-todos="Todos" data-nome="prefixo(s)"></div></div>
     </div>
     <div id="fDef" style="display:grid;gap:14px" hidden>
     <div class="grp">Período</div>
@@ -2057,24 +2059,30 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="panel" id="tiBase" hidden><div class="phd"><h3>Base de dados</h3><small id="tiBaseSub"></small></div>
       <div class="ct-imp-b"><a class="btn solid" href="#atualizar">Atualizar a base de trafos</a></div>
       <p class="ct-nota" style="margin-top:8px">A base de trafos entra junto com as do SIGA, na tela Atualizar com o SIGA: arraste as interrupções de trafo (data_…) e a BASE AÇÃO TRAFO do mesmo jeito.</p></div>
-    <div class="panel" id="tiAc" hidden><div class="phd"><h3>Lançar ação do supervisor</h3><small id="tiAcSub"></small></div>
-      <form id="tiAcF" class="tiacf" autocomplete="off">
-        <label>Base<select id="tiAcBs"></select></label>
-        <label>Trafo<input id="tiAcT" inputmode="text" placeholder="Ex.: 1155261" required></label>
-        <label>Município<input id="tiAcM" placeholder="Ex.: Pedreiras"></label>
-        <label>Dia da execução<input id="tiAcD" type="date" required></label>
-        <label>Situação<select id="tiAcSt"><option>CONCLUIDO</option><option>PARCIAL</option><option>PENDENTE</option></select></label>
-        <label>Clientes<input id="tiAcCli" type="number" min="0" inputmode="numeric"></label>
-        <label>CHI<input id="tiAcChi" type="number" min="0" step="any" inputmode="decimal"></label>
-        <label>Equipe<input id="tiAcEq" placeholder="Ex.: MA-PDS-01"></label>
-        <label>Podas BT/MT<input id="tiAcS1" type="number" min="0" inputmode="numeric"></label>
-        <label>Espaçadores<input id="tiAcS2" type="number" min="0" inputmode="numeric"></label>
-        <label>Objetos retirados<input id="tiAcS3" type="number" min="0" inputmode="numeric"></label>
-        <label>Gambiarras retiradas<input id="tiAcS4" type="number" min="0" inputmode="numeric"></label>
-        <div class="tiacb"><button class="btn solid" type="submit">Salvar ação</button><span id="tiAcMsg" role="status"></span></div>
-      </form>
-      <div id="tiAcLista"></div>
-      <p class="ct-nota" style="margin-top:8px">Estas ações ficam guardadas no sistema e se juntam sozinhas à base declaratória que você atualiza todo dia. Elas não são apagadas por uma base nova.</p></div>
+    <div class="panel" id="tiAc" hidden><div class="phd"><h3>Ações dos supervisores</h3><small id="tiAcSub"></small>
+        <button class="btn solid" type="button" id="tiAcAbrir" style="margin-left:auto">+ Inserir ação</button></div>
+      <div id="tiAcLista"></div><span id="tiAcMsg" role="status" class="ct-nota"></span>
+      <p class="ct-nota" style="margin-top:8px">As ações ficam guardadas no sistema e se juntam sozinhas à base declaratória que você atualiza todo dia. Uma base nova não apaga essas ações.</p>
+      <dialog id="tiAcDlg" class="tiacd" aria-labelledby="tiAcTit">
+        <form id="tiAcF" autocomplete="off" method="dialog">
+          <div class="tiacdh"><h3 id="tiAcTit">Inserir ação do supervisor</h3><button type="button" id="tiAcX" aria-label="Fechar" title="Fechar">×</button></div>
+          <fieldset><legend>Trafo</legend><div class="tiacg">
+            <label>Base<select id="tiAcBs"></select></label>
+            <label>Trafo<input id="tiAcT" inputmode="text" placeholder="Ex.: 1155261" required></label>
+            <label>Município<input id="tiAcM" placeholder="Ex.: Pedreiras"></label></div></fieldset>
+          <fieldset><legend>Execução</legend><div class="tiacg">
+            <label>Dia da execução<input id="tiAcD" type="date" required></label>
+            <label>Situação<select id="tiAcSt"><option>CONCLUIDO</option><option>PARCIAL</option><option>PENDENTE</option></select></label>
+            <label>Equipe<input id="tiAcEq" placeholder="Ex.: MA-PDS-01"></label>
+            <label>Clientes<input id="tiAcCli" type="number" min="0" inputmode="numeric"></label>
+            <label>CHI<input id="tiAcChi" type="number" min="0" step="any" inputmode="decimal"></label></div></fieldset>
+          <fieldset><legend>Serviços realizados</legend><div class="tiacg">
+            <label>Podas BT/MT<input id="tiAcS1" type="number" min="0" inputmode="numeric"></label>
+            <label>Espaçadores<input id="tiAcS2" type="number" min="0" inputmode="numeric"></label>
+            <label>Objetos retirados<input id="tiAcS3" type="number" min="0" inputmode="numeric"></label>
+            <label>Gambiarras retiradas<input id="tiAcS4" type="number" min="0" inputmode="numeric"></label></div></fieldset>
+          <div class="tiacb"><span id="tiAcErr" role="alert"></span><button class="btn" type="button" id="tiAcCan">Cancelar</button><button class="btn solid" type="submit">Salvar ação</button></div>
+        </form></dialog></div>
     <div class="dkg" id="tiKpis"></div>
     <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><h4>Índice mês a mês</h4><small>Notas reincidentes ÷ trafos que falharam · só trafos com 2 ou mais clientes · clique num mês</small></div></div><div id="tiMeses"></div></div>
     <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M12 8v5M12 16v.5"/></svg></span><div><h4>Trafos para blindagem</h4><small id="tiBlSub"></small></div></div>
@@ -3792,7 +3800,7 @@ function msInit(el){
 function msSel(id){const st=$(id).msel;return st&&st.sel.size?st.sel:null}
 function msTxt(id){const s=msSel(id);return s?[...s].join(', '):''}
 document.addEventListener('click',()=>document.querySelectorAll('.msel-p').forEach(p=>p.hidden=true));document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.msel-p').forEach(p=>p.hidden=true)});
-['f-dia','f-base','f-ger','f-est','f-tipo','p-ger','p-ct','p-base','p-tipo','p-rec','u-mes','a-ger','a-base','a-est','a-tipo','a-rec','i-base','i-tipo','i-rec','q-base','q-tipo','x-base','x-tipo','t-mun','t-ef','d-pri','d-tat','d-dist','d-tipo','d-ger','d-pep','d-mun','d-resp','u-base','u-tipo','u-coord','u-rec'].forEach(id=>msInit($(id)));
+['f-dia','f-base','f-ger','f-est','f-tipo','p-ger','p-ct','p-base','p-tipo','p-rec','u-mes','a-ger','a-base','a-est','a-tipo','a-rec','i-base','i-tipo','i-rec','q-base','q-tipo','x-base','x-tipo','t-mun','t-ef','t-prefx','d-pri','d-tat','d-dist','d-tipo','d-ger','d-pep','d-mun','d-resp','u-base','u-tipo','u-coord','u-rec'].forEach(id=>msInit($(id)));
 function opts(sel,vals,todos,lbl){
   if(sel.msel){sel.msel.setOpts(vals,lbl);return}
   const atual=sel.value;
@@ -8420,7 +8428,10 @@ MXF.concat(['x-di','x-df']).forEach(id=>$(id).addEventListener('change',()=>{if(
 let trfAcMan=null;
 let TH=null,trfDocs={},trfAcDb=null,trfLocalN=null,trfLocalA=null,TR=null,ordemT={k:'pos',dir:-1};
 const T_EF={R:{n:'Reincidente',c:'#c8102e'},A:{n:'Em observação',c:'#d98a00'},N:{n:'Não reincidente',c:'#2a8f30'}};
-const TF=['t-mun','t-ef'],TF_NOME={'t-mun':'Município','t-ef':'Efetividade'};
+const TF=['t-mun','t-ef','t-prefx'],TF_NOME={'t-mun':'Município','t-ef':'Efetividade','t-prefx':'Prefixo'};
+/* prefixos das equipes que trabalharam no trafo (um trafo pode ter mais de um; sem equipe informada = '-') */
+const tPrefs=e=>{const L=[...new Set(String(e.eq||'').split(/[,;]/).map(hierChave).filter(Boolean))];return L.length?L:['-']};
+const tPrefNome=k=>k==='-'?'Sem prefixo informado':k;
 const tMs=s=>Date.parse((s.length===10?s+'T00:00':s)+':00Z'),T_DIA=86400000;
 const tIsoAdd=(iso,n)=>new Date(Date.parse(iso+'T00:00:00Z')+n*T_DIA).toISOString().slice(0,10);
 const T_ACENTO={'maranhao':'Maranhão','coroata':'Coroatá','ines':'Inês','sao':'São','luis':'Luís','peritoro':'Peritoró','cunhas':'Cunhãs','acu':'Açu','conceicao':'Conceição','joao':'João','lagoa':'Lagoa','paulo':'Paulo'};
@@ -8526,12 +8537,15 @@ function tiAcLista(){const L=trfAcMan||[];$('tiAcSub').textContent=TRF_SEED.leng
 async function tiAcSalva(lista){await db.collection('trafo').doc('acoes_manual').set({rows:JSON.stringify(lista),enviadoEm:new Date().toISOString()});trfAcMan=lista}
 function tiAcIni(){if(tiAcIni.ok)return;tiAcIni.ok=true;
   $('tiAcBs').innerHTML=G_BASES.map(b=>'<option>'+b+'</option>').join('');
-  $('tiAcF').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('tiAcMsg'),v=i=>$(i).value.trim(),nn=i=>Number(v(i).replace(',','.'))||0;
+  const dl=$('tiAcDlg'),fecha=()=>{dl.close?dl.close():dl.removeAttribute('open')};
+  $('tiAcAbrir').addEventListener('click',()=>{$('tiAcErr').textContent='';$('tiAcMsg').textContent='';dl.showModal?dl.showModal():dl.setAttribute('open','');setTimeout(()=>$('tiAcT').focus(),30)});
+  $('tiAcX').addEventListener('click',fecha);$('tiAcCan').addEventListener('click',fecha);
+  $('tiAcF').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('tiAcErr'),v=i=>$(i).value.trim(),nn=i=>Number(v(i).replace(',','.'))||0;
     const t=tTrafo(v('tiAcT').toUpperCase());if(!t){m.textContent='Trafo inválido.';return}
     const sv={},S=[['tiAcS1','Podas BT/MT'],['tiAcS2','Espaçadores'],['tiAcS3','Objetos retirados'],['tiAcS4','Gambiarras retiradas']];for(const[i,k]of S)if(nn(i))sv[k]=nn(i);
     const d=v('tiAcD');if(!d){m.textContent='Informe o dia da execução.';return}
     const a={a:d.slice(0,4),t,loc:v('tiAcM'),eq:v('tiAcEq'),d,st:v('tiAcSt'),chi:nn('tiAcChi'),cli:nn('tiAcCli'),r90:0,al:'',sv,bs:v('tiAcBs'),man:1};
-    m.textContent='Salvando…';try{await tiAcSalva((trfAcMan||[]).filter(x=>trfAcK(x)!==trfAcK(a)).concat([a]));m.textContent='Ação salva. O índice já foi recalculado.';$('tiAcF').reset();$('tiAcBs').value=a.bs;montarTrf()}catch(e){m.textContent='Não foi possível salvar: '+(e&&e.message||e)}});
+    m.style.color='';m.textContent='Salvando…';try{await tiAcSalva((trfAcMan||[]).filter(x=>trfAcK(x)!==trfAcK(a)).concat([a]));$('tiAcF').reset();$('tiAcBs').value=a.bs;m.textContent='';fecha();$('tiAcMsg').textContent='Ação do trafo '+t+' salva. O índice já foi recalculado.';montarTrf()}catch(e){m.textContent='Não foi possível salvar: '+(e&&e.message||e)}});
   $('tiAcLista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-rm]');if(!b)return;const i=+b.dataset.rm,a=(trfAcMan||[])[i];if(!a||!confirm('Remover a ação do trafo '+a.t+' ('+dataBR(a.d)+')?'))return;try{await tiAcSalva(trfAcMan.filter((_,j)=>j!==i));montarTrf()}catch(e){$('tiAcMsg').textContent='Não foi possível remover.'}})}
 function trfIndice(a,b){const S=TR.N.filter(n=>n.d>=a&&n.d<=b),num=S.filter(n=>n.re).length,den=new Set(S.map(n=>n.t)).size;return{num,den,v:den?num/den:null,notas:S.length}}
 function trfMesIdx(m){const[y,mo]=m.split('-').map(Number);const f=new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10);return trfIndice(m+'-01',f<TR.ult?f:TR.ult)}
@@ -8540,6 +8554,7 @@ function preencherFiltrosTrf(){
   const pm=$('t-mes').value,ms=TR.meses.slice().reverse();opts($('t-mes'),ms,null,mesNome);$('t-mes').value=pm&&ms.includes(pm)?pm:ms[0]||'';
   keep('t-mun',[...new Set(TR.eqs.map(e=>e.mun).concat(TR.bl.map(b=>b.mun)).filter(Boolean))].sort(),'Todos');
   {const ks=Object.keys(T_EF).concat(['P']);opts($('t-ef'),ks,'Todas',k=>k==='P'?'Não concluídos':T_EF[k].n)}
+  {const ks=[...new Set(TR.eqs.flatMap(tPrefs))].sort((a,b)=>(a==='-')-(b==='-')||a.localeCompare(b));opts($('t-prefx'),ks,'Todos',tPrefNome)}
 }
 function tDonut(parts,size,centro,sub){
   const tot=parts.reduce((s,p)=>s+p.v,0),R=size/2-14,C=2*Math.PI*R;let off=0;
@@ -8847,17 +8862,19 @@ function trfIndicadores(E0,cc,BLc){
 function renderTrf(){
   if(!TR)return;
   const p=pag().id,F={};for(const id of TF){const v=msSel(id);if(v)F[id]=v}
-  const at=TF.filter(id=>F[id]).map(id=>[id,TF_NOME[id],[...F[id]].map(k=>id==='t-ef'?(T_EF[k]?T_EF[k].n:'Não concluídos'):k).join(', ')]);
+  const at=TF.filter(id=>F[id]).map(id=>[id,TF_NOME[id],[...F[id]].map(k=>id==='t-ef'?(T_EF[k]?T_EF[k].n:'Não concluídos'):id==='t-prefx'?tPrefNome(k):k).join(', ')]);
   const chips=(p==='trf-indice'?'<span class="chipf"><small>Mês</small>'+mesNome($('t-mes').value)+'</span>':'<span class="chipf"><small>Ações</small>'+TR.ano+'</span>')+at.map(c=>'<span class="chipf"><small>'+c[1]+'</small>'+esc(c[2])+'<button type="button" data-tirat="'+c[0]+'" aria-label="Remover filtro">✕</button></span>').join('');
   document.querySelectorAll('.ativosT').forEach(x=>{x.innerHTML=chips;x.querySelectorAll('[data-tirat]').forEach(b=>b.onclick=()=>{$(b.dataset.tirat).value='';$(b.dataset.tirat).classList.remove('on');renderTrf()})});
   const n=at.length;$('filtrosN').hidden=!n;$('filtrosN').textContent=n;document.querySelectorAll('[data-tfn]').forEach(x=>{x.hidden=!n;x.textContent=n});
   document.querySelectorAll('.tbarSub').forEach(x=>x.innerHTML='Seccional Bacabal · interrupções de trafo (2 ou mais clientes) de '+dataBR(TR.ini)+' a <b>'+dataBR(TR.ult)+'</b>');
   const okM=m=>!F['t-mun']||F['t-mun'].has(m);
+  /* prefixo: só os trafos em que a equipe escolhida tem ação lançada */
+  const okE=e=>!F['t-prefx']||tPrefs(e).some(k=>F['t-prefx'].has(k)),tP=F['t-prefx']?new Set(TR.eqs.filter(okE).map(e=>e.t)):null,okT=t=>!tP||tP.has(t);
   if(p==='trf-painel'){
     $('periodoTxt').textContent='Ações '+TR.ano;
-    const E0=TR.eqs.filter(e=>okM(e.mun)),E=E0.filter(e=>!F['t-ef']||[...F['t-ef']].some(k=>k==='P'?e.st!=='CONCLUIDO':e.ef===k));
+    const E0=TR.eqs.filter(e=>okM(e.mun)&&okE(e)),E=E0.filter(e=>!F['t-ef']||[...F['t-ef']].some(k=>k==='P'?e.st!=='CONCLUIDO':e.ef===k));
     const cc=E0.filter(e=>e.st==='CONCLUIDO'),cR=cc.filter(e=>e.ef==='R').length,cA=cc.filter(e=>e.ef==='A').length,cN=cc.filter(e=>e.ef==='N').length;
-    const par=E0.filter(e=>e.st==='PARCIAL').length,pen=E0.filter(e=>e.st==='PENDENTE').length,efi=cc.length?(cc.length-cR)/cc.length:null,BL=TR.bl.filter(b=>okM(b.mun));
+    const par=E0.filter(e=>e.st==='PARCIAL').length,pen=E0.filter(e=>e.st==='PENDENTE').length,efi=cc.length?(cc.length-cR)/cc.length:null,BL=TR.bl.filter(b=>okM(b.mun)&&okT(b.t));
     $('tKpis').innerHTML=(()=>{const BLI=E0.filter(e=>e.st==='CONCLUIDO'||e.st==='PARCIAL'),W=cc.filter(e=>e.ef==='R'||e.ef==='N'),sa=W.reduce((s,e)=>s+e.ant,0),sp=W.reduce((s,e)=>s+e.pos,0),red=sa?(sa-sp)/sa:null;
       return dKpi({k:'total',t:'Trafos blindados',v:BLI.length,dest:1,l:[['Concluídos',cc.length],['Com pendência',par]]})
       +dKpi({k:'bar',t:'Blindagem funcionou',v:efi==null?'–':pct(efi),d:efi==null?null:[cR?cR+' voltaram a sair em 90 dias':'nenhum voltou a sair',cR?'mal':'ok'],l:[['Sem reincidir',cN],['Em observação',cA]]})
@@ -8875,19 +8892,19 @@ function renderTrf(){
   }else if(p==='trf-indice'){
     $('tiBase').hidden=!podeSalvar;$('tiAc').hidden=!podeSalvar;if(podeSalvar){tiAcIni();tiAcLista()}try{$('tiBaseSub').textContent=TH&&TH.arquivo?'Base atual: '+TH.arquivo+(TH.ult?' · até '+dataBR(String(TH.ult).slice(0,10)):''):'Nenhuma base inserida ainda'}catch(e){$('tiBaseSub').textContent=''}
     const m=$('t-mes').value||TR.meses[TR.meses.length-1],ano=m.slice(0,4);$('periodoTxt').textContent=mesNome(m);
-    const N0=TR.N;const idxF=(a,b)=>{const S=N0.filter(n=>n.d>=a&&n.d<=b&&okM(n.mun)),num=S.filter(n=>n.re).length,den=new Set(S.map(n=>n.t)).size;return{num,den,v:den?num/den:null,notas:S.length}};
+    const N0=TR.N;const idxF=(a,b)=>{const S=N0.filter(n=>n.d>=a&&n.d<=b&&okM(n.mun)&&okT(n.t)),num=S.filter(n=>n.re).length,den=new Set(S.map(n=>n.t)).size;return{num,den,v:den?num/den:null,notas:S.length}};
     const mI=mm=>{const[y,mo]=mm.split('-').map(Number);const f=new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10);return idxF(mm+'-01',f<TR.ult?f:TR.ult)};
     const ms=TR.meses.filter(x=>x.startsWith(ano)),I=mI(m),pi=ms.indexOf(m),Ia=pi>0?mI(ms[pi-1]):null,Y=idxF(ano+'-01-01',TR.ult);
     const fmtP=v=>v==null?'–':pct(v);
     $('tiKpis').innerHTML=dKpi({k:'bar',t:'Índice do mês',v:fmtP(I.v),dest:1,d:Ia&&Ia.v!=null&&I.v!=null?[(I.v>Ia.v?'▲ ':'▼ ')+Math.abs((I.v-Ia.v)*100).toFixed(1).replace('.',',')+' p.p. vs. '+mesNome(ms[pi-1]).toLowerCase(),I.v>Ia.v?'mal':'ok']:null,l:[['Notas reincidentes',I.num],['Trafos que falharam',I.den]]})
       +dKpi({k:'ent',t:'Notas reincidentes',v:I.num,l:[['Notas no mês (2+ clientes)',I.notas],['Participação',I.notas?pct(I.num/I.notas):'–']]})
-      +dKpi({k:'total',t:'Trafos que falharam',v:I.den,l:[['Com reincidência no mês',new Set(N0.filter(n=>n.d.startsWith(m)&&n.re&&okM(n.mun)).map(n=>n.t)).size],['Média de notas por trafo',I.den?(I.notas/I.den).toFixed(2).replace('.',','):'–']]})
+      +dKpi({k:'total',t:'Trafos que falharam',v:I.den,l:[['Com reincidência no mês',new Set(N0.filter(n=>n.d.startsWith(m)&&n.re&&okM(n.mun)&&okT(n.t)).map(n=>n.t)).size],['Média de notas por trafo',I.den?(I.notas/I.den).toFixed(2).replace('.',','):'–']]})
       +dKpi({k:'prog',t:'Acumulado '+ano,v:fmtP(Y.v),l:[['Notas reincidentes',dN(Y.num)],['Trafos que falharam',dN(Y.den)]]});
     const V=ms.map(x=>({m:x,...mI(x)})),mx=Math.max(0.01,...V.map(x=>x.v||0)),H=210;
     $('tiMeses').innerHTML='<div class="tcol">'+V.map(x=>'<button type="button" class="tc'+(x.m===m?' cur':'')+'" data-tm="'+x.m+'" title="'+mesNome(x.m)+': '+x.num+' reincidentes ÷ '+x.den+' trafos"><b>'+fmtP(x.v)+'</b><i style="height:'+((x.v||0)/mx*H).toFixed(1)+'px"></i><span>'+mesNome(x.m).slice(0,3)+'</span><small>'+x.num+'/'+x.den+'</small></button>').join('')+'</div>'
       +(TR.ini.slice(5,7)==='01'&&TR.ini.startsWith(ano)?'<p class="tnota">Janeiro usa só as notas do próprio ano: as de out–dez do ano anterior não estão na base, então a janela de 90 dias começa incompleta.</p>':'');
     $('tiMeses').querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{$('t-mes').value=b.dataset.tm;renderTrf()});
-    const BL=TR.bl.filter(b=>okM(b.mun));
+    const BL=TR.bl.filter(b=>okM(b.mun)&&okT(b.t));
     $('tiBlSub').textContent=BL.length+' trafo(s) com nota reincidente entre '+dataBR(tIsoAdd(TR.ult,-89))+' e '+dataBR(TR.ult)+', sem serviço concluído depois da última saída';
     $('tiBl').querySelector('tbody').innerHTML=BL.length?BL.map((b,i)=>'<tr><td class="n muted">'+(i+1)+'</td><td class="nw"><b class="mono">'+esc(b.t)+'</b></td><td>'+esc(b.mun)+'</td><td>'+esc(b.cj)+'</td><td class="n">'+b.cl+'</td><td class="n"><b>'+b.s90+'</b></td><td class="n"><span class="tre">'+b.re+'</span></td><td class="n">'+dN(Math.round(b.chi))+'</td><td class="nw">'+dataBR(b.ult)+'</td><td>'+esc(b.cau)+'</td><td>'+(b.acao?'<span class="tef P">'+b.acao+'</span>':'<span class="tef R">Sem ação</span>')+'</td></tr>').join(''):'<tr><td colspan="11" class="empty">Nenhum trafo para blindagem.</td></tr>';
   }
