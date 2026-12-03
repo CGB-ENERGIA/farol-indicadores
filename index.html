@@ -258,6 +258,8 @@ body::after { content: ""; position: fixed; right: -60px; bottom: -80px; width: 
 section[data-pag="contingencia"] .ubar,section[data-pag="prazos"] .ubar{background:linear-gradient(135deg,#7a1628,#3f0912)}
 .ct-ult-g{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:4px 2px}.ct-ult-g div{display:grid;gap:2px;min-width:0}.ct-ult-g small{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.ct-ult-g b{font-size:14.5px;overflow-wrap:anywhere}.ct-ult-g .vz{grid-column:1/-1;color:var(--muted);font-size:13.5px}
 .ct-ult.novo{animation:ctPisca 1.6s ease}@keyframes ctPisca{0%,40%{box-shadow:0 0 0 3px rgba(47,129,247,.55)}100%{box-shadow:none}}
+.tiacf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}.tiacf label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:600}.tiacf input,.tiacf select{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--surface);color:inherit}.tiacb{grid-column:1/-1;display:flex;gap:12px;align-items:center}.tiacl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tiacl span{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 10px;font-size:.76rem}.tiacl button{min-width:28px;min-height:28px;border:0;background:none;cursor:pointer;font-size:1rem;color:inherit}
+.ba-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.ba{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.ba b{font-size:13px}.ba span{font-size:12px;color:var(--muted)}.ba em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--accent)}
 .ct-imp-c{display:grid;gap:10px}.ct-imp-b{display:flex;gap:8px;flex-wrap:wrap}.ct-imp-b .btn{cursor:pointer}.ct-imp-b .btn[aria-disabled="true"]{opacity:.5;pointer-events:none}
 .ct-nome{font-size:13px;color:var(--muted);overflow-wrap:anywhere}.ct-nota{margin:0;font-size:12px;color:var(--muted);line-height:1.45}
 .ct-prog{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}.ct-prog i{width:16px;height:16px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:ctGira .8s linear infinite}@keyframes ctGira{to{transform:rotate(360deg)}}
@@ -2052,6 +2054,27 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="ct-teste" role="status"><b>TELA EM TESTE</b><span>Em validação: os números ainda estão sendo conferidos e podem mudar. Não use para decisões ou cobranças.</span></div>
     <div class="ubar"><div class="ubar-t"><h2>Índice de reincidência de trafos</h2><span class="tbarSub"></span></div><div class="ubar-r"><button type="button" class="ufunil" data-tfunil aria-label="Abrir filtros" title="Filtros"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg><span class="ufn" data-tfn hidden></span></button></div></div>
     <div class="ativos ativosT"></div>
+    <div class="panel" id="tiBase" hidden><div class="phd"><h3>Base de dados</h3><small id="tiBaseSub"></small></div>
+      <div class="ct-imp-b"><a class="btn solid" href="#atualizar">Atualizar a base de trafos</a></div>
+      <p class="ct-nota" style="margin-top:8px">A base de trafos entra junto com as do SIGA, na tela Atualizar com o SIGA: arraste as interrupções de trafo (data_…) e a BASE AÇÃO TRAFO do mesmo jeito.</p></div>
+    <div class="panel" id="tiAc" hidden><div class="phd"><h3>Lançar ação do supervisor</h3><small id="tiAcSub"></small></div>
+      <form id="tiAcF" class="tiacf" autocomplete="off">
+        <label>Base<select id="tiAcBs"></select></label>
+        <label>Trafo<input id="tiAcT" inputmode="text" placeholder="Ex.: 1155261" required></label>
+        <label>Município<input id="tiAcM" placeholder="Ex.: Pedreiras"></label>
+        <label>Dia da execução<input id="tiAcD" type="date" required></label>
+        <label>Situação<select id="tiAcSt"><option>CONCLUIDO</option><option>PARCIAL</option><option>PENDENTE</option></select></label>
+        <label>Clientes<input id="tiAcCli" type="number" min="0" inputmode="numeric"></label>
+        <label>CHI<input id="tiAcChi" type="number" min="0" step="any" inputmode="decimal"></label>
+        <label>Equipe<input id="tiAcEq" placeholder="Ex.: MA-PDS-01"></label>
+        <label>Podas BT/MT<input id="tiAcS1" type="number" min="0" inputmode="numeric"></label>
+        <label>Espaçadores<input id="tiAcS2" type="number" min="0" inputmode="numeric"></label>
+        <label>Objetos retirados<input id="tiAcS3" type="number" min="0" inputmode="numeric"></label>
+        <label>Gambiarras retiradas<input id="tiAcS4" type="number" min="0" inputmode="numeric"></label>
+        <div class="tiacb"><button class="btn solid" type="submit">Salvar ação</button><span id="tiAcMsg" role="status"></span></div>
+      </form>
+      <div id="tiAcLista"></div>
+      <p class="ct-nota" style="margin-top:8px">Estas ações ficam guardadas no sistema e se juntam sozinhas à base declaratória que você atualiza todo dia. Elas não são apagadas por uma base nova.</p></div>
     <div class="dkg" id="tiKpis"></div>
     <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><h4>Índice mês a mês</h4><small>Notas reincidentes ÷ trafos que falharam · só trafos com 2 ou mais clientes · clique num mês</small></div></div><div id="tiMeses"></div></div>
     <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M12 8v5M12 16v.5"/></svg></span><div><h4>Trafos para blindagem</h4><small id="tiBlSub"></small></div></div>
@@ -2153,6 +2176,16 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
       <div class="passo"><b>2. Arraste aqui</b><span>O painel recalcula na hora, só no seu navegador.</span></div>
       <div class="passo"><b>3. Salve na base</b><span>Todos que abrirem o link passam a ver os números novos.</span></div>
     </div>
+    <div class="panel" id="basesAceitas"><div class="phd"><h3>Bases que entram aqui</h3><small>arraste todas juntas: o sistema reconhece cada arquivo</small></div>
+      <div class="ba-g">
+        <div class="ba"><b>SIGA do dia</b><span>COI, MAN, OBRAS e FIS</span></div>
+        <div class="ba"><b>Produção (UPS)</b><span>Relatório de Produção</span></div>
+        <div class="ba"><b>Escala</b><span>EQUIPES E FREQUÊNCIA</span></div>
+        <div class="ba"><b>Defeitos</b><span>RelatorioNaoConformidades e Fiscalização</span></div>
+        <div class="ba"><b>Trafos · interrupções</b><span>arquivo data_… do sistema</span><em id="baTrfInt">Nenhuma base inserida ainda</em></div>
+        <div class="ba"><b>Trafos · ações</b><span>BASE AÇÃO TRAFO</span><em id="baTrfAc"></em></div>
+        <div class="ba"><b>Trafos · PDS</b><span>AÇÃO DE REINCIDÊNCIA - PDS (soma às ações já salvas)</span></div>
+      </div></div>
     <div class="panel">
       <div class="drop" id="drop">
         <span class="mi"><svg class="ico" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg></span>
@@ -4921,7 +4954,7 @@ function bkOpcoes(){
   const n=x=>Number(x).toLocaleString('pt-BR'),soma=f=>Object.values(bancoIdx[f]||{}).reduce((a,x)=>a+x,0);
   const trf=(typeof TH!=='undefined'&&TH)?trfNotasBrutas().length:null;
   return [['COI','COI',n(soma('COI'))+' registros'],['MAN','MAN',n(soma('MAN'))+' registros'],['FIS','FIS',n(soma('FIS'))+' registros'],['OBRAS','OBRAS',n(soma('OBRAS'))+' registros'],
-    ['DEFEITOS','Defeitos',defBase?n(defBase.length)+' defeitos':'carregando…'],['TRAFOS','Trafos reincidentes',trf==null?'carregando…':n(trf)+' interrupções e '+n((trfAcDb||TH.acoes).length)+' ações']];
+    ['DEFEITOS','Defeitos',defBase?n(defBase.length)+' defeitos':'carregando…'],['TRAFOS','Trafos reincidentes',trf==null?'carregando…':n(trf)+' interrupções e '+n(trfAcTodas().length)+' ações']];
 }
 function bkMontaSel(){
   const box=$('bk-sel');if(!box)return;
@@ -5057,7 +5090,7 @@ async function bancoBackup(){
     if(bkSel.has('TRAFOS')){m.textContent='Gravando as abas de Trafos…';
     if(typeof TH!=='undefined'&&TH){
       const por={};for(const x of TH.notas){const k=x[1].slice(0,7);(por[k]=por[k]||[]).push(x)}for(const k in trfDocs)por[k]=trfDocs[k];
-      const NT=Object.values(por).flat().sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0),AC=trfAcDb||TH.acoes,svs=[...new Set(AC.flatMap(a=>Object.keys(a.sv||{})))].sort();
+      const NT=Object.values(por).flat().sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0),AC=trfAcTodas(),svs=[...new Set(AC.flatMap(a=>Object.keys(a.sv||{})))].sort();
       const t1=await xlsxAba(zip,abas,'TRAFOS_INTERRUPCOES',['Ponto Elétrico (trafo)','Data Início','Data Fim','Clientes > 3 min','CHI','Município','Conjunto Elétrico','Causa','Sub Causa','NR/INC','Seccional','Abrangência'],async function*(){for(const x of NT)yield x});
       const t2=await xlsxAba(zip,abas,'TRAFOS_ACOES',['ANO','TRAFO','LOCALIDADE','EQUIPE','DATA','STATUS','CHI','CLIENTES','REINC 90','AL'].concat(svs),async function*(){for(const a of AC)yield [a.a,a.t,a.loc,a.eq,a.d,a.st,a.chi,a.cli,a.r90,a.al].concat(svs.map(k=>(a.sv||{})[k]))});
       resumo.push('TRAFOS: '+num(t1)+' interrupção(ões) e '+num(t2)+' ação(ões)');
@@ -5118,8 +5151,8 @@ function lerArquivo(file){
   return new Promise(res=>{
     const N=file.name.toUpperCase();
     const NN=N.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-    if(NN.includes('TRAFO')||/^DATA[_ (-]/.test(NN)||NN.includes('INTERRUP')){const fr4=new FileReader();fr4.onload=()=>{try{const wb=XLSX.read(new Uint8Array(fr4.result),{type:'array',cellDates:false});
-      if(NN.includes('TRAFO')&&!wb.SheetNames.some(s=>{const r=XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,raw:true,defval:null});return r.some(x=>x&&x.some(c=>String(c||'').trim()==='Ponto Elétrico'))})){const a=trfAcDeLinhas(wb);res({nome:file.name,fonte:'TRAFOAC',datas:[],linhas:a.length,acoes:a})}
+    if(NN.includes('TRAFO')||NN.includes('REINCIDENCIA')||/^DATA[_ (-]/.test(NN)||NN.includes('INTERRUP')){const fr4=new FileReader();fr4.onload=()=>{try{const wb=XLSX.read(new Uint8Array(fr4.result),{type:'array',cellDates:false});
+      if((NN.includes('TRAFO')||NN.includes('REINCIDENCIA'))&&!wb.SheetNames.some(s=>{const r=XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,raw:true,defval:null});return r.some(x=>x&&x.some(c=>String(c||'').trim()==='Ponto Elétrico'))})){const a=trfAcDeLinhas(wb);res({nome:file.name,fonte:'TRAFOAC',datas:[],linhas:a.length,acoes:a})}
       else{const r=trfIntDeLinhas(wb);res({nome:file.name,fonte:'TRAFOINT',datas:[],linhas:r.linhas,meses:r.meses,dIni:r.ini,dFim:r.fim})}
     }catch(e){res({nome:file.name,fonte:'TRAFO',erro:e.message})}};fr4.onerror=()=>res({nome:file.name,fonte:'TRAFO',erro:'Não foi possível ler o arquivo'});fr4.readAsArrayBuffer(file);return}
     if(NN.includes('BANCO MEDI')){const fr3=new FileReader();fr3.onload=()=>{try{const wb=XLSX.read(new Uint8Array(fr3.result),{type:'array',cellDates:false});const r=defTecDeLinhas(wb);res({nome:file.name,fonte:'MEDICAO',datas:[],linhas:r.linhas,tec:r.m})}catch(e){res({nome:file.name,fonte:'MEDICAO',erro:e.message})}};fr3.onerror=()=>res({nome:file.name,fonte:'MEDICAO',erro:'Não foi possível ler o arquivo'});fr3.readAsArrayBuffer(file);return}
@@ -5182,7 +5215,7 @@ async function receber(files){
 function atualizarLocais(){try{atualizarLocais0()}finally{try{montarBanco()}catch(e){}}}
 function atualizarLocais0(){
   locais=[];upsLocais={};escalaLocal=null;aderLocais={};ajusteLocal=null;iniLocais={};defLocais={};defTatLocal=null;defTecLocal=null;trfLocalA=null;trfLocalN=null;mixLocais={};tmLocais={};prdLocais={};bancoLocal={};
-  for(const p of pendentes){if(p.erro)continue;if(p.banco){const b=bancoLocal[p.fonte]=bancoLocal[p.fonte]||{cols:p.banco.cols,dias:{}};for(const d in p.banco.dias)b.dias[d]=p.banco.dias[d]}if(p.mix)for(const d in p.mix)mixLocais[d]=p.mix[d];if(p.tm)for(const d in p.tm)tmLocais[d]=p.tm[d];if(p.prd)for(const d in p.prd.dias)prdLocais[d]={eq:p.prd.dias[d],arquivo:p.nome,ultFim:p.prd.ultFim};if(p.fonte==='DEFEITOS'){if(!defLocais[p.data]){const j=defJunta(pendentes.filter(q=>!q.erro&&q.fonte==='DEFEITOS'&&q.data===p.data));defLocais[p.data]={itens:j.itens,fora:j.fora}}continue}if(p.fonte==='FISCDEF'){defTatLocal={notas:[...new Set([...(defTatLocal?defTatLocal.notas:[]),...p.tat])]};continue}if(p.fonte==='MEDICAO'){defTecLocal={m:p.tec};continue}if(p.fonte==='TRAFOAC'){trfLocalA=p.acoes;continue}if(p.fonte==='TRAFOINT'){trfLocalN=Object.assign(trfLocalN||{},p.meses);continue}for(const d of p.datas)locais.push({data:d,fonte:p.fonte,eq:p.dias[d]});if(p.ups)for(const d in p.ups)upsLocais[d]=p.ups[d];if(p.ader)for(const d in p.ader)aderLocais[d]=p.ader[d];if(p.ini)for(const d in p.ini)iniLocais[d+'#'+p.fonte]=p.ini[d];if(p.escala)escalaLocal=p.escala;if(p.ajuste)ajusteLocal=p.ajuste}
+  for(const p of pendentes){if(p.erro)continue;if(p.banco){const b=bancoLocal[p.fonte]=bancoLocal[p.fonte]||{cols:p.banco.cols,dias:{}};for(const d in p.banco.dias)b.dias[d]=p.banco.dias[d]}if(p.mix)for(const d in p.mix)mixLocais[d]=p.mix[d];if(p.tm)for(const d in p.tm)tmLocais[d]=p.tm[d];if(p.prd)for(const d in p.prd.dias)prdLocais[d]={eq:p.prd.dias[d],arquivo:p.nome,ultFim:p.prd.ultFim};if(p.fonte==='DEFEITOS'){if(!defLocais[p.data]){const j=defJunta(pendentes.filter(q=>!q.erro&&q.fonte==='DEFEITOS'&&q.data===p.data));defLocais[p.data]={itens:j.itens,fora:j.fora}}continue}if(p.fonte==='FISCDEF'){defTatLocal={notas:[...new Set([...(defTatLocal?defTatLocal.notas:[]),...p.tat])]};continue}if(p.fonte==='MEDICAO'){defTecLocal={m:p.tec};continue}if(p.fonte==='TRAFOAC'){trfLocalA=trfAcMescla(trfAcDb||(TH&&TH.acoes)||[],p.acoes);continue}if(p.fonte==='TRAFOINT'){trfLocalN=Object.assign(trfLocalN||{},p.meses);continue}for(const d of p.datas)locais.push({data:d,fonte:p.fonte,eq:p.dias[d]});if(p.ups)for(const d in p.ups)upsLocais[d]=p.ups[d];if(p.ader)for(const d in p.ader)aderLocais[d]=p.ader[d];if(p.ini)for(const d in p.ini)iniLocais[d+'#'+p.fonte]=p.ini[d];if(p.escala)escalaLocal=p.escala;if(p.ajuste)ajusteLocal=p.ajuste}
   $('arqs').innerHTML=pendentes.map(p=>'<div class="arq'+(p.erro?' erro':'')+'"><span class="tag">'+esc(p.fonte==='PROD'?'UPS':p.fonte==='FISCDEF'?'FISC':p.fonte==='MEDICAO'?'MEDIÇÃO':p.fonte==='TRAFOAC'||p.fonte==='TRAFOINT'||p.fonte==='TRAFO'?'TRAFO':p.fonte||'?')+'</span><span class="nome">'+esc(p.nome)+'<br><span class="muted">'+(p.erro?esc(p.erro):p.fonte==='DEFEITOS'?'SISCO · situação de '+dataBR(p.data)+' · '+p.linhas.toLocaleString('pt-BR')+' defeitos no arquivo, '+p.cgb.toLocaleString('pt-BR')+' da CGB (sem Devolvido de Campo) · <b>'+p.itens.filter(x=>x[14]).length+' em tratativa</b>':p.fonte==='TRAFOAC'?'Base de ações nos trafos · '+p.linhas+' registros · '+new Set(p.acoes.map(a=>a.t)).size+' trafos':p.fonte==='TRAFOINT'?'Interrupções de trafo · '+p.linhas.toLocaleString('pt-BR')+' notas de '+dataBR(p.dIni.slice(0,10))+' a '+dataBR(p.dFim.slice(0,10))+' · substitui os meses do arquivo':p.fonte==='MEDICAO'?'Banco Medição · '+p.linhas.toLocaleString('pt-BR')+' linhas · '+Object.keys(p.tec).length.toLocaleString('pt-BR')+' PEPs (ciclo e responsável dos defeitos)':p.fonte==='FISCDEF'?'SISCO · Relatório de Fiscalização · '+p.linhas+' obras · '+p.tat.length+' notas do Tático (prioridade de tratamento)':p.fonte==='AJUSTE'?'Ajustes de horário da aderência · '+p.linhas+' registros':p.fonte==='ESCALA'?'Escala de '+p.linhas+' equipes · substitui a escala atual da UPS e da aderência':((()=>{const ds=p.datas.length?p.datas:(p.datasUps&&p.datasUps.length?p.datasUps:(p.parcial?[p.parcial]:[]));return ds.length===1?'Dia '+dataBR(ds[0]):ds.length+' dias ('+dataBR(ds[0])+' a '+dataBR(ds[ds.length-1])+')'})())+' · '+(p.vazio?'sem atividades no dia (o SIGA exportou o relatório vazio)':p.linhas.toLocaleString('pt-BR')+' atividades válidas')+(p.parcial&&!p.datas.length?' · <b>dia ainda aberto</b>: atualiza só a Produção do dia'+(p.prd&&p.prd.dias[p.parcial]?' ('+brl0(Object.values(p.prd.dias[p.parcial]).reduce((a,e)=>a+e[0],0))+')':'')+' · UPS, aderência, disponibilidade, Mix e TME esperam o dia fechar'+(p.ct?' · <b>atualiza também a Gestão de Contingência e o Farol de Prazos</b> ('+p.ct.linhas.length.toLocaleString('pt-BR')+' atividades de hoje'+(p.upsHoje?', UPS parcial do dia':'')+(p.ct.semEq?', '+p.ct.semEq+' sem equipe ignoradas':'')+')':' · Contingência e Prazos não mudam (o relatório não é de hoje)'):p.fonte==='COI'&&p.ups&&Object.keys(p.ups).length?' · também atualiza a UPS, a aderência e a produção do dia'+(p.prd&&Object.keys(p.prd.dias).length?' ('+brl0(Object.values(Object.values(p.prd.dias)[0]).reduce((a,e)=>a+e[0],0))+')':'')+' · Contingência e Prazos não mudam (só o SIGA de hoje atualiza)':p.ini&&!p.vazio?' · também atualiza o início das atividades':p.fonte==='PROD'?' · só UPS':''))+'</span></span><span class="'+(p.erro?'st-err':'st-ok')+'">'+(p.erro?'ERRO':'PRONTO')+'</span></div>').join('');
   const ok=pendentes.filter(p=>!p.erro&&p.datas.length), msg=$('envio-msg'), okTodos=pendentes.filter(p=>!p.erro);
   if(ok.length){
@@ -5223,7 +5256,7 @@ $('b-salvar').onclick=async()=>{
       if(p.prd)for(const d in p.prd.dias){await db.collection('prod').doc(d).set({data:d,arquivo:p.nome,eq:JSON.stringify(p.prd.dias[d]),ultFim:p.prd.ultFim?p.prd.ultFim.join('|'):'',enviadoEm:new Date().toISOString()})}
       if(p.tm)for(const d in p.tm){await db.collection('tm').doc(d).set({data:d,arquivo:p.nome,j:JSON.stringify(p.tm[d]),enviadoEm:new Date().toISOString()})}
       if(p.mix)for(const d in p.mix){await db.collection('mix').doc(d).set({data:d,arquivo:p.nome,j:JSON.stringify(p.mix[d]),enviadoEm:new Date().toISOString()})}
-      if(p.fonte==='TRAFOAC'){await db.collection('trafo').doc('acoes').set({rows:JSON.stringify(p.acoes),arquivo:p.nome,enviadoEm:new Date().toISOString()})}
+      if(p.fonte==='TRAFOAC'){const jun=trfAcMescla(trfAcDb||(TH&&TH.acoes)||[],p.acoes);await db.collection('trafo').doc('acoes').set({rows:JSON.stringify(jun),arquivo:p.nome,enviadoEm:new Date().toISOString()});trfAcDb=jun}
       if(p.fonte==='TRAFOINT')for(const m in p.meses){await db.collection('trafo').doc('n-'+m).set({m,rows:JSON.stringify(p.meses[m]),arquivo:p.nome,enviadoEm:new Date().toISOString()})}
       if(p.fonte==='MEDICAO'){await db.collection('config').doc('defTecnicos').set({m:JSON.stringify(p.tec),arquivo:p.nome,editadoEm:new Date().toISOString()})}
       if(p.fonte==='FISCDEF'&&!tatFeito){tatFeito=1;const fs2=pendentes.filter(q=>!q.erro&&q.fonte==='FISCDEF');await db.collection('config').doc('defTatico').set({notas:[...new Set(fs2.flatMap(q=>q.tat))],arquivo:fs2.map(q=>q.nome).join(' + '),editadoEm:new Date().toISOString()})}
@@ -8384,6 +8417,7 @@ document.querySelectorAll('[data-xfunil]').forEach(b=>b.onclick=()=>abrirGaveta(
 MXF.concat(['x-di','x-df']).forEach(id=>$(id).addEventListener('change',()=>{if(MXF.includes(id))$(id).classList.toggle('on',!!$(id).value);if(+$('x-di').value>+$('x-df').value)$('x-df').value=$('x-di').value;renderMix()}));
 
 /* =================== TRAFOS REINCIDENTES (blindagem) =================== */
+let trfAcMan=null;
 let TH=null,trfDocs={},trfAcDb=null,trfLocalN=null,trfLocalA=null,TR=null,ordemT={k:'pos',dir:-1};
 const T_EF={R:{n:'Reincidente',c:'#c8102e'},A:{n:'Em observação',c:'#d98a00'},N:{n:'Não reincidente',c:'#2a8f30'}};
 const TF=['t-mun','t-ef'],TF_NOME={'t-mun':'Município','t-ef':'Efetividade'};
@@ -8403,7 +8437,9 @@ function tDt(v){
   if(/^\d{4}-\d{2}-\d{2}/.test(s))return (s.slice(0,10)+'T'+(s.slice(11,16)||'00:00')).replace(/T$/,'T00:00');
   return '';
 }
-const T_SV={'QT DE ESPACADOR':'Espaçadores','QTD DE VÃO':'Vãos','CHECK DE ELO':'Check de elo','RETIRADA OBEJTO NA REDE':'Objetos retirados','RETIRADA OBEJTO REDE':'Objetos retirados','RETIRADA OBJETO NA REDE':'Objetos retirados','PODAS DE BT':'Podas BT','PODAS DE MT':'Podas MT','RETIRADA GAMBIARRA':'Gambiarras retiradas','ALTERAR TAP':'TAP alterado','BALANCEAMENTO':'Balanceamento','PARA RAIO BT':'Para-raios BT'};
+const T_SECBASE={'PEDREIRAS':'PDS','BACABAL':'BCB','ITAPECURU':'ITM','ITAPECURU MIRIM':'ITM','PRESIDENTE DUTRA':'PDT','SANTA INES':'STI','BARRA DO CORDA':'BDC'};
+const T_SV={'QUANT. DE PODA BT/MT':'Podas BT/MT','QUANT. DE ESPAÇADORES':'Espaçadores','QUANT. DE ESPACADORES':'Espaçadores','QT DE ESPACADOR':'Espaçadores','QTD DE VÃO':'Vãos','CHECK DE ELO':'Check de elo','RETIRADA OBEJTO NA REDE':'Objetos retirados','RETIRADA OBEJTO REDE':'Objetos retirados','RETIRADA OBJETO NA REDE':'Objetos retirados','PODAS DE BT':'Podas BT','PODAS DE MT':'Podas MT','RETIRADA GAMBIARRA':'Gambiarras retiradas','ALTERAR TAP':'TAP alterado','BALANCEAMENTO':'Balanceamento','PARA RAIO BT':'Para-raios BT'};
+for(const v of Object.values(T_SV))T_SV[v.toUpperCase()]=v;
 const tSvNome=k=>T_SV[String(k).trim().toUpperCase()]||tMun(k);
 /* relatório de interrupções (Ponto Elétrico, Data Início, Clts > 3 min, CHI…) */
 function trfIntDeLinhas(wb){
@@ -8427,16 +8463,24 @@ function trfAcDeLinhas(wb){
   for(const sn of wb.SheetNames){
     const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null});
     const hi=rows.findIndex(r=>r&&r.some(x=>String(x||'').trim().toUpperCase()==='STATUS'));if(hi<0)continue;
-    const H=rows[hi].map(x=>String(x==null?'':x).trim().toUpperCase()),ix=n=>H.indexOf(n),ic=ix('TRAFO')>=0?ix('TRAFO'):ix('COMPONENTE');if(ic<0)continue;
-    const ano=(sn.match(/20\d\d/)||[''])[0],fix=['TRAFO','COMPONENTE','CHI','CLIENTES','REINC 90','AL','LOCALIDADE','EQUIPE','DATA','STATUS'];
+    const H=rows[hi].map(x=>String(x==null?'':x).replace(/\s+/g,' ').trim().toUpperCase()),ix=n=>H.indexOf(n),ic=ix('TRAFO')>=0?ix('TRAFO'):ix('COMPONENTE');if(ic<0)continue;
+    const pds=ix('DIA EXECUÇÃO')>=0||ix('SECCIONAL')>=0,iData=ix('DATA')>=0?ix('DATA'):ix('DIA EXECUÇÃO'),iCli=ix('CLIENTES')>=0?ix('CLIENTES'):ix('QUANT. CLIENTES');
+    const ano=(sn.match(/20\d\d/)||[''])[0],fix=['TRAFO','COMPONENTE','CHI','CLIENTES','REINC 90','AL','LOCALIDADE','EQUIPE','DATA','STATUS','SECCIONAL','MUNICÍPIO','MUNICIPIO','TIPO DE EQUIPAMENTO','CONJUNTO','QUANT. CLIENTES','INSPECIONADO','DIA EXECUÇÃO','SERVIÇOS COMPLENTARES','SERVIÇOS COMPLEMENTARES','OBSERVAÇÕES PENDÊNCIA','OBSERVAÇÕES','OBS'];
     const sv=H.map((h,i)=>[h,i]).filter(([h])=>h&&!fix.includes(h));
-    for(const r of rows.slice(hi+1)){if(!r)continue;const t=tTrafo(r[ic]);if(!t)continue;const g=n=>ix(n)<0?null:r[ix(n)];
-      const d=tDt(g('DATA')).slice(0,10),s={};for(const[h,i]of sv){const v=tNum2(r[i]);if(v)s[tSvNome(h)]=(s[tSvNome(h)]||0)+v}
-      AC.push({a:ano||(d?d.slice(0,4):''),t,loc:String(g('LOCALIDADE')||'').trim(),eq:String(g('EQUIPE')||'').trim(),d,st:String(g('STATUS')||'').trim().toUpperCase(),chi:tNum2(g('CHI')),cli:tNum2(g('CLIENTES')),r90:tNum2(g('REINC 90')),al:String(g('AL')||'').trim(),sv:s})}
+    for(const r of rows.slice(hi+1)){if(!r)continue;const t=pds?tTrafo(String(r[ic]==null?'':r[ic]).trim().split(/[\s(]/)[0].toUpperCase()):tTrafo(r[ic]);if(!t)continue;const g=n=>ix(n)<0?null:r[ix(n)];
+      const dv=iData<0?null:r[iData],d=(tDt(typeof dv==='string'?dv.replace(/^(\d{1,2})\/(\d{2})(\d{4})$/,'$1/$2/$3'):dv)||'').slice(0,10),s={};for(const[h,i]of sv){const v=tNum2(r[i]);if(v)s[tSvNome(h)]=(s[tSvNome(h)]||0)+v}
+      const stR=String(g('STATUS')||'').trim().toUpperCase(),bs=pds?T_SECBASE[gNb(g('SECCIONAL'))]||'':'';
+      AC.push({a:ano||(d?d.slice(0,4):''),t,loc:String(g('LOCALIDADE')||g('MUNICÍPIO')||g('MUNICIPIO')||'').trim(),eq:String(g('EQUIPE')||'').trim(),d,st:stR==='TRABALHADO'?'CONCLUIDO':stR,chi:tNum2(g('CHI')),cli:tNum2(iCli<0?null:r[iCli]),r90:tNum2(g('REINC 90')),al:String(g('AL')||'').trim(),sv:s,...(bs?{bs}:{})})}
   }
   if(!AC.length)throw new Error('Não encontrei as abas de ações (colunas TRAFO, DATA e STATUS)');
   return AC;
 }
+/* ações de várias bases: o arquivo novo troca só as ações da(s) mesma(s) base(s); as demais ficam */
+/* ações lançadas pelos supervisores: PDS (embutida) + as lançadas aqui no sistema; nunca são apagadas por uma nova base */
+const TRF_SEED=[{"a":"2026","t":"0981249","loc":"LAGOA GRANDE DO MARANHAO","eq":"","d":"2026-02-08","st":"CONCLUIDO","chi":1888,"cli":88,"r90":0,"al":"","sv":{},"bs":"PDS"},{"a":"2026","t":"1155261","loc":"PEDREIRAS","eq":"","d":"2026-02-08","st":"CONCLUIDO","chi":3941,"cli":341,"r90":0,"al":"","sv":{"Podas BT/MT":3},"bs":"PDS"},{"a":"2026","t":"0986984","loc":"LAGO DA PEDRA","eq":"","d":"2026-02-15","st":"CONCLUIDO","chi":1908,"cli":246,"r90":0,"al":"","sv":{"Podas BT/MT":6,"Espaçadores":6},"bs":"PDS"},{"a":"2026","t":"099748X","loc":"POÇAO DE PEDRAS","eq":"","d":"2026-02-15","st":"CONCLUIDO","chi":1349,"cli":60,"r90":0,"al":"","sv":{"Podas BT/MT":9,"Espaçadores":15},"bs":"PDS"},{"a":"2026","t":"2338734","loc":"ESPERANTINOPOLIS","eq":"","d":"2026-02-22","st":"CONCLUIDO","chi":1049.99,"cli":265,"r90":0,"al":"","sv":{"Podas BT/MT":5,"Espaçadores":35},"bs":"PDS"},{"a":"2026","t":"1159100","loc":"LIMA CAMPOS","eq":"","d":"2026-02-22","st":"CONCLUIDO","chi":1286,"cli":48,"r90":0,"al":"LPD01C1","sv":{"Podas BT/MT":8,"Espaçadores":13},"bs":"PDS"},{"a":"2026","t":"100915D","loc":"ESPERANTINOPOLIS","eq":"","d":"2026-03-14","st":"CONCLUIDO","chi":765,"cli":21,"r90":0,"al":"PDS01C5","sv":{"Podas BT/MT":6,"Espaçadores":15},"bs":"PDS"},{"a":"2026","t":"0986402","loc":"LAGO DA PEDRA","eq":"","d":"2026-03-14","st":"CONCLUIDO","chi":793,"cli":84,"r90":0,"al":"","sv":{"Podas BT/MT":6},"bs":"PDS"},{"a":"2026","t":"1173928","loc":"LIMA CAMPOS","eq":"","d":"2026-03-22","st":"CONCLUIDO","chi":962,"cli":43,"r90":0,"al":"","sv":{"Podas BT/MT":8},"bs":"PDS"},{"a":"2026","t":"0963224","loc":"LAGO DOS RODRIGUES","eq":"","d":"2026-03-22","st":"CONCLUIDO","chi":363,"cli":16,"r90":0,"al":"","sv":{"Podas BT/MT":6,"Espaçadores":10},"bs":"PDS"},{"a":"2026","t":"116158X","loc":"PEDREIRAS","eq":"","d":"2026-03-29","st":"CONCLUIDO","chi":628,"cli":209,"r90":0,"al":"","sv":{},"bs":"PDS"},{"a":"2026","t":"0998915","loc":"POÇÃO DE PEDRAS","eq":"","d":"2026-03-29","st":"CONCLUIDO","chi":1648,"cli":57,"r90":0,"al":"","sv":{"Podas BT/MT":3},"bs":"PDS"},{"a":"2026","t":"1142135","loc":"SÃO ROBERTO","eq":"","d":"2026-04-05","st":"CONCLUIDO","chi":493,"cli":198,"r90":0,"al":"","sv":{"Podas BT/MT":8},"bs":"PDS"},{"a":"2026","t":"1175025","loc":"PEDREIRAS","eq":"","d":"2026-04-05","st":"CONCLUIDO","chi":71,"cli":25,"r90":0,"al":"","sv":{"Podas BT/MT":3},"bs":"PDS"},{"a":"2026","t":"1169904","loc":"PEDREIRAS","eq":"","d":"2026-04-12","st":"CONCLUIDO","chi":1244,"cli":126,"r90":0,"al":"","sv":{"Podas BT/MT":6},"bs":"PDS"},{"a":"2026","t":"1003232","loc":"PEDREIRAS","eq":"","d":"2026-04-12","st":"CONCLUIDO","chi":1201,"cli":114,"r90":0,"al":"","sv":{"Podas BT/MT":9},"bs":"PDS"},{"a":"2026","t":"1161873","loc":"PEDREIRAS","eq":"","d":"2026-04-26","st":"CONCLUIDO","chi":1203,"cli":149,"r90":0,"al":"","sv":{"Podas BT/MT":5},"bs":"PDS"},{"a":"2026","t":"0876186","loc":"PAULO RAMOS","eq":"","d":"2026-04-26","st":"CONCLUIDO","chi":3914,"cli":308,"r90":0,"al":"","sv":{"Podas BT/MT":8},"bs":"PDS"},{"a":"2026","t":"0983225","loc":"ESPERANTINOPOLIS","eq":"","d":"2026-05-02","st":"CONCLUIDO","chi":1516,"cli":196,"r90":0,"al":"","sv":{"Podas BT/MT":6},"bs":"PDS"},{"a":"2026","t":"2376539","loc":"LAGO DA PEDRA","eq":"","d":"2026-05-02","st":"CONCLUIDO","chi":1355,"cli":102,"r90":0,"al":"","sv":{"Podas BT/MT":6},"bs":"PDS"},{"a":"2026","t":"0806978","loc":"LAGO DA PEDRA","eq":"","d":"2026-05-17","st":"CONCLUIDO","chi":1613,"cli":58,"r90":0,"al":"","sv":{"Podas BT/MT":8},"bs":"PDS"},{"a":"2026","t":"0877727","loc":"LAGO DA PEDRA","eq":"","d":"2026-05-17","st":"CONCLUIDO","chi":1890,"cli":299,"r90":0,"al":"","sv":{"Podas BT/MT":6},"bs":"PDS"},{"a":"2026","t":"3072843","loc":"PAULO RAMOS","eq":"","d":"2026-05-31","st":"CONCLUIDO","chi":0,"cli":0,"r90":0,"al":"","sv":{},"bs":"PDS"},{"a":"2026","t":"1172344","loc":"SANTO ANTONIO DOS LOPES","eq":"","d":"2026-05-31","st":"CONCLUIDO","chi":0,"cli":37,"r90":0,"al":"","sv":{"Podas BT/MT":3},"bs":"PDS"},{"a":"2026","t":"2412721","loc":"SÃO RAIMUNDO DOCA BEZERRA","eq":"","d":"2026-06-14","st":"CONCLUIDO","chi":11302,"cli":334,"r90":0,"al":"","sv":{"Podas BT/MT":8},"bs":"PDS"},{"a":"2026","t":"1174274","loc":"LIMA CAMPOS","eq":"","d":"2026-06-14","st":"CONCLUIDO","chi":1647,"cli":155,"r90":0,"al":"","sv":{"Podas BT/MT":5},"bs":"PDS"},{"a":"2026","t":"2639327","loc":"LAGO DA PEDRA","eq":"","d":"2026-07-12","st":"CONCLUIDO","chi":1750,"cli":269,"r90":0,"al":"","sv":{"Podas BT/MT":8},"bs":"PDS"},{"a":"2026","t":"3537153","loc":"LAGO DA PEDRA","eq":"","d":"2026-07-12","st":"CONCLUIDO","chi":458,"cli":134,"r90":0,"al":"","sv":{"Podas BT/MT":6},"bs":"PDS"},{"a":"2026","t":"117505X","loc":"LIMA CAMPOS","eq":"","d":"2026-07-25","st":"CONCLUIDO","chi":671,"cli":217,"r90":0,"al":"","sv":{},"bs":"PDS"},{"a":"2026","t":"070587X","loc":"MARAJA DO SENA","eq":"","d":"2026-07-25","st":"CONCLUIDO","chi":389,"cli":26,"r90":0,"al":"","sv":{},"bs":"PDS"},{"a":"2026","t":"1088831","loc":"LAGO DA PEDRA","eq":"","d":"2026-07-26","st":"CONCLUIDO","chi":217,"cli":63,"r90":0,"al":"","sv":{},"bs":"PDS"}];
+const trfAcK=a=>a.t+'|'+(a.d||'')+'|'+(a.bs||'');
+function trfAcTodas(){const base=trfLocalA||trfAcDb||(TH&&TH.acoes)||[],ex=new Map();for(const a of TRF_SEED)ex.set(trfAcK(a),a);for(const a of (trfAcMan||[]))ex.set(trfAcK(a),a);return base.filter(a=>!ex.has(trfAcK(a))).concat([...ex.values()])}
+function trfAcMescla(velhas,novas){const g=a=>a.bs||'',bs=new Set(novas.map(g));return (velhas||[]).filter(a=>!bs.has(g(a))).concat(novas)}
 function trfNotasBrutas(){
   const por={};for(const n of TH.notas){const m=n[1].slice(0,7);(por[m]=por[m]||[]).push(n)}
   for(const m in trfDocs)por[m]=trfDocs[m];if(trfLocalN)for(const m in trfLocalN)por[m]=trfLocalN[m];
@@ -8452,7 +8496,7 @@ function montarTrf(){
   for(const t in P){let prev=null,progJa=false;for(const n of P[t]){const w=!!prev&&tMs(n.i)-tMs(prev.i)<=90*T_DIA;if(n.prog){n.re=w&&progJa;progJa=true}else{n.re=w;progJa=false}prev=n}}
   const ult=N.length?N[N.length-1].d:hojeIso();
   /* ações: foco no ano mais recente da base de ações */
-  const AC0=trfLocalA||trfAcDb||TH.acoes,anos=[...new Set(AC0.map(a=>a.a).filter(Boolean))].sort(),ano=anos[anos.length-1]||'';
+  const AC0=trfAcTodas(),anos=[...new Set(AC0.map(a=>a.a).filter(Boolean))].sort(),ano=anos[anos.length-1]||'';
   const AC=AC0.filter(a=>a.a===ano&&!(a.eq&&String(a.eq).split(/[,;]\s*/).some(e=>ehNaoCgb(/^MA-/i.test(e)?e:'MA-'+e)))),porT={};for(const a of AC)(porT[a.t]=porT[a.t]||[]).push(a);
   const munT={};for(const n of N)munT[n.t]=n.mun;
   const eqs=Object.entries(porT).map(([t,rs])=>{
@@ -8463,7 +8507,7 @@ function montarTrf(){
     const sv={};for(const r of rs)for(const k in r.sv){const kk=tSvNome(k);sv[kk]=(sv[kk]||0)+r.sv[k]}
     const ult0=rs[rs.length-1],ef=st!=='CONCLUIDO'?'':posJ.length?'R':fimObs>ult?'A':'N';
     return {t,st,d,d0,dias:rs.filter(r=>r.d).length,eq:[...new Set(rs.map(r=>r.eq).filter(Boolean))].join(', '),mun:munT[t]||tMun(ult0.loc),al:rs.map(r=>r.al).find(Boolean)||'',
-      ant:ant.length,chiAnt:ant.reduce((s,n)=>s+n.chi,0),pos:posJ.length,chiPos:posJ.reduce((s,n)=>s+n.chi,0),posTot:pos.length,ultPos:pos.length?pos[pos.length-1].d:'',priPos:posJ.length?posJ[0].d:'',fimObs,ef,sv,acoes:rs,
+      ant:ant.length,chiAnt:ant.reduce((s,n)=>s+n.chi,0),pos:posJ.length,chiPos:posJ.reduce((s,n)=>s+n.chi,0),posTot:pos.length,ultPos:pos.length?pos[pos.length-1].d:'',priPos:posJ.length?posJ[0].d:'',fimObs,ef,sv,acoes:rs,bs:rs.map(r=>r.bs).find(Boolean)||'',
       cli:Math.max(0,...rs.map(r=>r.cli||0),...L.map(n=>n.cl))}});
   /* candidatos à blindagem: trafos com nota reincidente nos últimos 90 dias e sem serviço concluído depois da última saída */
   const lim=tIsoAdd(ult,-90),bl=[];
@@ -8476,6 +8520,19 @@ function montarTrf(){
   TR={N,P,ult,ano,eqs,bl,meses,ini:N.length?N[0].d:''};
   preencherFiltrosTrf();if(indAtual()==='trf')renderTrf();renderInicio();
 }
+
+function tiAcLista(){const L=trfAcMan||[];$('tiAcSub').textContent=TRF_SEED.length+' da PDS já embutidas · '+L.length+' lançadas aqui';
+  $('tiAcLista').innerHTML=L.length?'<div class="tiacl">'+L.map((a,i)=>'<span>'+(a.bs||'—')+' · '+a.t+' · '+dataBR(a.d||'')+' · '+a.st+'<button type="button" data-rm="'+i+'" aria-label="Remover ação do trafo '+a.t+'" title="Remover">×</button></span>').join('')+'</div>':''}
+async function tiAcSalva(lista){await db.collection('trafo').doc('acoes_manual').set({rows:JSON.stringify(lista),enviadoEm:new Date().toISOString()});trfAcMan=lista}
+function tiAcIni(){if(tiAcIni.ok)return;tiAcIni.ok=true;
+  $('tiAcBs').innerHTML=G_BASES.map(b=>'<option>'+b+'</option>').join('');
+  $('tiAcF').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('tiAcMsg'),v=i=>$(i).value.trim(),nn=i=>Number(v(i).replace(',','.'))||0;
+    const t=tTrafo(v('tiAcT').toUpperCase());if(!t){m.textContent='Trafo inválido.';return}
+    const sv={},S=[['tiAcS1','Podas BT/MT'],['tiAcS2','Espaçadores'],['tiAcS3','Objetos retirados'],['tiAcS4','Gambiarras retiradas']];for(const[i,k]of S)if(nn(i))sv[k]=nn(i);
+    const d=v('tiAcD');if(!d){m.textContent='Informe o dia da execução.';return}
+    const a={a:d.slice(0,4),t,loc:v('tiAcM'),eq:v('tiAcEq'),d,st:v('tiAcSt'),chi:nn('tiAcChi'),cli:nn('tiAcCli'),r90:0,al:'',sv,bs:v('tiAcBs'),man:1};
+    m.textContent='Salvando…';try{await tiAcSalva((trfAcMan||[]).filter(x=>trfAcK(x)!==trfAcK(a)).concat([a]));m.textContent='Ação salva. O índice já foi recalculado.';$('tiAcF').reset();$('tiAcBs').value=a.bs;montarTrf()}catch(e){m.textContent='Não foi possível salvar: '+(e&&e.message||e)}});
+  $('tiAcLista').addEventListener('click',async ev=>{const b=ev.target.closest('[data-rm]');if(!b)return;const i=+b.dataset.rm,a=(trfAcMan||[])[i];if(!a||!confirm('Remover a ação do trafo '+a.t+' ('+dataBR(a.d)+')?'))return;try{await tiAcSalva(trfAcMan.filter((_,j)=>j!==i));montarTrf()}catch(e){$('tiAcMsg').textContent='Não foi possível remover.'}})}
 function trfIndice(a,b){const S=TR.N.filter(n=>n.d>=a&&n.d<=b),num=S.filter(n=>n.re).length,den=new Set(S.map(n=>n.t)).size;return{num,den,v:den?num/den:null,notas:S.length}}
 function trfMesIdx(m){const[y,mo]=m.split('-').map(Number);const f=new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10);return trfIndice(m+'-01',f<TR.ult?f:TR.ult)}
 function preencherFiltrosTrf(){
@@ -8623,6 +8680,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gavTrf').hidden
 /* base (BCB, PDS…) de um trafo: pelo cadastro de prefixos da equipe; se não achar, pela sigla no início do prefixo */
 const G_BASES=['BCB','BDC','ITM','PDS','PDT','STI'],gNb=x=>String(x==null?'':x).normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toUpperCase();
 function gBase(e){
+  if(e.bs&&G_BASES.includes(gNb(e.bs)))return gNb(e.bs);
   const nomes={};for(const b of G_BASES)nomes[gNb(typeof iNomeBase==='function'?iNomeBase(b):b)]=b;
   for(const q of String(e.eq||'').split(/[,;]\s*/).map(x=>x.trim()).filter(Boolean)){
     let v=null;try{v=prefEm((/^MA-/i.test(q)?q:'MA-'+q).replace(/ /g,''),e.d)}catch(_){}
@@ -8815,6 +8873,7 @@ function renderTrf(){
     $('tMini').innerHTML=Object.entries(mm).sort((a,b)=>b[1].length-a[1].length).map(([m,L])=>{const r=L.filter(e=>e.ef==='R').length,a=L.filter(e=>e.ef==='A').length,nn=L.filter(e=>e.ef==='N').length;
       return '<div class="tmc clk" tabindex="0" data-tdet="mu|'+esc(m)+'"><h5>'+esc(m)+'</h5>'+tDonut([{n:T_EF.R.n,v:r,c:T_EF.R.c},{n:T_EF.A.n,v:a,c:T_EF.A.c},{n:T_EF.N.n,v:nn,c:T_EF.N.c}],120,pct((L.length-r)/L.length),'eficiência')+'<small>'+L.length+' concluído(s) · '+r+' reinc.</small></div>'}).join('')||'<div class="empty">Nenhum trafo concluído.</div>';
   }else if(p==='trf-indice'){
+    $('tiBase').hidden=!podeSalvar;$('tiAc').hidden=!podeSalvar;if(podeSalvar){tiAcIni();tiAcLista()}try{$('tiBaseSub').textContent=TH&&TH.arquivo?'Base atual: '+TH.arquivo+(TH.ult?' · até '+dataBR(String(TH.ult).slice(0,10)):''):'Nenhuma base inserida ainda'}catch(e){$('tiBaseSub').textContent=''}
     const m=$('t-mes').value||TR.meses[TR.meses.length-1],ano=m.slice(0,4);$('periodoTxt').textContent=mesNome(m);
     const N0=TR.N;const idxF=(a,b)=>{const S=N0.filter(n=>n.d>=a&&n.d<=b&&okM(n.mun)),num=S.filter(n=>n.re).length,den=new Set(S.map(n=>n.t)).size;return{num,den,v:den?num/den:null,notas:S.length}};
     const mI=mm=>{const[y,mo]=mm.split('-').map(Number);const f=new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10);return idxF(mm+'-01',f<TR.ult?f:TR.ult)};
@@ -8922,14 +8981,14 @@ montarTrf=cargaEmbrulhar('montarTrf',montarTrf);montarBanco=cargaEmbrulhar('mont
   db.collection('inicio').onSnapshot(snap=>{iniDocs=snap.docs.map(d=>d.data()).filter(d=>d&&d.data&&d.eq);montarIni()},()=>{});
   db.collection('tm').onSnapshot(snap=>{tmDocs={};for(const x of snap.docs){const d=x.data();if(!d||!d.data||!d.j)continue;try{tmDocs[d.data]=JSON.parse(d.j)}catch(e){}}montarTm()},()=>{});
   db.collection('mix').onSnapshot(snap=>{mixDocs={};for(const x of snap.docs){const d=x.data();if(!d||!d.data||!d.j)continue;try{mixDocs[d.data]=JSON.parse(d.j)}catch(e){}}montarMix()},()=>{});
-  db.collection('trafo').onSnapshot(snap=>{trfDocs={};trfAcDb=null;for(const x of snap.docs){const d=x.data();if(!d||!d.rows)continue;try{if(x.id==='acoes')trfAcDb=JSON.parse(d.rows);else if(d.m)trfDocs[d.m]=JSON.parse(d.rows)}catch(e){}}montarTrf()},()=>{});
+  db.collection('trafo').onSnapshot(snap=>{trfDocs={};trfAcDb=null;trfAcMan=null;for(const x of snap.docs){const d=x.data();if(!d||!d.rows)continue;try{if(x.id==='acoes')trfAcDb=JSON.parse(d.rows);else if(x.id==='acoes_manual')trfAcMan=JSON.parse(d.rows);else if(d.m)trfDocs[d.m]=JSON.parse(d.rows)}catch(e){}}montarTrf()},()=>{});
   db.collection('prod').onSnapshot(snap=>{prdDocs={};for(const x of snap.docs){const d=x.data();if(!d||!d.data||!d.eq)continue;try{prdDocs[d.data]={eq:JSON.parse(d.eq),arquivo:d.arquivo,enviadoEm:d.enviadoEm,ultFim:d.ultFim?[d.ultFim.split('|')[0],+d.ultFim.split('|')[1]]:null}}catch(e){}}montarPrd()},()=>{});
   db.collection('defeitos_base').onSnapshot(snap=>{const L=[];defBaseMeta=null;defBaseMap={};for(const x of snap.docs){const d=x.data();if(!d)continue;if(x.id==='META'){defBaseMeta=d;continue}if(!d.id||!Array.isArray(d.versoes))continue;L.push(d);defBaseMap[d.id]=d}defBase=L;montarDef();try{bkMontaSel()}catch(e){}},()=>{});
   /* históricos que têm forma própria: guardados no Neon em pedaços (um documento por dia, mês ou lote) */
   const ordenados=snap=>snap.docs.slice().sort((p,q)=>p.id<q.id?-1:p.id>q.id?1:0);
   db.collection('inicio_hist').onSnapshot(snap=>{const dias={};let fonte='';for(const x of snap.docs){const d=x.data();if(x.id==='meta'){fonte=(d&&d.fonte)||'';continue}if(!d||!d.data||!d.j)continue;try{dias[d.data]=JSON.parse(d.j)}catch(e){}}IHIST={fonte,dias};montarIni()},()=>{});
   db.collection('tm_hist').onSnapshot(snap=>{let meta=null;const m={};for(const x of snap.docs){const d=x.data();if(!d||!d.j)continue;try{if(x.id==='meta')meta=JSON.parse(d.j);else if(d.mes)m[d.mes]=JSON.parse(d.j)}catch(e){}}if(meta){TMH=Object.assign({},meta,{m});montarTm()}},()=>{});
-  db.collection('trafo_hist').onSnapshot(snap=>{let meta=null;const notas=[],acoes=[];for(const x of ordenados(snap)){const d=x.data();if(!d||!d.j)continue;try{const v=JSON.parse(d.j);if(x.id==='meta')meta=v;else if(x.id.startsWith('notas_'))notas.push(...v);else if(x.id.startsWith('acoes_'))acoes.push(...v)}catch(e){}}if(meta){TH={notas,acoes,arquivo:meta.arquivo,ult:meta.ult};montarTrf();if(pag().id==='rei-painel')reiPainelPintar();try{bkMontaSel()}catch(e){}}},()=>{});
+  db.collection('trafo_hist').onSnapshot(snap=>{let meta=null;const notas=[],acoes=[];for(const x of ordenados(snap)){const d=x.data();if(!d||!d.j)continue;try{const v=JSON.parse(d.j);if(x.id==='meta')meta=v;else if(x.id.startsWith('notas_'))notas.push(...v);else if(x.id.startsWith('acoes_'))acoes.push(...v)}catch(e){}}if(meta){TH={notas,acoes,arquivo:meta.arquivo,ult:meta.ult};try{const e1=document.getElementById('baTrfInt'),e2=document.getElementById('baTrfAc');if(e1)e1.textContent=(meta.arquivo?'Base atual: '+meta.arquivo:'')+(meta.ult?' · até '+dataBR(String(meta.ult).slice(0,10)):'');if(e2)e2.textContent=acoes.length+' ação(ões) carregada(s)'}catch(e){}montarTrf();if(pag().id==='rei-painel')reiPainelPintar();try{bkMontaSel()}catch(e){}}},()=>{});
   db.collection('hierarquia').onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==='equipes');HIER=d?d.data():null;hierPintar();if(hierAtivo())hierRemontar()},()=>{});
   db.collection('ader').onSnapshot(snap=>{aderDocs=snap.docs.map(d=>d.data()).filter(d=>d&&d.data&&d.eq);if(!psRecalcOn)montarAder()},()=>{});
   db.collection('config').onSnapshot(snap=>{
