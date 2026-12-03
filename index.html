@@ -836,7 +836,7 @@ textarea.copia{width:100%;height:220px;font:13px var(--body);border:1px solid va
 .df-p{font-size:12px;font-weight:800;color:var(--muted);text-align:right}
 .dleg-b{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;font:inherit;font-size:11.5px;font-weight:700;color:var(--fg);cursor:pointer}.dleg-b:hover{border-color:var(--accent)}.dleg-b[aria-pressed=false]{opacity:.45;text-decoration:line-through}
 #evTop>.dch{flex-wrap:wrap;gap:8px}.t5-leg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.t5-leg .dleg-b i{width:10px;height:10px;border-radius:3px;margin-right:6px;flex:none}
-#t5Tab{min-width:760px}#t5Tab tr.t5-tot td{border-top:2px solid var(--line-accent);background:var(--sunken)}.t5-dica{align-self:center;font-size:11.5px}#t5Tab td.n,#t5Tab th.n{text-align:right;font-variant-numeric:tabular-nums}#t5Tab td small{display:block;color:var(--muted);font-size:10.5px}#t5Tab i.t5c{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
+#t5Tab{min-width:760px}#t5Tab tr.t5-abre{cursor:pointer}#t5Tab tr.t5-abre:hover td{background:var(--accent-soft)}#t5Tab .t5-seta{display:inline-block;width:14px;font-weight:800;color:var(--muted);transition:transform .15s}#t5Tab tr.ab .t5-seta{transform:rotate(90deg)}#t5Tab tr.t5-causa td{background:var(--sunken);font-size:12px}#t5Tab tr.t5-causa td:nth-child(2){padding-left:42px;box-shadow:inset 3px 0 0 var(--line-accent)}#t5Tab tr.t5-tot td{border-top:2px solid var(--line-accent);background:var(--sunken)}.t5-dica{align-self:center;font-size:11.5px}#t5Tab td.n,#t5Tab th.n{text-align:right;font-variant-numeric:tabular-nums}#t5Tab td small{display:block;color:var(--muted);font-size:10.5px}#t5Tab i.t5c{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
 .dleg{display:flex;gap:12px;font-size:11.5px;color:var(--muted);flex-wrap:wrap;align-items:center}.dleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .dcol{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto;column-gap:6px;overflow-x:auto}
 .dcol-y{position:relative;margin-top:22px}.dcol-y span{position:absolute;right:0;transform:translateY(50%);font-size:10.5px;color:var(--soft);font-variant-numeric:tabular-nums}
@@ -7595,7 +7595,7 @@ function dMapa(el,L,LT){
 let evSer='todos'; /* séries do gráfico Resolvidos e entrantes: todos, res ou ent */
 document.addEventListener('click',ev=>{const b=ev.target.closest('#evLeg [data-evs]');if(!b)return;const k=b.dataset.evs;evSer=evSer===k?'todos':k;renderDef()});
 /* Top 5 (por defeito ou por tipo): ranking no período todo e evolução de agosto até a data mais recente do banco */
-let t5Por='desc',t5Med='trat';const t5Sel=new Set(); /* vazio = mostra os 5 */
+let t5Por='desc',t5Med='trat';const t5Sel=new Set(),t5Ab=new Set(); /* t5Sel vazio = mostra os 5; t5Ab = tipos abertos na tabela */
 const T5_COR=['#711424','#2a78d6','#eb6834','#1baf7a','#8a6fe0'];
 function t5Obj(d){ /* atributos da versão mais nova; registros antigos sem versão usam o SISCO ou o histórico */
   const v=d.versoes&&d.versoes[d.versoes.length-1];if(v)return defObj(v);
@@ -7610,6 +7610,19 @@ function t5Base(){
   t5Cache={de:DR,L};return L;
 }
 const t5Nome=(o,k)=>String(o[k]||'').replace(/\s+/g,' ').trim()||D_BR;
+/* linhas das causas (campo Defeito da base) de um tipo aberto na tabela do Top 5, com as mesmas colunas */
+function t5Causas(l,{F,meses,dias,noPer}){
+  const C={},de=c=>C[c]||(C[c]={n:c,R:[],a:0,b:0});
+  for(const r of l.R)de(t5Nome(r.o,'desc')).R.push(r);
+  const soma=(d,c)=>{if(d)for(const r of defAtivos(dNum(d)))if(r.v&&F(r.o)&&t5Nome(r.o,'tipo')===l.n)de(t5Nome(r.o,'desc'))[c]+=r.m};
+  soma(dias[0],'a');soma(dias[dias.length-1],'b');
+  const L=Object.values(C).map(x=>({...x,tot:x.R.filter(r=>noPer(r.fisc)).length,nv:meses.map(m=>x.R.filter(r=>r.fisc.startsWith(m)&&noPer(r.fisc)).length),rs:meses.map(m=>x.R.filter(r=>r.res.startsWith(m)&&noPer(r.res)).length)}))
+    .filter(x=>x.tot||x.a||x.b||x.rs.some(Boolean)).sort((a,b)=>b.tot-a.tot||b.b-a.b||(a.n<b.n?-1:1));
+  return L.map(x=>{const v=x.b-x.a;return '<tr class="t5-causa"><td></td><td>'+esc(x.n)+'</td><td class="n"><b>'+dN(x.tot)+'</b><small>'+pct(l.tot?x.tot/l.tot:0)+' do tipo</small></td>'+meses.map((m,j)=>'<td class="n">'+x.nv[j]+'<small>'+x.rs[j]+' resolv.</small></td>').join('')+'<td class="n">'+x.a+'</td><td class="n"><b>'+x.b+'</b><small>'+(v>0?'▲ +'+v:v<0?'▼ '+v:'sem mudança')+'</small></td></tr>'}).join('');
+}
+function t5Alterna(n){t5Ab.has(n)?t5Ab.delete(n):t5Ab.add(n);renderDef()}
+document.addEventListener('click',ev=>{const t=ev.target.closest('#t5Tab tr[data-t5ab]');if(t)t5Alterna(t.dataset.t5ab)});
+document.addEventListener('keydown',ev=>{if(ev.key!=='Enter'&&ev.key!==' ')return;const t=ev.target.closest&&ev.target.closest('#t5Tab tr[data-t5ab]');if(t){ev.preventDefault();const n=t.dataset.t5ab;t5Alterna(n);const x=[...document.querySelectorAll('#t5Tab tr[data-t5ab]')].find(e=>e.dataset.t5ab===n);if(x)x.focus()}});
 function dTop5(F){
   if(!defBase||!$('t5Lin'))return;
   const k=t5Por,todos=t5Base().filter(r=>F(r.o)),cont={},per=evModo==='custom'?evIntervalo():null; /* sem período no calendário: ranking de todo o período e evolução desde agosto */
@@ -7640,9 +7653,9 @@ function dTop5(F){
   dLinha($('t5Lin'),fimB,vis.map(l=>({n:l.n,c:T5_COR[l.i],v:valor(l),area:false,up:t5Med==='res'?false:true})),230,porDia?bk.map(x=>x.lab):meses.map(mc));
   const nT=base.length||1;
   $('t5Tab').innerHTML='<thead><tr><th class="n">#</th><th>'+(k==='desc'?'Defeito':'Tipo')+'</th><th class="n">Total do período</th>'+meses.map(m=>'<th class="n">'+mc(m)+'</th>').join('')+'<th class="n">Em tratativa '+dataBR(dias[0]||ini).slice(0,5)+'</th><th class="n">Em tratativa '+dataBR(ult).slice(0,5)+'</th></tr></thead><tbody>'
-    +vis.map(l=>{const v=l.b-l.a;return '<tr><td class="n">'+(l.i+1)+'</td><td><i class="t5c" style="background:'+T5_COR[l.i]+'"></i>'+esc(l.n)+'</td><td class="n"><b>'+dN(l.tot)+'</b><small>'+pct(l.tot/nT)+'</small></td>'+meses.map((m,j)=>'<td class="n">'+l.nv[j]+'<small>'+l.rs[j]+' resolv.</small></td>').join('')+'<td class="n">'+l.a+'</td><td class="n"><b>'+l.b+'</b><small>'+(v>0?'▲ +'+v:v<0?'▼ '+v:'sem mudança')+'</small></td></tr>'}).join('')
+    +vis.map(l=>{const v=l.b-l.a,abre=k==='tipo',ab=abre&&t5Ab.has(l.n);return '<tr'+(abre?' class="t5-abre'+(ab?' ab':'')+'" data-t5ab="'+esc(l.n)+'" tabindex="0" aria-expanded="'+ab+'" title="Clique para '+(ab?'recolher':'abrir')+' as causas"':'')+'><td class="n">'+(l.i+1)+'</td><td>'+(abre?'<span class="t5-seta" aria-hidden="true">›</span>':'')+'<i class="t5c" style="background:'+T5_COR[l.i]+'"></i>'+esc(l.n)+'</td><td class="n"><b>'+dN(l.tot)+'</b><small>'+pct(l.tot/nT)+'</small></td>'+meses.map((m,j)=>'<td class="n">'+l.nv[j]+'<small>'+l.rs[j]+' resolv.</small></td>').join('')+'<td class="n">'+l.a+'</td><td class="n"><b>'+l.b+'</b><small>'+(v>0?'▲ +'+v:v<0?'▼ '+v:'sem mudança')+'</small></td></tr>'+(ab?t5Causas(l,{F,meses,dias,noPer}):'')}).join('')
     +(vis.length>1?(()=>{const so=f=>vis.reduce((x,l)=>x+f(l),0),tt=so(l=>l.tot),a=so(l=>l.a),b=so(l=>l.b),v=b-a;return '<tr class="t5-tot"><td></td><td><b>Soma dos '+vis.length+(t5Sel.size?' selecionados':'')+'</b></td><td class="n"><b>'+dN(tt)+'</b><small>'+pct(tt/nT)+'</small></td>'+meses.map((m,j)=>'<td class="n"><b>'+so(l=>l.nv[j])+'</b><small>'+so(l=>l.rs[j])+' resolv.</small></td>').join('')+'<td class="n"><b>'+a+'</b></td><td class="n"><b>'+b+'</b><small>'+(v>0?'▲ +'+v:v<0?'▼ '+v:'sem mudança')+'</small></td></tr>'})():'')+'</tbody>';
-  $('t5Nota').textContent=(per?'Total do período: defeitos fiscalizados entre as datas do calendário':'Total do período: todos os defeitos já registrados no banco')+', inclusive resolvidos e inválidos. Nos meses: novos pela data da fiscalização e, abaixo, resolvidos pela data de resolução. O mês atual está incompleto.';
+  $('t5Nota').textContent=(k==='tipo'?'Clique num tipo para abrir as causas. ':'')+(per?'Total do período: defeitos fiscalizados entre as datas do calendário':'Total do período: todos os defeitos já registrados no banco')+', inclusive resolvidos e inválidos. Nos meses: novos pela data da fiscalização e, abaixo, resolvidos pela data de resolução. O mês atual está incompleto.';
 }
 document.addEventListener('click',ev=>{
   const a=ev.target.closest('#t5Por button, #t5Med button, #t5Leg [data-t5], #b-t5Todos');if(!a)return;
