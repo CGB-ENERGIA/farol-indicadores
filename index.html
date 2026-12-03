@@ -835,6 +835,8 @@ textarea.copia{width:100%;height:220px;font:13px var(--body);border:1px solid va
 .df-t{display:flex;justify-content:center}.df-t i{display:block;text-align:center;color:#fff;font-style:normal;font-weight:900;font-size:13px;padding:9px 0;border-radius:8px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
 .df-p{font-size:12px;font-weight:800;color:var(--muted);text-align:right}
 .dleg-b{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;font:inherit;font-size:11.5px;font-weight:700;color:var(--fg);cursor:pointer}.dleg-b:hover{border-color:var(--accent)}.dleg-b[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+#evTop>.dch{flex-wrap:wrap;gap:8px}.t5-leg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.t5-leg .dleg-b i{width:10px;height:10px;border-radius:3px;margin-right:6px;flex:none}
+#t5Tab{min-width:760px}#t5Tab tr.t5-tot td{border-top:2px solid var(--line-accent);background:var(--sunken)}.t5-dica{align-self:center;font-size:11.5px}#t5Tab td.n,#t5Tab th.n{text-align:right;font-variant-numeric:tabular-nums}#t5Tab td small{display:block;color:var(--muted);font-size:10.5px}#t5Tab i.t5c{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
 .dleg{display:flex;gap:12px;font-size:11.5px;color:var(--muted);flex-wrap:wrap;align-items:center}.dleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .dcol{display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto;column-gap:6px;overflow-x:auto}
 .dcol-y{position:relative;margin-top:22px}.dcol-y span{position:absolute;right:0;transform:translateY(50%);font-size:10.5px;color:var(--soft);font-variant-numeric:tabular-nums}
@@ -1155,7 +1157,7 @@ td[data-ar],td[data-arn],tr[data-arn]{cursor:pointer}td[data-ar]:hover{outline:2
 td[data-ud],td[data-urn],tr[data-urn]{cursor:pointer}td[data-ud]:hover{outline:2px solid var(--fg);outline-offset:-2px}tr[data-urn]:hover td{background:var(--accent-soft)}td[data-urn]:hover{color:var(--accent);text-decoration:underline}
 td[data-irn],tr[data-ibase]{cursor:pointer}td[data-irn]:hover{color:var(--accent);text-decoration:underline}tr[data-ibase]:hover td{background:var(--accent-soft)}
 .usem{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-top:6px}.usem svg{max-height:340px}body.capt .uSemP,body.capt:not(.capt-qd) #qdPanel{display:none}
-.devp{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:10px 14px}.devp-seg{display:flex;gap:4px;background:var(--sunken);border-radius:10px;padding:3px}.devp-seg button{border:0;background:transparent;border-radius:8px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}.devp-seg button:hover{color:var(--accent)}.devp-seg button.on{background:var(--surface);color:var(--accent);box-shadow:var(--sh-1)}.devp-r{display:flex;gap:10px;flex-wrap:wrap}.devp-r label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.devp-r select{font:inherit;font-size:13px;text-transform:none;letter-spacing:0;font-weight:600;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface)}.devp-i{margin-left:auto;font-size:12.5px;color:var(--muted)}#evCmpT tr.sel td{background:var(--accent-soft)}#evCmpT small.ok{color:#23701a;font-weight:800}#evCmpT small.mal{color:#b0122a;font-weight:800}#evCmp .tw{margin-top:6px}body.capt .evf{display:none}.evf{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:4px 0 12px}.evf label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.evf input,.evf select{font:inherit;font-size:13px;text-transform:none;letter-spacing:0;font-weight:600;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface)}
+.devp{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:10px 14px}.devp-seg{display:flex;gap:4px;background:var(--sunken);border-radius:10px;padding:3px}.devp-seg button{border:0;background:transparent;border-radius:8px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}.devp-seg button:hover{color:var(--accent)}.devp-seg button.on{background:var(--surface);color:var(--accent);box-shadow:var(--sh-1)}.devp-r{display:flex;gap:10px;flex-wrap:wrap}.devp-r label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.devp-r select{font:inherit;font-size:13px;text-transform:none;letter-spacing:0;font-weight:600;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface)}.devp-i{margin-left:auto;font-size:12.5px;color:var(--muted)}#evCmpT tr.sel td{background:var(--accent-soft)}#evCmpT small.ok{color:#23701a;font-weight:800}#evCmpT small.mal{color:#b0122a;font-weight:800}#evCmp .tw{margin-top:6px}body.capt .evf{display:none}.evf{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:4px 0 12px}.evcard1{overflow:visible;position:relative;z-index:5}.evcard1>.dch{flex-wrap:wrap;gap:8px}.evcard1>.dch .evf{margin-left:auto;padding:0;flex-wrap:nowrap}.evcard1 .evcal{right:0;left:auto}.evf label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.evf input,.evf select{font:inherit;font-size:13px;text-transform:none;letter-spacing:0;font-weight:600;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface)}
 .evcal-w{position:relative}.evcal-b{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.evcal-b .ico{width:16px;height:16px}.evcal-b:hover{background:var(--accent-soft)}.evcal{position:absolute;z-index:70;top:calc(100% + 8px);left:0;width:340px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(60,10,20,.22);padding:18px 18px 14px}.evcal-h{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;margin-bottom:10px;border-bottom:1px solid var(--line)}.evcal-h span{display:flex;gap:18px;font-size:15px}.evcal-h button{border:0;background:transparent;width:30px;height:30px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer;color:var(--fg)}.evcal-h button:hover{background:var(--accent-soft)}.evcal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 0}.evcal-g i{font-style:normal;text-align:center;font-size:11px;font-weight:800;color:var(--muted);padding:4px 0 8px}.evcal-g button{border:0;background:transparent;height:38px;width:100%;font:inherit;font-size:15px;font-weight:500;cursor:pointer;color:var(--fg);position:relative}.evcal-g button:hover:not(:disabled):not(.e){background:var(--accent-soft);border-radius:50%}.evcal-g button:disabled{color:#c9c2c3;cursor:default}.evcal-g button.r{background:var(--accent-soft)}.evcal-g button.e{color:#fff;font-weight:800;z-index:0}.evcal-g button.e::before{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:var(--accent-bg);z-index:-1}.evcal-f{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.evcal-f button{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 4px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--fg)}.evcal-f button:hover{background:var(--accent-soft);border-color:var(--accent)}.evcal-t{margin-top:8px;font-size:11.5px;color:var(--muted);text-align:center}body.capt .evcal-w{display:none}
 
 .dcard,.panel,.dcard>*,.panel>*{min-width:0}
@@ -1945,11 +1947,16 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="dgrid2">
       <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><h4>Defeitos por tipo e causa</h4><small>Situação no dia selecionado · clique no tipo para abrir as causas (campo Defeito da base)</small></div><button type="button" class="btn sm" id="b-dTipoAb" style="margin-left:auto">Abrir todos</button></div><div id="dTipo"></div></div>
       <div class="dstack">
-        <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div><h4>Defeitos totais por data</h4><small id="evInfo1">Em tratativa em cada dia do mês</small></div></div><div class="evf"><input type="hidden" id="ev1-i"><input type="hidden" id="ev1-f"><div class="evcal-w"><button type="button" class="evcal-b" id="ev1-cal" aria-label="Abrir calendário"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendário</button><div class="evcal" id="ev1CalP" hidden></div></div></div><div class="dlin" id="dLin1"></div></div>
-        <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div><h4>Resolvidos e entrantes por data</h4><small id="evInfo">Saídas e entradas na tratativa</small></div><div class="dleg" id="evLeg" role="group" aria-label="Séries do gráfico"><button type="button" class="dleg-b" data-evs="res" aria-pressed="true" title="Mostrar só os resolvidos"><i style="background:#2a8f30"></i>Resolvidos</button><button type="button" class="dleg-b" data-evs="ent" aria-pressed="true" title="Mostrar só os entrantes"><i style="background:#711424"></i>Entrantes</button></div></div><div class="evf"><input type="hidden" id="ev-i"><input type="hidden" id="ev-f"><input type="hidden" id="ev-gr" value="auto"><div class="evcal-w"><button type="button" class="evcal-b" id="ev-cal" aria-label="Abrir calendário"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendário</button><div class="evcal" id="evCalP" hidden></div></div></div><div class="dlin" id="dLin2"></div></div>
+        <div class="dcard evcard1"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div><h4>Defeitos totais por data</h4><small id="evInfo1">Em tratativa em cada dia do mês</small></div><div class="evf"><input type="hidden" id="ev-i"><input type="hidden" id="ev-f"><input type="hidden" id="ev-gr" value="auto"><button type="button" class="btn sm" id="ev-limpa" hidden>Voltar ao mês</button><div class="evcal-w"><button type="button" class="evcal-b" id="ev-cal" aria-label="Abrir calendário"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendário</button><div class="evcal" id="evCalP" hidden></div></div></div></div><div class="dlin" id="dLin1"></div></div>
+        <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div><h4>Resolvidos e entrantes por data</h4><small id="evInfo">Saídas e entradas na tratativa</small></div><div class="dleg" id="evLeg" role="group" aria-label="Séries do gráfico"><button type="button" class="dleg-b" data-evs="res" aria-pressed="true" title="Mostrar só os resolvidos"><i style="background:#2a8f30"></i>Resolvidos</button><button type="button" class="dleg-b" data-evs="ent" aria-pressed="true" title="Mostrar só os entrantes"><i style="background:#711424"></i>Entrantes</button></div></div><div class="dlin" id="dLin2"></div></div>
         <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div><h4>Defeitos programados por data</h4><small>Conforme a planilha de programação</small></div></div><div class="dlin" id="dLin3"></div></div>
       </div>
     </div>
+    <div class="dcard" id="evTop"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div><h4>Top 5 · evolução desde agosto</h4><small id="t5Sub"></small></div><div class="seg" id="t5Por" role="group" aria-label="Agrupar por" style="margin-left:auto"><button type="button" data-v="desc" aria-pressed="true">Por defeito</button><button type="button" data-v="tipo" aria-pressed="false">Por tipo</button></div><div class="seg" id="t5Med" role="group" aria-label="O que mostrar no gráfico"><button type="button" data-v="trat" aria-pressed="true">Em tratativa</button><button type="button" data-v="novos" aria-pressed="false">Novos</button><button type="button" data-v="res" aria-pressed="false">Resolvidos</button></div></div>
+      <div class="t5-leg" id="t5Leg"></div>
+      <div class="dlin" id="t5Lin"></div>
+      <div class="tw"><table class="utab" id="t5Tab"></table></div>
+      <small class="muted" id="t5Nota"></small></div>
     <div class="dcard" id="evCmp"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><h4>Comparativo mês a mês</h4><small id="evCmpSub">Entrantes, resolvidos e saldo de cada mês</small></div><div class="dleg"><span><i style="background:#711424"></i>Entrantes</span><span><i style="background:#2a8f30"></i>Resolvidos</span></div></div><div id="evCmpG"></div><div class="tw"><table class="utab" id="evCmpT"></table></div></div>
   </section>
   <!-- PÁGINA: TME / TMD · GERAL -->
@@ -7587,6 +7594,63 @@ function dMapa(el,L,LT){
 /* gráfico de linhas do mês, com área, grade e dica ao passar o mouse */
 let evSer='todos'; /* séries do gráfico Resolvidos e entrantes: todos, res ou ent */
 document.addEventListener('click',ev=>{const b=ev.target.closest('#evLeg [data-evs]');if(!b)return;const k=b.dataset.evs;evSer=evSer===k?'todos':k;renderDef()});
+/* Top 5 (por defeito ou por tipo): ranking no período todo e evolução de agosto até a data mais recente do banco */
+let t5Por='desc',t5Med='trat';const t5Sel=new Set(); /* vazio = mostra os 5 */
+const T5_COR=['#711424','#2a78d6','#eb6834','#1baf7a','#8a6fe0'];
+function t5Obj(d){ /* atributos da versão mais nova; registros antigos sem versão usam o SISCO ou o histórico */
+  const v=d.versoes&&d.versoes[d.versoes.length-1];if(v)return defObj(v);
+  const x=Object.assign({},d.pbi,d.sisco),t=k=>defTxt(x[k]);
+  return {id:d.id,pep:t('PEP'),sigla:t('SIGLA'),pri:t('PRI_DESCRICAO').replace('PRIORIDADE ','P'),tipo:t('TB_TP_DESCRICAO'),desc:t('TB_DFM_DESCRICAO'),recom:t('RECOMENDAÇÃO')||t('TB_DFM_RECOMENDACAO'),mun:t('MUNICIPIO'),dist:t('DISTRITAL'),nota:t('NOTA'),cod:t('CÓDIGO'),fisc:t('DATA_FISCALIZACAO').slice(0,10),venc:t('DATA_VENCIMENTO').slice(0,10),st:t('STATUS_DEFEITO'),barr:t('BARRAMENTO')};
+}
+let t5Cache=null;
+function t5Base(){
+  if(t5Cache&&t5Cache.de===DR)return t5Cache.L;
+  const tat=defTatSet(),L=defBase.map(d=>{const o=t5Obj(d);o.ger=DCFG.ger[o.pep]||'GOMAN';o.tat=tat.has(String(o.nota))?D_TAT:D_BR;o.prog=DCFG.prog[o.id]||null;defExtras(o);
+    const v0=d.versoes&&d.versoes[0],fisc=String(o.fisc||(v0&&v0[11])||'').slice(0,10);return {d,o,fisc,res:String(d.data_resolucao||'').slice(0,10)}});
+  t5Cache={de:DR,L};return L;
+}
+const t5Nome=(o,k)=>String(o[k]||'').replace(/\s+/g,' ').trim()||D_BR;
+function dTop5(F){
+  if(!defBase||!$('t5Lin'))return;
+  const k=t5Por,todos=t5Base().filter(r=>F(r.o)),cont={},per=evModo==='custom'?evIntervalo():null; /* sem período no calendário: ranking de todo o período e evolução desde agosto */
+  const de=per?per.dias[0]||per.de:null,ate=per?per.dias[per.dias.length-1]||per.ate:null,noPer=d=>!per||(d>=de&&d<=ate);
+  const base=todos.filter(r=>noPer(r.fisc));
+  for(const r of base){const n=t5Nome(r.o,k);if(n!==D_BR)cont[n]=(cont[n]||0)+1}
+  const top=Object.entries(cont).sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1)).slice(0,5).map(x=>x[0]);
+  const ult=per?ate:DR.ult,ini=per?de:(+DR.ult.slice(0,4)-(DR.ult.slice(5,7)<'08'?1:0))+'-08-01';
+  const meses=[];for(let a=+ini.slice(0,4),m=+ini.slice(5,7);;){const x=a+'-'+String(m).padStart(2,'0');if(x>ult.slice(0,7))break;meses.push(x);if(++m>12){m=1;a++}}
+  $('t5Sub').textContent=per?'Os 5 '+(k==='desc'?'defeitos':'tipos')+' mais fiscalizados no período do calendário · '+dataBR(ini)+' a '+dataBR(ult):'Os 5 '+(k==='desc'?'defeitos':'tipos')+' mais frequentes de todo o período · evolução de '+dataBR(ini)+' a '+dataBR(ult);
+  document.querySelectorAll('#t5Por button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===k)));
+  document.querySelectorAll('#t5Med button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===t5Med)));
+  if(!top.length){$('t5Leg').innerHTML='';$('t5Lin').innerHTML='<div class="empty">'+(per?'Nenhum defeito fiscalizado no período escolhido.':'Sem defeitos neste filtro.')+'</div>';$('t5Tab').innerHTML='';$('t5Nota').textContent='';return}
+  for(const n of [...t5Sel])if(!top.includes(n))t5Sel.delete(n);
+  if(t5Sel.size===top.length)t5Sel.clear();
+  const dias=[];for(let n=Math.max(dNum(ini),dNum(DR.primeira));n<=dNum(ult);n++)if(dias.length||defAtivos(n).length)dias.push(dIso(n)); /* começa no primeiro dia de agosto que tem foto da tratativa */
+  /* em tratativa por dia, com a mesma conta dos cartões da página */
+  const idx={};top.forEach((n,i)=>idx[n]=i);
+  const trat=dias.map(d=>{const c=[0,0,0,0,0];for(const r of defAtivos(dNum(d)))if(r.v&&F(r.o)){const i=idx[t5Nome(r.o,k)];if(i!=null)c[i]+=r.m}return c});
+  const linhas=top.map((n,i)=>{const R=todos.filter(r=>t5Nome(r.o,k)===n);
+    return {n,i,R,tot:R.filter(r=>noPer(r.fisc)).length,nv:meses.map(m=>R.filter(r=>r.fisc.startsWith(m)&&noPer(r.fisc)).length),rs:meses.map(m=>R.filter(r=>r.res.startsWith(m)&&noPer(r.res)).length),a:trat.length?trat[0][i]:0,b:trat.length?trat[trat.length-1][i]:0}});
+  $('t5Leg').innerHTML=linhas.map(l=>'<button type="button" class="dleg-b" data-t5="'+esc(l.n)+'" aria-pressed="'+(!t5Sel.size||t5Sel.has(l.n))+'" title="'+(!t5Sel.size?'Mostrar só este (depois clique em outros para somar)':t5Sel.has(l.n)?'Tirar da seleção':'Somar à seleção')+'"><i style="background:'+T5_COR[l.i]+'"></i>'+esc(l.n)+'</button>').join('')+(t5Sel.size?'<button type="button" class="btn sm" id="b-t5Todos">Mostrar os '+linhas.length+'</button>':'<small class="muted t5-dica">Clique em um ou mais para filtrar</small>');
+  const vis=linhas.filter(l=>!t5Sel.size||t5Sel.has(l.n)),porMes=t5Med!=='trat';
+  /* gráfico: em tratativa pelo valor no fim de cada ponto; novos e resolvidos por mês ou, com período no calendário, pelos mesmos pontos dele */
+  const mc=m=>mesNome(m).slice(0,3)+'/'+m.slice(2,4),porDia=!porMes||!!per;
+  const bk=porDia?evBuckets(dias,per?per.gr:(dias.length<=45?'dia':'sem')):null,fimB=porDia?bk.map(x=>x.dias[x.dias.length-1]):meses.map(m=>m+'-01');
+  const valor=l=>{if(t5Med==='trat')return fimB.map(d=>trat[dias.indexOf(d)][l.i]);if(!per)return t5Med==='novos'?l.nv:l.rs;const c=t5Med==='novos'?'fisc':'res';return bk.map(x=>{const S=new Set(x.dias);return l.R.filter(r=>S.has(r[c])).length})};
+  dLinha($('t5Lin'),fimB,vis.map(l=>({n:l.n,c:T5_COR[l.i],v:valor(l),area:false,up:t5Med==='res'?false:true})),230,porDia?bk.map(x=>x.lab):meses.map(mc));
+  const nT=base.length||1;
+  $('t5Tab').innerHTML='<thead><tr><th class="n">#</th><th>'+(k==='desc'?'Defeito':'Tipo')+'</th><th class="n">Total do período</th>'+meses.map(m=>'<th class="n">'+mc(m)+'</th>').join('')+'<th class="n">Em tratativa '+dataBR(dias[0]||ini).slice(0,5)+'</th><th class="n">Em tratativa '+dataBR(ult).slice(0,5)+'</th></tr></thead><tbody>'
+    +vis.map(l=>{const v=l.b-l.a;return '<tr><td class="n">'+(l.i+1)+'</td><td><i class="t5c" style="background:'+T5_COR[l.i]+'"></i>'+esc(l.n)+'</td><td class="n"><b>'+dN(l.tot)+'</b><small>'+pct(l.tot/nT)+'</small></td>'+meses.map((m,j)=>'<td class="n">'+l.nv[j]+'<small>'+l.rs[j]+' resolv.</small></td>').join('')+'<td class="n">'+l.a+'</td><td class="n"><b>'+l.b+'</b><small>'+(v>0?'▲ +'+v:v<0?'▼ '+v:'sem mudança')+'</small></td></tr>'}).join('')
+    +(vis.length>1?(()=>{const so=f=>vis.reduce((x,l)=>x+f(l),0),tt=so(l=>l.tot),a=so(l=>l.a),b=so(l=>l.b),v=b-a;return '<tr class="t5-tot"><td></td><td><b>Soma dos '+vis.length+(t5Sel.size?' selecionados':'')+'</b></td><td class="n"><b>'+dN(tt)+'</b><small>'+pct(tt/nT)+'</small></td>'+meses.map((m,j)=>'<td class="n"><b>'+so(l=>l.nv[j])+'</b><small>'+so(l=>l.rs[j])+' resolv.</small></td>').join('')+'<td class="n"><b>'+a+'</b></td><td class="n"><b>'+b+'</b><small>'+(v>0?'▲ +'+v:v<0?'▼ '+v:'sem mudança')+'</small></td></tr>'})():'')+'</tbody>';
+  $('t5Nota').textContent=(per?'Total do período: defeitos fiscalizados entre as datas do calendário':'Total do período: todos os defeitos já registrados no banco')+', inclusive resolvidos e inválidos. Nos meses: novos pela data da fiscalização e, abaixo, resolvidos pela data de resolução. O mês atual está incompleto.';
+}
+document.addEventListener('click',ev=>{
+  const a=ev.target.closest('#t5Por button, #t5Med button, #t5Leg [data-t5], #b-t5Todos');if(!a)return;
+  if(a.id==='b-t5Todos')t5Sel.clear();
+  else if(a.dataset.t5!==undefined){const n=a.dataset.t5;t5Sel.has(n)?t5Sel.delete(n):t5Sel.add(n)}
+  else if(a.parentElement.id==='t5Por'){t5Por=a.dataset.v;t5Sel.clear()}else t5Med=a.dataset.v;
+  renderDef();
+});
 function dLinha(el,pts,series,H,lab){
   if(!pts.length){el.innerHTML='<div class="empty">Sem dias no período.</div>';return}
   const W=Math.max(Math.round(el.clientWidth||700),pts.length*42),L0=34,R=16,T=22,B=34,all=series.flatMap(s=>s.v),mx0=Math.max(1,...all);
@@ -7665,6 +7729,7 @@ function evComparativo(F,R){
 document.querySelectorAll('[data-evm]').forEach(b=>b.onclick=()=>{evAplicar(b.dataset.evm);renderDef()});
 ['ev-i','ev-f'].forEach(id=>$(id).addEventListener('change',()=>{evModo='custom';renderDef()}));
 $('ev-gr').addEventListener('change',()=>renderDef());
+$('ev-limpa').onclick=()=>{evAplicar('mes');renderDef()};
 /* calendário de período (clique no dia inicial e no final) */
 function evCalMk(ii,ff,btn,pp,fl){let mes=null,ini=null,pop=$(pp);
  const iso=(y,m,d)=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
@@ -7684,7 +7749,7 @@ function evCalMk(ii,ff,btn,pp,fl){let mes=null,ini=null,pop=$(pp);
   const [de,ate]=ini<x?[ini,x]:[x,ini];$(ii).value=de;$(ff).value=ate;ini=null;pop.hidden=true;fl();renderDef()};
  document.addEventListener('click',()=>{pop.hidden=true;ini=null});
 }
-let ev1Modo='mes';evCalMk('ev-i','ev-f','ev-cal','evCalP',()=>{evModo='custom'});evCalMk('ev1-i','ev1-f','ev1-cal','ev1CalP',()=>{ev1Modo='custom'});
+evCalMk('ev-i','ev-f','ev-cal','evCalP',()=>{evModo='custom'});
 
 function renderDef(){
   if(!DR)return;
@@ -7713,15 +7778,9 @@ function renderDef(){
     $('dDist').innerHTML=dColunas(L);
     dMapa($('dMapa'),defStats(D,defFiltro('d-mun')).A,defAtivos(D).filter(r=>r.v));
   }else if(p==='def-evolucao'){
-    DEFL=L;$('dTipo').innerHTML=dArvTipo(L);
+    DEFL=L;$('dTipo').innerHTML=dArvTipo(L);try{dTop5(F)}catch(e){console.error('top5',e)}
     const dias0=[];for(let k=dNum(m+'-01');k<=dNum(DR.ult)&&dIso(k).slice(0,7)===m;k++)dias0.push(dIso(k));
     const st0=dias0.map(d=>defStats(dNum(d),F));
-    if(ev1Modo==='custom'&&$('ev1-i').value&&$('ev1-f').value){let de=$('ev1-i').value,ate=$('ev1-f').value;if(de>ate)[de,ate]=[ate,de];
-      const a1=Math.max(dNum(de),dNum(DR.primeira)+1),b1=Math.min(dNum(ate),dNum(DR.ult)),dd=[];for(let k=a1;k<=b1;k++)dd.push(dIso(k));
-      const g1=dd.length<=62?'dia':dd.length<=200?'sem':'mes',bk1=evBuckets(dd,g1),p1=bk1.map(b=>b.dias[b.dias.length-1]);
-      dLinha($('dLin1'),p1,[{n:'Defeitos em tratativa'+(g1==='dia'?'':' (no fim)'),c:'#711424',v:p1.map(d=>defStats(dNum(d),F).tot)}],210,bk1.map(b=>b.lab));
-      $('evInfo1').innerHTML=dataBR(de)+' a '+dataBR(ate)+' · <b>'+dd.length+'</b> dias';
-    }else{dLinha($('dLin1'),dias0,[{n:'Defeitos em tratativa',c:'#711424',v:st0.map(x=>x.tot)}],210);$('evInfo1').textContent='Em tratativa em cada dia do mês'}
     const pgm=dias0.map(d=>defAtivos(dNum(d)).filter(r=>r.v&&F(r.o)&&r.o.prog===d).reduce((s,r)=>s+r.m,0));
     if(pgm.some(v=>v))dLinha($('dLin3'),dias0,[{n:'Programados',c:'#711424',v:pgm}],180);else $('dLin3').innerHTML='<div class="empty">Nenhum defeito com programação neste mês. A planilha PROGRAMAÇÃO DE DEFEITOS só tem datas de março/2026.</div>';
     const ti0=st0.length?st0[st0.length-1]:S,t00=st0.length?st0[0]:S;
@@ -7734,6 +7793,10 @@ function renderDef(){
     dLinha($('dLin2'),pts,serEv.filter(x=>evSer==='todos'||x.k===evSer),210,lab);
     $('evInfo').innerHTML=dataBR(R.de)+' a '+dataBR(R.ate)+' · <b>'+dias.length+'</b> dias · entraram <b>'+st.reduce((s,x)=>s+x.ent,0)+'</b> · resolvidos <b>'+st.reduce((s,x)=>s+x.res,0)+'</b>';
     document.querySelectorAll('[data-evm]').forEach(b=>b.classList.toggle('on',b.dataset.evm===evModo));
+    /* totais por data: mesmo período e agrupamento do gráfico de resolvidos e entrantes (valor no fim de cada ponto) */
+    dLinha($('dLin1'),pts,[{n:'Defeitos em tratativa'+(R.gr==='dia'?'':' (no fim)'),c:'#711424',v:pts.map(d=>st[ix[d]].tot)}],210,lab);
+    $('evInfo1').innerHTML=dataBR(R.de)+' a '+dataBR(R.ate)+' · em tratativa '+(st.length?'de <b>'+st[0].tot+'</b> para <b>'+st[st.length-1].tot+'</b>':'');
+    $('ev-limpa').hidden=evModo!=='custom';
     evComparativo(F,R);
   }else if(p==='def-lista'){
     const q=($('d-busca').value||'').trim().toUpperCase(),hj=dNum(hojeIso());
@@ -7746,7 +7809,7 @@ function renderDef(){
   }
 }
 document.querySelectorAll('#dListaT th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;ordemDL=ordemDL.k===k?{k,dir:-ordemDL.dir}:{k,dir:1};renderDef()});
-$('d-mes').addEventListener('change',()=>{preencherDiasDef();if(evModo==='mes')evAplicar('mes');ev1Modo='mes';renderDef()});
+$('d-mes').addEventListener('change',()=>{preencherDiasDef();evAplicar('mes');renderDef()});
 ['d-dia',...DF].forEach(id=>$(id).addEventListener('change',()=>{$(id).classList.toggle('on',!!$(id).value&&id!=='d-dia');renderDef()}));
 $('d-busca').addEventListener('input',()=>renderDef());
 /* ---------- detalhe genérico (clique em barras, quadrados e KPIs) ---------- */
