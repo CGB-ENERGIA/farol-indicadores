@@ -28,7 +28,7 @@
   document.head.appendChild(css);
   const sec = document.createElement('section');
   sec.dataset.fm = ''; sec.hidden = true;
-  sec.innerHTML = '<iframe id="fmFrame" title="Função Medição" loading="eager"></iframe>';
+  sec.innerHTML = '<iframe id="fmFrame" title="Função Medição" loading="eager" allow="clipboard-write"></iframe>';
   const outra = document.querySelector('section[data-pag="inicio"]');
   (outra ? outra.parentNode : document.body).appendChild(sec);
   const fr = sec.querySelector('iframe');
@@ -55,6 +55,20 @@
     el.insertAdjacentHTML('beforeend', '<a class="icard" data-fm href="#fm-medidores"><div class="ic-hd"><span class="ic-k">Função Medição</span><span class="ic-m">' + (RES.at || '') + '</span></div>' +
       '<div class="ic-v" style="color:' + cor + '">' + Math.round(pc * 100) + '%</div><div><span class="pill ' + cls + '">novos dentro do prazo</span></div>' +
       '<div class="ic-l"><span>Crítico + fora do prazo</span><b>' + f(risco) + '</b></div><div class="ic-l"><span>Presos em nota</span><b>' + f(RES.presos) + '</b></div></a>');
+  }
+  /* Print / Enviar: o mesmo botão do topo da Central gera o print da tela da Função Medição */
+  const naFm = () => { try { return !!VIEW[pag().id]; } catch (e) { return false; } };
+  const bp = document.getElementById('b-copiar');
+  if (bp) {
+    const mostra = () => { if (naFm() && bp.hidden) bp.hidden = false; };
+    new MutationObserver(mostra).observe(bp, { attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('hashchange', () => setTimeout(mostra, 0));
+    document.addEventListener('click', e => {
+      if (!naFm() || !e.target.closest || !e.target.closest('#b-copiar')) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      try { fr.contentWindow.fmPrint(); } catch (er) { alert('A tela ainda está carregando. Tente de novo em instantes.'); }
+    }, true);
+    setTimeout(mostra, 0);
   }
   /* menu: ícones da Logística e o número de notas com medidor preso */
   function railFm() {

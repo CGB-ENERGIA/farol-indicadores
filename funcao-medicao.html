@@ -2787,6 +2787,18 @@ body.fm-embed #foot{padding-left:18px!important}
 body.fm-leitura #pr-imp,body.fm-leitura [data-bdimp]{display:none!important}
 .fmc-leit{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#E6F0FD;color:#1d4a9c;font-size:.85rem}
 [data-tema="escuro"] .fmc-leit{background:#16284a;color:#9cc2ff}
+/* Print / Enviar */
+.fmp-fundo{position:fixed;inset:0;z-index:1000;background:rgba(30,10,16,.55);display:grid;place-items:center;padding:16px}
+.fmp-fundo[hidden]{display:none}
+.fmp{width:min(1100px,100%);max-height:calc(100vh - 32px);display:grid;grid-template-rows:auto 1fr auto;background:var(--surface,#fff);border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.fmp-hd,.fmp-ft{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line,#e6e6ea)}
+.fmp-ft{border-top:1px solid var(--line,#e6e6ea);border-bottom:0;flex-wrap:wrap}
+.fmp-hd b{flex:1}
+.fmp-bd{overflow:auto;padding:12px;background:#f4f4f4}
+.fmp-bd img{display:block;width:100%;height:auto;border-radius:8px}
+.fmp-load{display:flex;align-items:center;gap:10px;justify-content:center;padding:40px;color:#444}
+body.fm-capt .patm-x{display:none!important}
+body.fm-capt .pr-tools,body.fm-capt .pr-exp,body.fm-capt [data-bdimp],body.fm-capt [data-bdexp],body.fm-capt .bd-of{display:none!important}
 </style></head><body class="fm-embed">
 <div id="fm-carga" class="fm-carga" role="status"><span class="fm-giro" aria-hidden="true"></span><b>Carregando a Função Medição…</b><small id="fm-carga-msg"></small></div>
 <header class="top"><canvas id="rede-top" aria-hidden="true"></canvas><div class="top-in">
@@ -7049,6 +7061,49 @@ if (!window.FM_EDITA) {
   window.addEventListener("hashchange", () => setTimeout(avisoAjusta, 0));
   avisoAjusta();
 }
+/* ---------- Print / Enviar: imagem da tela atual, como nos outros indicadores da Central ---------- */
+let FM_H2I = null;
+const fmH2I = () => window.htmlToImage ? Promise.resolve(window.htmlToImage) : (FM_H2I || (FM_H2I = new Promise((ok, er) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.js"; sc.integrity = "sha384-Tha/42qsYmpYmQ07pX+nJzkKumO0BzKJxK/uzVc7xyBQxVCUgQBhQIG8L7vXK+9C"; sc.crossOrigin = "anonymous"; sc.onload = () => ok(window.htmlToImage); sc.onerror = () => { FM_H2I = null; er(new Error("Não foi possível carregar o gerador de imagem (precisa de internet).")); }; document.head.appendChild(sc); })));
+function fmPrintModal(html) {
+  let m = $("fm-print");
+  if (!m) { document.body.insertAdjacentHTML("beforeend", '<div class="fmp-fundo" id="fm-print" role="dialog" aria-modal="true" aria-label="Print da tela"><div class="fmp"><div class="fmp-hd"><b>Print da tela · pronto para enviar</b><button type="button" class="btn sm" data-fmp="x" aria-label="Fechar">Fechar</button></div><div class="fmp-bd" id="fm-print-bd"></div><div class="fmp-ft" id="fm-print-ft"></div></div></div>'); m = $("fm-print"); }
+  $("fm-print-bd").innerHTML = html; $("fm-print-ft").innerHTML = ""; m.hidden = false;
+}
+let FM_PRINT = null;
+async function fmPrint() {
+  const sec = document.querySelector("section.pag:not([hidden])"), main = sec && sec.closest("main");
+  if (!sec || !main) { toast("Abra uma tela para gerar o print."); return; }
+  fmPrintModal('<div class="fmp-load"><span class="fm-giro"></span> Gerando o print da tela…</div>');
+  const tema = document.documentElement.getAttribute("data-tema"); document.documentElement.removeAttribute("data-tema");
+  document.body.classList.add("fm-capt");
+  try {
+    const h = await fmH2I();
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const pad = 24, w = main.offsetWidth, ht = main.scrollHeight, pr = ht > 5000 ? 1.25 : 2;
+    const cv = await h.toCanvas(main, { pixelRatio: pr, backgroundColor: "#f4f4f4", width: w + pad * 2, height: ht + pad * 2, style: { padding: pad + "px", margin: "0", width: w + "px", boxSizing: "content-box" },
+      filter: n => !(n.id === "fm-print" || n.id === "foot" || (n.classList && (n.classList.contains("patm-x") || n.classList.contains("fmc-leit")))) }).catch(() => h.toCanvas(main, { pixelRatio: pr, backgroundColor: "#f4f4f4", skipFonts: true }));
+    const f = document.createElement("canvas"); f.width = cv.width; f.height = cv.height + 44 * pr; const c = f.getContext("2d");
+    c.fillStyle = "#f4f4f4"; c.fillRect(0, 0, f.width, f.height); c.drawImage(cv, 0, 0);
+    c.fillStyle = "#711424"; c.fillRect(pad * pr, cv.height + 4 * pr, f.width - pad * 2 * pr, 2 * pr);
+    c.font = `700 ${13 * pr}px Inter,Arial,sans-serif`; c.fillStyle = "#2b2a2a"; c.fillText("Central de Indicadores · Função Medição · " + ($("h1") ? $("h1").textContent : ""), pad * pr, cv.height + 28 * pr);
+    c.textAlign = "right"; c.fillStyle = "#6b6a6a"; c.fillText("Gerado em " + new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }), f.width - pad * pr, cv.height + 28 * pr);
+    const blob = await new Promise(r => f.toBlob(r, "image/png"));
+    FM_PRINT = { blob, nome: "Função Medição - " + ($("h1") ? $("h1").textContent : "tela") + " - " + new Date().toLocaleDateString("pt-BR").replace(/\//g, "-") + ".png" };
+    $("fm-print-bd").innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="Print da tela ${esc($("h1") ? $("h1").textContent : "")}">`;
+    $("fm-print-ft").innerHTML = '<small class="muted" id="fm-print-msg">Copie e cole no grupo com Ctrl+V, ou baixe a imagem.</small><span style="flex:1"></span><button type="button" class="btn" data-fmp="c">Copiar imagem</button><button type="button" class="btn primary" data-fmp="b">Baixar imagem</button>';
+  } catch (e) { $("fm-print-bd").innerHTML = `<div class="empty">${esc(e && e.message ? e.message : "Não foi possível gerar o print.")}</div>`; }
+  finally { document.body.classList.remove("fm-capt"); if (tema) document.documentElement.setAttribute("data-tema", tema); }
+}
+window.fmPrint = fmPrint;
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-fmp]"), fundo = e.target.id === "fm-print"; if (!b && !fundo) return;
+  const a = b ? b.dataset.fmp : "x";
+  if (a === "x") { $("fm-print").hidden = true; return; }
+  if (!FM_PRINT) return;
+  if (a === "c") { try { await navigator.clipboard.write([new ClipboardItem({ "image/png": FM_PRINT.blob })]); $("fm-print-msg").textContent = "✔ Imagem copiada. Cole no grupo com Ctrl+V."; } catch (er) { $("fm-print-msg").textContent = "Este navegador não deixou copiar: use Baixar imagem."; } }
+  if (a === "b") { const l = document.createElement("a"); l.href = URL.createObjectURL(FM_PRINT.blob); l.download = FM_PRINT.nome; document.body.appendChild(l); l.click(); l.remove(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("fm-print") && !$("fm-print").hidden) $("fm-print").hidden = true; });
 fcCarrega();
 
 </script>
