@@ -7040,6 +7040,15 @@ if (!window.FM_EDITA) {
   const rb = renderBases;
   renderBases = function () { rb(); const t = document.querySelector('section[data-view="bases"] .bd-top'); if (t && !t.querySelector(".fmc-leit")) t.insertAdjacentHTML("beforeend", '<p class="fmc-leit">Seu acesso na Central é de visualização: você pode ver as observações e exportar as bases. Para inserir planilhas, peça acesso de administrador.</p>'); };
 }
+/* aviso de manutenção só em Medidores (painel, materiais, lista) e Presos em nota */
+{
+  const AVISO_EM = ["painel", "materiais", "lista", "presos"];
+  const avisoAjusta = () => { const av = $("aviso-manut"); if (av) av.hidden = !AVISO_EM.includes(curId); };
+  const mp = mostrarPagina;
+  mostrarPagina = function () { const r = mp.apply(this, arguments); avisoAjusta(); return r; };
+  window.addEventListener("hashchange", () => setTimeout(avisoAjusta, 0));
+  avisoAjusta();
+}
 fcCarrega();
 
 </script>
