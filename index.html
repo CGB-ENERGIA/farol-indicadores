@@ -7814,7 +7814,8 @@ function evABGraf(el,ab){
     g+='<text x="'+cx.toFixed(1)+'" y="'+(H-19)+'" text-anchor="middle" class="dl-x">'+ab.lab[i].a+'</text><text x="'+cx.toFixed(1)+'" y="'+(H-7)+'" text-anchor="middle" class="dl-w">'+ab.lab[i].b+'</text>'});
   if(S.ob){let d='',seg=false;ab.ms.forEach((m,i)=>{if(ab.sem[i]){seg=false;return}d+=(seg?'L':'M')+X(i).toFixed(1)+' '+Y(ab.ob[i]).toFixed(1)+' ';seg=true});
     g+='<path d="'+d+'" fill="none" stroke="'+CO+'" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
-    ab.ms.forEach((m,i)=>{if(ab.sem[i])return;const y=Y(ab.ob[i]);g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4" fill="#fff" stroke="'+CO+'" stroke-width="2"/><text x="'+(X(i)+7).toFixed(1)+'" y="'+(y-6).toFixed(1)+'" class="dl-v" style="fill:'+CO+'">'+ab.ob[i]+'</text>'})}
+    ab.ms.forEach((m,i)=>{if(ab.sem[i])return;const y=Y(ab.ob[i]),tx=String(ab.ob[i]),pw=10+tx.length*7; /* número das obras numa etiqueta branca em cima do ponto: fica legível mesmo sobre as barras */
+      g+='<rect x="'+(X(i)-pw/2).toFixed(1)+'" y="'+(y-9).toFixed(1)+'" width="'+pw+'" height="18" rx="9" fill="#fff" stroke="'+CO+'" stroke-width="1.6"/><text x="'+X(i).toFixed(1)+'" y="'+(y+4).toFixed(1)+'" text-anchor="middle" style="fill:'+CO+';font-size:11px;font-weight:800">'+tx+'</text>'})}
   ab.ms.forEach((m,i)=>{g+='<rect class="dl-hit" data-i="'+i+'" x="'+(L0+bw*i).toFixed(1)+'" y="0" width="'+bw.toFixed(1)+'" height="'+H+'"/>'});
   el.innerHTML=leg+'<div style="overflow-x:auto">'+g+'</svg></div>';
   el.querySelectorAll('.dl-hit').forEach(r=>{r.addEventListener('mousemove',e=>{const i=+r.dataset.i,L=ab.lab[i];
