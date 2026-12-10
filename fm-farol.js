@@ -53,7 +53,7 @@
     const f = v => Number(v || 0).toLocaleString('pt-BR');
     const cor = pc >= .9 ? '#2a8f30' : pc >= .75 ? '#a26200' : '#c8102e', cls = pc >= .9 ? 'ate' : pc >= .75 ? 'par' : 'nao';
     el.insertAdjacentHTML('beforeend', '<a class="icard" data-fm href="#fm-medidores"><div class="ic-hd"><span class="ic-k">Função Medição</span><span class="ic-m">' + (RES.at || '') + '</span></div>' +
-      '<div class="ic-v" style="color:' + cor + '">' + Math.round(pc * 100) + '%</div><div><span class="pill ' + cls + '">medidores novos no prazo</span></div>' +
+      '<div class="ic-v" style="color:' + cor + '">' + Math.round(pc * 100) + '%</div><div><span class="pill ' + cls + '">novos dentro do prazo</span></div>' +
       '<div class="ic-l"><span>Crítico + fora do prazo</span><b>' + f(risco) + '</b></div><div class="ic-l"><span>Presos em nota</span><b>' + f(RES.presos) + '</b></div></a>');
   }
   /* menu: ícones da Logística e o número de notas com medidor preso */

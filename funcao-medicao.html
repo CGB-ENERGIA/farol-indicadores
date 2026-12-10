@@ -811,7 +811,7 @@ button.pf-r:hover{background:var(--accent-soft)}
 .hb-k{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hb-t{height:14px;background:var(--sunken);border-radius:4px;overflow:hidden}.hb-t i{display:block;height:100%;background:linear-gradient(90deg,#a5485b,#711424);border-radius:4px}
 .hb-r b{font-weight:900;text-align:right;font-variant-numeric:tabular-nums}
-.cxl{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px}
+.cxl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:8px}
 .cx{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--k);background:var(--surface);border-radius:10px;padding:8px 10px;text-align:left;font:inherit;color:inherit}
 .cx:hover{border-color:var(--k);background:var(--kbg)}
 .cx-m{display:grid;min-width:0}.cx-m b{font-size:13.5px;font-variant-numeric:tabular-nums}.cx-m small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2770,6 +2770,23 @@ body.fm-embed #foot{padding-left:18px!important}
 .fm-giro{width:34px;height:34px;border-radius:50%;border:3px solid #f0d6de;border-top-color:#B92454;animation:fmgiro .9s linear infinite}
 @keyframes fmgiro{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.fm-giro{animation:none}}
+/* ligação com os outros indicadores da Central */
+.fmc-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:4px 0 12px}
+.fmc-k{display:grid;gap:2px;padding:12px 14px;border-radius:14px;border:1px solid var(--line,#e6e6ea);background:var(--surface,#fff);border-left:5px solid var(--fmc-c)}
+.fmc-k small{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#667)}
+.fmc-k b{font-size:1.5rem;font-weight:800;color:var(--fmc-c);font-variant-numeric:tabular-nums}
+.fmc-k span{font-size:.78rem;color:var(--muted,#667)}
+.fmc-a{--fmc-c:#2F6FDB}.fmc-b{--fmc-c:#7B4BD6}.fmc-c{--fmc-c:#12A38A}
+.fmc-t tbody tr{cursor:pointer}.fmc-t tbody tr:hover,.fmc-t tbody tr:focus-visible{background:rgba(185,36,84,.06);outline:none}
+.fmc-t td.r,.fmc-t th.r{text-align:right;font-variant-numeric:tabular-nums}
+.fmc-x{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:8px;background:#FFF1DE;color:#8a4a00;font-size:.68rem;font-weight:700}
+.fmc-sg{display:block;font-size:.72rem;font-weight:600}
+.fmc-sg.ok{color:#0E7A55}.fmc-sg.at{color:#a35b00}.fmc-sg.nd{color:var(--muted,#778)}
+[data-tema="escuro"] .fmc-x{background:#3d2a10;color:#ffc27a}
+[data-tema="escuro"] .fmc-sg.ok{color:#7fe0b6}[data-tema="escuro"] .fmc-sg.at{color:#ffc27a}
+body.fm-leitura #pr-imp,body.fm-leitura [data-bdimp]{display:none!important}
+.fmc-leit{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#E6F0FD;color:#1d4a9c;font-size:.85rem}
+[data-tema="escuro"] .fmc-leit{background:#16284a;color:#9cc2ff}
 </style></head><body class="fm-embed">
 <div id="fm-carga" class="fm-carga" role="status"><span class="fm-giro" aria-hidden="true"></span><b>Carregando a Função Medição…</b><small id="fm-carga-msg"></small></div>
 <header class="top"><canvas id="rede-top" aria-hidden="true"></canvas><div class="top-in">
@@ -6904,13 +6921,126 @@ document.addEventListener("click", e => {
 /* Central de Indicadores: o cartão da Visão geral lê este resumo (coleção fm, documento resumo) */
 function bdResumoFarol() {
   if (typeof FM_FAROL === "undefined") return;
-  const c = count(SETS.novos), r = count(SETS.retirados);
+  const c = count(SETS.novos.filter(x => !x.emNota)), r = count(SETS.retirados); /* igual ao painel: instalados em nota (presos) ficam fora */
   fetch("/api/doc?c=fm", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: "resumo", dados: { at: UPD.novos, novos: { tot: c.tot, D: c.D, A: c.A, C: c.C, F: c.F }, retirados: { tot: r.tot, D: r.D, A: r.A, C: r.C, F: r.F }, presos: PRESOS.length, devol: DV0.ger.n } }) }).catch(() => {});
+    body: JSON.stringify({ id: "resumo", dados: { v: 2, at: UPD.novos, novos: { tot: c.tot, D: c.D, A: c.A, C: c.C, F: c.F }, retirados: { tot: r.tot, D: r.D, A: r.A, C: r.C, F: r.F }, presos: PRESOS.length, devol: DV0.ger.n } }) }).catch(() => {});
 }
 
 window.BD_OK = true;
 if (curId === "bases") mostrarPagina(true);
+
+/* =========================================================
+   Função Medição × outros indicadores da Central (só quando roda dentro da Central) · 10/12/2026
+   Os presos em nota trazem o código da equipe (RECURSO, ex.: MA-STI-E001T), o mesmo prefixo que a Central usa.
+   Com ele, a página lê da própria Central (mesmo login, só leitura):
+     - hierarquia das equipes (Administração > equipes): base, gerente, coordenador e supervisor do prefixo;
+     - base do SIGA (Gestão de Contingência / Farol de Prazos): situação da ordem de serviço;
+     - Produção do dia: quanto a equipe produziu (R$) nos últimos 30 dias.
+   Nada é gravado: só leitura e cruzamento na tela.
+   ========================================================= */
+const FMC = { pronto: false, hier: null, siga: null, sigaAt: "", sigaN: 0, prod: null, prodDe: "", prodAte: "", falhas: [] };
+const fcK = s => String(s == null ? "" : s).replace(/\s+/g, "").toUpperCase();
+const fcOs = s => String(s == null ? "" : s).replace(/\D/g, "").replace(/^0+/, "");
+const fcPal = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z ]/g, " ").split(/\s+/).filter(w => w.length > 2 && !["DOS", "DAS", "DES"].includes(w));
+/* mesma pessoa: todas as palavras do nome mais curto aparecem no mais longo ("Jorden Cleyson" = "JORDEN CLEYSON DA SILVA") */
+const fcMesma = (a, b) => { let x = fcPal(a), y = fcPal(b); if (!x.length || !y.length) return true; if (x.length > y.length) [x, y] = [y, x]; const s = new Set(y); return x.every(w => s.has(w)); };
+const fcBRL = v => "R$ " + Math.round(v || 0).toLocaleString("pt-BR");
+async function fcJ(u) { const r = await fetch(u, { credentials: "same-origin" }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }
+async function fcProd() {
+  const docs = []; let cur = null;
+  for (let i = 0; i < 40; i++) {
+    const j = await fcJ("/api/doc?c=prod" + (cur ? "&a=" + encodeURIComponent(cur.a) + "&i=" + encodeURIComponent(cur.i) : ""));
+    (j.docs || []).forEach(d => { docs.push(d.dados); cur = { a: d.atualizado, i: d.id }; });
+    if (!j.proximo) break;
+  }
+  const dias = {}; docs.forEach(d => { if (d && d.data && d.eq) { try { dias[d.data] = typeof d.eq === "string" ? JSON.parse(d.eq) : d.eq; } catch (e) {} } });
+  const ds = Object.keys(dias).sort(); if (!ds.length) return null;
+  const ate = ds[ds.length - 1], de = new Date(new Date(ate + "T12:00:00Z").getTime() - 29 * 864e5).toISOString().slice(0, 10), m = new Map();
+  ds.filter(d => d >= de).forEach(d => { for (const k in dias[d]) { const e = dias[d][k], v = Array.isArray(e) ? +e[0] || 0 : 0; if (!v) continue; const o = m.get(fcK(k)) || { r: 0, n: 0 }; o.r += v; o.n++; m.set(fcK(k), o); } });
+  FMC.prodDe = de; FMC.prodAte = ate; return m;
+}
+async function fcSiga() {
+  const j = await fcJ("/api/contingencia"); if (!j || !j.existe) return null;
+  const cab = (j.cab || []).map(c => String(c && c.nome || c).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().trim());
+  const ix = n => cab.indexOf(n), iOs = ix("ORDEM DE SERVICO"), iSt = ix("STATUS DA ATIVIDADE"), iD = ix("DATA"), iT = ix("TIPO DE SERVICO DETALHADO"), iTp = ix("TIPO DE ATIVIDADE2"), iR = ix("RECURSO"), iN = ix("NUMERO DA NOTA");
+  if (iOs < 0) return null;
+  const m = new Map(), put = (k, o) => { if (!k) return; const a = m.get(k); if (!a || String(o.d) > String(a.d)) m.set(k, o); };
+  (j.linhas || []).forEach(l => { const o = { st: iSt >= 0 ? l[iSt] : "", d: iD >= 0 ? l[iD] : "", tipo: (iT >= 0 && l[iT]) || (iTp >= 0 ? l[iTp] : ""), rec: iR >= 0 ? l[iR] : "" }; put(fcOs(l[iOs]), o); if (iN >= 0) put(fcOs(l[iN]), o); });
+  FMC.sigaAt = j.importado_em || ""; FMC.sigaN = (j.linhas || []).length; return m;
+}
+async function fcCarrega() {
+  const [h, s, p] = await Promise.allSettled([fcJ("/api/doc?c=hierarquia&id=equipes"), fcSiga(), fcProd()]);
+  if (h.status === "fulfilled" && h.value && h.value.existe && h.value.dados) { FMC.hier = {}; const it = h.value.dados.itens || {}; for (const k in it) FMC.hier[fcK(k)] = it[k]; } else FMC.falhas.push("hierarquia");
+  if (s.status === "fulfilled" && s.value) FMC.siga = s.value; else FMC.falhas.push("SIGA");
+  if (p.status === "fulfilled" && p.value) FMC.prod = p.value; else FMC.falhas.push("produção");
+  FMC.pronto = true;
+  if (curId === "presos" || curId === "bases") mostrarPagina(true);
+}
+const fcHier = r => FMC.hier && FMC.hier[fcK(r.rc)];
+const fcSigaDe = r => FMC.siga && (FMC.siga.get(fcOs(r.os)) || null);
+const fcConcl = st => /CONCLU|FINALIZ|EXECUTAD|ENCERRAD/i.test(String(st || ""));
+
+/* presos: completa coordenador/supervisor vazios com a hierarquia da Central (só na tela) */
+function fcCompleta() {
+  if (!FMC.hier) return;
+  PRESOS.forEach(r => { const e = fcHier(r); if (!e) return; if (!r.su && e.sup) { r.su = e.sup; r._suC = 1; } if (!r.co && e.coo) { r.co = e.coo; r._coC = 1; } });
+}
+
+/* painel na página de presos */
+function fcPainel() {
+  let el = $("pr-central");
+  if (!el) { const a = document.querySelector('section[data-view="presos"] .pr-fx'); if (!a) return; a.insertAdjacentHTML("afterend", '<div class="panel fmc-pn" id="pr-central"></div>'); el = $("pr-central"); }
+  if (!FMC.pronto) { el.innerHTML = '<div class="phd"><span class="vx-tag">Central de Indicadores</span><h3>Ligação com os outros indicadores</h3></div><p class="psub">Buscando hierarquia, SIGA e produção das equipes…</p>'; return; }
+  const l = presosRows(), eqs = new Map();
+  l.forEach(r => { const k = fcK(r.rc) || "—"; const g = eqs.get(k) || { rc: r.rc || "—", n: 0, sigaOk: 0, est: 0 }; g.n++; if (fcConcl((fcSigaDe(r) || {}).st)) g.sigaOk++; if (NOVOS_BY.has(zs(r.ins))) g.est++; eqs.set(k, g); });
+  const naSiga = l.filter(fcSigaDe), concl = naSiga.filter(r => fcConcl(fcSigaDe(r).st)), naH = l.filter(fcHier), difSup = l.filter(r => { const e = fcHier(r); return e && r.su && !r._suC && e.sup && !fcMesma(r.su, e.sup); });
+  const kp = (cor, t, v, s) => `<div class="fmc-k fmc-${cor}"><small>${t}</small><b>${v}</b><span>${s}</span></div>`;
+  const kpis = kp("a", "Notas encontradas no SIGA", FMC.siga ? `${fmt(naSiga.length)} de ${fmt(l.length)}` : "–", FMC.siga ? `${fmt(concl.length)} concluídas · a base do SIGA da Central traz só as atividades do dia (${fmt(FMC.sigaN)}${FMC.sigaAt ? ", importada em " + new Date(FMC.sigaAt).toLocaleDateString("pt-BR") : ""}): notas mais antigas não aparecem` : "Base do SIGA indisponível") +
+    kp("b", "Equipes na hierarquia da Central", FMC.hier ? `${fmt([...eqs.keys()].filter(k => FMC.hier[k]).length)} de ${fmt(eqs.size)}` : "–", FMC.hier ? `${fmt(difSup.length)} nota(s) com supervisor diferente da Central` : "Hierarquia indisponível") +
+    kp("c", "Produção das equipes com nota presa", FMC.prod ? fcBRL([...eqs.keys()].reduce((a, k) => a + ((FMC.prod.get(k) || {}).r || 0), 0)) : "–", FMC.prod ? `de ${isoBr(FMC.prodDe)} a ${isoBr(FMC.prodAte)} (Produção do dia)` : "Produção indisponível");
+  const rows = [...eqs.values()].sort((a, b) => b.n - a.n).slice(0, 15);
+  const tab = rows.map(g => { const e = FMC.hier && FMC.hier[fcK(g.rc)], p = FMC.prod && FMC.prod.get(fcK(g.rc));
+    return `<tr data-fceq="${esc(g.rc)}" tabindex="0"><td class="name">${esc(g.rc)}${e ? "" : ' <small class="fmc-x">fora da hierarquia</small>'}</td><td>${e ? esc(e.b || "") : "–"}</td><td>${e ? esc(title(e.sup || "")) : "–"}</td><td class="r"><b>${fmt(g.n)}</b></td><td class="r">${fmt(g.est)}</td><td class="r">${FMC.siga ? fmt(g.sigaOk) : "–"}</td><td class="r">${p ? fcBRL(p.r) : "–"}</td><td class="r">${p ? fcBRL(p.r / p.n) : "–"}</td></tr>`; }).join("");
+  el.innerHTML = `<div class="phd"><span class="vx-tag">Central de Indicadores</span><h3>Ligação com os outros indicadores</h3><small>pelo código da equipe (prefixo)</small></div>
+    <p class="psub">Cruza as notas presas do recorte com a hierarquia das equipes, a base do SIGA (Gestão de Contingência) e a Produção do dia. Toque numa equipe para filtrar.</p>
+    <div class="fmc-ks">${kpis}</div>
+    <div class="tw"><table class="utab fmc-t"><thead><tr><th>Equipe</th><th>Base</th><th>Supervisor (Central)</th><th class="r">Notas presas</th><th class="r">Medidor ainda no estoque</th><th class="r">OS concluída no SIGA hoje</th><th class="r">Produção 30 dias</th><th class="r">Média por dia</th></tr></thead><tbody>${tab || '<tr><td colspan="8"><div class="empty">Sem notas neste recorte.</div></td></tr>'}</tbody></table></div>
+    ${eqs.size > 15 ? `<p class="wk-note">Mostrando as 15 equipes com mais notas. Use o filtro de equipe para ver as outras.</p>` : ""}
+    ${FMC.falhas.length ? `<p class="wk-note">Não consegui ler: ${FMC.falhas.join(", ")}. O resto da página funciona normalmente.</p>` : ""}`;
+  /* situação no SIGA ao lado da OS, na tabela */
+  if (FMC.siga) document.querySelectorAll("#pr-tb input[data-trat='presos']").forEach(i => { const td = i.closest("tr").querySelector("td.name"); const s = FMC.siga.get(fcOs(i.dataset.k)); if (s && td && !td.querySelector(".fmc-sg")) td.insertAdjacentHTML("beforeend", `<small class="fmc-sg ${s ? (fcConcl(s.st) ? "ok" : "at") : "nd"}">SIGA: ${s ? esc(title(String(s.st || "sem status"))) : "não encontrada"}</small>`); });
+}
+document.addEventListener("click", e => { const t = e.target.closest("[data-fceq]"); if (!t) return; PF.rc = PF.rc === t.dataset.fceq ? "" : t.dataset.fceq; PF.pg = 0; renderPresos(); });
+document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const t = e.target.closest && e.target.closest("[data-fceq]"); if (t) t.click(); });
+
+/* liga nas funções do site (só aqui dentro da Central) */
+{
+  const rp = renderPresos;
+  renderPresos = function () { fcCompleta(); rp(); try { fcPainel(); } catch (e) { console.error(e); } };
+  const pt = presosTabela;
+  presosTabela = function () {
+    const T = pt(), H = T[0].concat(["Situação no SIGA", "Supervisor na Central", "Produção 30 dias (R$)"]), L = presosRows().slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+    return [H].concat(T.slice(1).map((row, i) => { const r = L[i] || {}, s = fcSigaDe(r), e = fcHier(r), p = FMC.prod && FMC.prod.get(fcK(r.rc)); return row.concat([s ? s.st || "" : "", e ? e.sup || "" : "", p ? Math.round(p.r) : ""]); }));
+  };
+  const ol = bdObsLista;
+  bdObsLista = function () {
+    const L = ol(); if (!FMC.pronto) return L;
+    if (FMC.hier) {
+      L.push({ k: "fch", t: "a", tit: "Presos com equipe fora da hierarquia da Central", sub: "O código da equipe não está em Administração > equipes da Central: cadastre o prefixo lá.", cols: ["Ordem de serviço", "Equipe", "Base", "Data"], rows: PRESOS.filter(r => r.rc && !fcHier(r)).map(r => [r.os, r.rc, r.b, isoBr(r.d)]) });
+      L.push({ k: "fcs", t: "i", tit: "Presos com supervisor diferente da hierarquia da Central", sub: "O relatório de presos e a Central apontam supervisores diferentes para a mesma equipe: confira qual está certo.", cols: ["Ordem de serviço", "Equipe", "Supervisor no relatório", "Supervisor na Central"], rows: PRESOS.filter(r => { const e = fcHier(r); return e && r.su && !r._suC && e.sup && !fcMesma(r.su, e.sup); }).map(r => [r.os, r.rc, r.su, fcHier(r).sup]) });
+    }
+    if (FMC.siga) L.push({ k: "fco", t: "i", tit: "Presos com OS ainda não concluída no SIGA", sub: "A nota está na lista de presos, mas no SIGA a atividade não aparece como concluída: confira a situação da nota.", cols: ["Ordem de serviço", "Equipe", "Situação no SIGA", "Data no SIGA"], rows: PRESOS.filter(r => { const s = fcSigaDe(r); return s && !fcConcl(s.st); }).map(r => { const s = fcSigaDe(r); return [r.os, r.rc, s.st, s.d]; }) });
+    return L;
+  };
+}
+/* quem só visualiza na Central: vê e exporta tudo, mas não grava (tratativas e planilhas) */
+if (!window.FM_EDITA) {
+  document.body.classList.add("fm-leitura");
+  document.addEventListener("focusin", e => { const el = e.target.closest && e.target.closest("[data-trat]"); if (!el || el.readOnly) return; el.readOnly = true; el.title = "Só quem tem acesso de edição na Central grava tratativas."; toast("Seu acesso é de visualização: a tratativa não pode ser alterada."); });
+  const rb = renderBases;
+  renderBases = function () { rb(); const t = document.querySelector('section[data-view="bases"] .bd-top'); if (t && !t.querySelector(".fmc-leit")) t.insertAdjacentHTML("beforeend", '<p class="fmc-leit">Seu acesso na Central é de visualização: você pode ver as observações e exportar as bases. Para inserir planilhas, peça acesso de administrador.</p>'); };
+}
+fcCarrega();
 
 </script>
 <script>
@@ -6959,6 +7089,7 @@ if (curId === "bases") mostrarPagina(true);
       const s = await api("/api/sessao");
       if (!s.usuario) { msg("Faça login na Central de Indicadores para ver esta página."); if (window.top === window) setTimeout(() => location.href = "/", 1500); return; }
       U = s.usuario;
+      window.FM_EDITA = !!U.pode_editar;
       msg("Baixando os dados…");
       const m = await api("/api/doc?c=fm&id=dados");
       if (!m.existe) { msg("Os dados da Função Medição ainda não foram carregados no banco da Central."); return; }
@@ -6973,12 +7104,17 @@ if (curId === "bases") mostrarPagina(true);
       const h = (location.hash || "").slice(1);
       if (!/^(painel|materiais|lista|presos|devol|bases|guia)$/.test(h.replace(/^(novos|retirados)-/, ""))) history.replaceState(null, "", "#painel");
       const app = document.createElement("script");
+      let falhou = "";
+      const pega = ev => { falhou = falhou || (ev.message || "erro"); };
+      window.addEventListener("error", pega);
       app.textContent = document.getElementById("fm-app").textContent;
       document.body.appendChild(app);
+      window.removeEventListener("error", pega);
+      if (falhou && typeof mostrarPagina !== "function") { msg("A página não abriu por um erro no código (" + falhou + "). Avise o Setor de Medição."); return; }
       try { const t = window.parent !== window && window.parent.document.documentElement.dataset.tema; if (t) document.documentElement.dataset.tema = t; else delete document.documentElement.dataset.tema; } catch (e) {}
       document.getElementById("fm-carga").hidden = true;
       /* quem pode editar mantém em dia o resumo do cartão da Visão geral */
-      if (U.pode_editar) api("/api/doc?c=fm&id=resumo").then(r => { if (!r.existe || r.dados.at !== UPD.novos) bdResumoFarol(); }).catch(() => {});
+      if (U.pode_editar) api("/api/doc?c=fm&id=resumo").then(r => { if (!r.existe || r.dados.at !== UPD.novos || r.dados.v !== 2) bdResumoFarol(); }).catch(() => {});
       window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (!/^(novos-|retirados-)?(painel|materiais|lista|presos|devol|bases|guia)$/.test(v)) history.replaceState(null, "", "#painel"); });
     } catch (e) { msg("Não foi possível abrir: " + (e.message || e)); }
   })();
