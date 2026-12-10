@@ -1951,7 +1951,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="dgrid2">
       <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><h4>Defeitos por tipo e causa</h4><small>Situação no dia selecionado · clique no tipo para abrir as causas (campo Defeito da base)</small></div><button type="button" class="btn sm" id="b-dTipoAb" style="margin-left:auto">Abrir todos</button></div><div id="dTipo"></div></div>
       <div class="dstack">
-        <div class="dcard evcard1"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div><h4 id="evTit1">Defeitos totais por data</h4><small id="evInfo1">Em tratativa em cada dia do mês</small></div><div class="evf"><button type="button" class="btn sm" id="ev-ab" aria-pressed="false" title="Ver quantos defeitos de as built entraram em cada mês">Evolução as built</button><input type="hidden" id="ev-i"><input type="hidden" id="ev-f"><input type="hidden" id="ev-gr" value="auto"><button type="button" class="btn sm" id="ev-limpa" hidden>Voltar ao mês</button><div class="evcal-w"><button type="button" class="evcal-b" id="ev-cal" aria-label="Abrir calendário"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendário</button><div class="evcal" id="evCalP" hidden></div></div></div></div><div class="dlin" id="dLin1"></div></div>
+        <div class="dcard evcard1"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div><h4 id="evTit1">Defeitos totais por data</h4><small id="evInfo1">Em tratativa em cada dia do mês</small></div><div class="evf"><div class="seg" id="ev-abAno" role="group" aria-label="Ano" hidden></div><button type="button" class="btn sm" id="ev-ab" aria-pressed="false" title="Ver quantos defeitos de as built entraram em cada mês">Evolução as built</button><input type="hidden" id="ev-i"><input type="hidden" id="ev-f"><input type="hidden" id="ev-gr" value="auto"><button type="button" class="btn sm" id="ev-limpa" hidden>Voltar ao mês</button><div class="evcal-w"><button type="button" class="evcal-b" id="ev-cal" aria-label="Abrir calendário"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendário</button><div class="evcal" id="evCalP" hidden></div></div></div></div><div class="dlin" id="dLin1"></div></div>
         <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div><h4>Resolvidos e entrantes por data</h4><small id="evInfo">Saídas e entradas na tratativa</small></div><div class="dleg" id="evLeg" role="group" aria-label="Séries do gráfico"><button type="button" class="dleg-b" data-evs="res" aria-pressed="true" title="Mostrar só os resolvidos"><i style="background:#2a8f30"></i>Resolvidos</button><button type="button" class="dleg-b" data-evs="ent" aria-pressed="true" title="Mostrar só os entrantes"><i style="background:#711424"></i>Entrantes</button></div></div><div class="dlin" id="dLin2"></div></div>
         <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div><h4>Defeitos programados por data</h4><small>Conforme a planilha de programação</small></div></div><div class="dlin" id="dLin3"></div></div>
       </div>
@@ -7659,7 +7659,7 @@ function dMapa(el,L,LT){
   aplicar();
 }
 /* gráfico de linhas do mês, com área, grade e dica ao passar o mouse */
-let evAB=false; /* card Defeitos totais: false = em tratativa por data; true = as built entrantes mês a mês */
+let evAB=false,evABAno='todos'; /* card Defeitos totais: false = em tratativa por data; true = as built entrantes mês a mês */
 let evSer='todos'; /* séries do gráfico Resolvidos e entrantes: todos, res ou ent */
 document.addEventListener('click',ev=>{const b=ev.target.closest('#evLeg [data-evs]');if(!b)return;const k=b.dataset.evs;evSer=evSer===k?'todos':k;renderDef()});
 /* Top 5 (por defeito ou por tipo): ranking no período todo e evolução de agosto até a data mais recente do banco */
@@ -7794,7 +7794,7 @@ function evAsBuilt(F){
     v.push(E);t.push(T);pts.push(m+'-01');lab.push({a:mesNome(m).slice(0,3)+(p?'*':''),b:m.slice(0,4),t:mesNome(m).replace(/^./,c=>c.toUpperCase()),s:p?'mês em andamento (até '+dataBR(DR.ult).slice(0,5)+')':'mês completo'})}
   return {ms:pts.map(x=>x.slice(0,7)),pts,v,t,lab,parc};
 }
-document.addEventListener('click',ev=>{if(!ev.target.closest('#ev-ab'))return;evAB=!evAB;renderDef()});
+document.addEventListener('click',ev=>{const y=ev.target.closest('#ev-abAno [data-aba]');if(y){evABAno=y.dataset.aba;renderDef();return}if(!ev.target.closest('#ev-ab'))return;evAB=!evAB;renderDef()});
 function evComparativo(F,R){
   let ms=R.meses.slice();const cur=ms[ms.length-1];
   if(ms.length<2){const all=evMesesAsc(),i=all.indexOf(cur);ms=all.slice(Math.max(0,i-5),i+1)}
@@ -7886,7 +7886,11 @@ function renderDef(){
     /* totais por data: mesmo período e agrupamento do gráfico de resolvidos e entrantes (valor no fim de cada ponto) */
     $('ev-ab').setAttribute('aria-pressed',String(evAB));$('ev-ab').classList.toggle('on',evAB);$('ev-ab').textContent=evAB?'Voltar aos totais':'Evolução as built';
     $('evTit1').textContent=evAB?'Defeitos de as built: entrantes e tratados por mês':'Defeitos totais por data';$('evCalP').parentNode.hidden=evAB;
-    if(evAB){const ab=evAsBuilt(F);dLinha($('dLin1'),ab.pts,[{n:'Tratados (saíram da tratativa)',c:'#2a8f30',v:ab.t,area:false},{n:'Entrantes',c:'#711424',v:ab.v,up:false,area:false}],210,ab.lab);
+    $('ev-abAno').hidden=!evAB;
+    if(evAB){const ab0=evAsBuilt(F),anos=[...new Set(ab0.ms.map(m=>m.slice(0,4)))];if(evABAno!=='todos'&&!anos.includes(evABAno))evABAno='todos';
+      $('ev-abAno').innerHTML=anos.concat('todos').map(a=>'<button type="button" data-aba="'+a+'" aria-pressed="'+(evABAno===a)+'">'+(a==='todos'?'Todos':a)+'</button>').join('');
+      const ok=ab0.ms.map(m=>evABAno==='todos'||m.slice(0,4)===evABAno),sel=a=>a.filter((x,i)=>ok[i]);
+      const ab={ms:sel(ab0.ms),pts:sel(ab0.pts),v:sel(ab0.v),t:sel(ab0.t),lab:sel(ab0.lab),parc:ab0.parc&&ok[ok.length-1]};dLinha($('dLin1'),ab.pts,[{n:'Tratados (saíram da tratativa)',c:'#2a8f30',v:ab.t,area:false},{n:'Entrantes',c:'#711424',v:ab.v,up:false,area:false}],210,ab.lab);
       $('evInfo1').innerHTML='Recomendação "Atualizar as built / cadastro" · <span style="color:#711424">● entraram <b>'+ab.v.reduce((a,b)=>a+b,0)+'</b></span> · <span style="color:#2a8f30">● tratados <b>'+ab.t.reduce((a,b)=>a+b,0)+'</b></span> desde '+mesNome(ab.ms[0]||'')+(ab.parc?' · *mês em andamento':'');}
     else{dLinha($('dLin1'),pts,[{n:'Defeitos em tratativa'+(R.gr==='dia'?'':' (no fim)'),c:'#711424',v:pts.map(d=>st[ix[d]].tot)}],210,lab);
     $('evInfo1').innerHTML=dataBR(R.de)+' a '+dataBR(R.ate)+' · em tratativa '+(st.length?'de <b>'+st[0].tot+'</b> para <b>'+st[st.length-1].tot+'</b>':'');}
