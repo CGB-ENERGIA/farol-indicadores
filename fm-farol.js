@@ -7,21 +7,24 @@
   const X = window.FAROL_EXT; if (!X) return;
   const { PAGINAS, GRUPO_ICO, GRUPO_SUB, pag } = X;
   const G = 'Função Medição';
+  /* igual ao menu do site da Logística: Medidores (painel, materiais e lista ficam nas abas de dentro), presos, devolvidos e base */
   const PG = [
-    ['fm-painel', 'Painel do prazo', 'Saúde, cobrança e risco', 'painel', 'painel'],
-    ['fm-materiais', 'Materiais', 'Tipos de medidor por base e equipe', 'mix', 'materiais'],
-    ['fm-lista', 'Lista de medidores', 'Busca e detalhe', 'lista', 'lista'],
-    ['fm-presos', 'Presos em nota', 'Instalados sem baixa', 'alerta', 'presos'],
-    ['fm-devol', 'Devolvidos', 'Lab 3C · triagem e verificação', 'cal', 'devol'],
+    ['fm-medidores', 'Medidores', 'Novos · retirados · notificados', 'painel', 'painel'],
+    ['fm-presos', 'Medidores presos em nota', 'Instalados sem baixa', 'lista', 'presos'],
+    ['fm-devol', 'Medidores devolvidos', 'Lab 3C · triagem e verificação', 'cal', 'devol'],
     ['fm-bases', 'Base de dados', 'Inserir, exportar e corrigir', 'upload', 'bases']
   ];
+  /* ícones do site da Logística (a Central não tem estes) */
+  const ICO_FM = { 'fm-presos': '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h4"/>',
+    'fm-devol': '<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
+    'fm-bases': '<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>' };
   const VIEW = Object.fromEntries(PG.map(p => [p[0], p[4]]));
   const i = PAGINAS.findIndex(p => p.g === 'Administração');
   PAGINAS.splice(i < 0 ? PAGINAS.length : i, 0, ...PG.map(([id, nm, sub, ic]) => ({ id, nm, sub, ic, g: G })));
   try { GRUPO_ICO[G] = 'painel'; GRUPO_SUB[G] = 'Medidores, presos, devolvidos e base'; } catch (e) {}
 
   const css = document.createElement('style');
-  css.textContent = 'section[data-fm]{min-width:0}#fmFrame{display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:16px;background:var(--surface,#fff);box-shadow:0 1px 2px rgba(0,0,0,.05)}@media (max-width:1000px){#fmFrame{height:calc(100vh - 96px);border-radius:12px}}';
+  css.textContent = '#rail a[href^="#fm-"] .rt{min-width:0}#rail a[href^="#fm-"] .rt b{white-space:normal;line-height:1.2}#rail a[href="#fm-presos"] .count{align-self:center;margin-left:6px}section[data-fm]{min-width:0}#fmFrame{display:block;width:100%;height:calc(100vh - 120px);min-height:560px;border:0;border-radius:16px;background:var(--surface,#fff);box-shadow:0 1px 2px rgba(0,0,0,.05)}@media (max-width:1000px){#fmFrame{height:calc(100vh - 96px);border-radius:12px}}';
   document.head.appendChild(css);
   const sec = document.createElement('section');
   sec.dataset.fm = ''; sec.hidden = true;
@@ -32,27 +35,34 @@
 
   function fmMostrar() {
     let id = ''; try { id = pag().id; } catch (e) {}
-    const v = VIEW[id];
+    const v = VIEW[id], MED = ['painel', 'materiais', 'lista'];
     sec.hidden = !v;
     if (!v) return;
     if (!fr.getAttribute('src')) fr.setAttribute('src', 'funcao-medicao.html#' + v);
-    else { try { if (fr.contentWindow.location.hash.slice(1).replace(/^(novos|retirados)-/, '') !== v) fr.contentWindow.location.hash = v; } catch (e) { fr.setAttribute('src', 'funcao-medicao.html#' + v); } }
+    else { try { const h = fr.contentWindow.location.hash.slice(1).replace(/^(novos|retirados)-/, ''); if (h !== v && !(v === 'painel' && MED.includes(h))) fr.contentWindow.location.hash = v; } catch (e) { fr.setAttribute('src', 'funcao-medicao.html#' + v); } }
     try { const d = fr.contentDocument && fr.contentDocument.documentElement, t = document.documentElement.dataset.tema; if (d) { if (t) d.dataset.tema = t; else delete d.dataset.tema; } } catch (e) {}
   }
   window.addEventListener('hashchange', fmMostrar);
 
   /* cartão na Visão geral, com o resumo que fica no banco (fm/resumo) */
   let RES = null;
-  fetch('/api/doc?c=fm&id=resumo', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.existe) { RES = j.dados; try { cartao(); } catch (e) {} } }).catch(() => {});
+  fetch('/api/doc?c=fm&id=resumo', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.existe) { RES = j.dados; try { cartao(); railFm(); } catch (e) {} } }).catch(() => {});
   function cartao() {
     const el = document.getElementById('inicioCards'); if (!el || !RES || el.querySelector('[data-fm]')) return;
     const n = RES.novos || {}, tot = n.tot || 0, pc = tot ? n.D / tot : 0, risco = (n.C || 0) + (n.F || 0);
     const f = v => Number(v || 0).toLocaleString('pt-BR');
     const cor = pc >= .9 ? '#2a8f30' : pc >= .75 ? '#a26200' : '#c8102e', cls = pc >= .9 ? 'ate' : pc >= .75 ? 'par' : 'nao';
-    el.insertAdjacentHTML('beforeend', '<a class="icard" data-fm href="#fm-painel"><div class="ic-hd"><span class="ic-k">Função Medição</span><span class="ic-m">' + (RES.at || '') + '</span></div>' +
+    el.insertAdjacentHTML('beforeend', '<a class="icard" data-fm href="#fm-medidores"><div class="ic-hd"><span class="ic-k">Função Medição</span><span class="ic-m">' + (RES.at || '') + '</span></div>' +
       '<div class="ic-v" style="color:' + cor + '">' + Math.round(pc * 100) + '%</div><div><span class="pill ' + cls + '">medidores novos no prazo</span></div>' +
       '<div class="ic-l"><span>Crítico + fora do prazo</span><b>' + f(risco) + '</b></div><div class="ic-l"><span>Presos em nota</span><b>' + f(RES.presos) + '</b></div></a>');
   }
+  /* menu: ícones da Logística e o número de notas com medidor preso */
+  function railFm() {
+    for (const [id, svg] of Object.entries(ICO_FM)) { const m = document.querySelector('#rail a[href="#' + id + '"] .mi svg'); if (m) m.innerHTML = svg; }
+    const a = document.querySelector('#rail a[href="#fm-presos"]');
+    if (a && RES && RES.presos && !a.querySelector('.count')) a.insertAdjacentHTML('beforeend', '<span class="count" title="Notas com medidor preso">' + RES.presos + '</span>');
+  }
+  const rl = document.getElementById('rail'); if (rl) new MutationObserver(railFm).observe(rl, { childList: true });
   /* a Visão geral redesenha os cartões quando os dados chegam: o da Função Medição volta junto */
   const ic = document.getElementById('inicioCards'); if (ic) new MutationObserver(() => { try { cartao(); } catch (e) {} }).observe(ic, { childList: true });
   try { X.mostrar(); } catch (e) {}
