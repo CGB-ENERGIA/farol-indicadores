@@ -3967,6 +3967,7 @@ function mostrarPagina(){
   if(matchMedia('(max-width:1000px)').matches){document.body.classList.remove('rail-on');$('railFundo').hidden=true}
 }
 window.addEventListener('hashchange',mostrarPagina);
+window.FAROL_EXT={PAGINAS,GRUPO_ICO,GRUPO_SUB,pag,mostrar:()=>mostrarPagina()}; /* usado por fm-farol.js (Função Medição) */
 $('hamb').onclick=()=>{if(matchMedia('(max-width:1000px)').matches){const on=document.body.classList.toggle('rail-on');$('railFundo').hidden=!on}else{const on=document.body.classList.toggle('rail-pin');document.body.classList.remove('rail-peek');try{localStorage.setItem('rail.pin',on?'1':'0')}catch(e){}renderRail()}};
 document.addEventListener('click',e=>{if(!e.target.isConnected)return;if(document.body.classList.contains('rail-peek')&&!e.target.closest('#rail')&&!e.target.closest('#hamb'))document.body.classList.remove('rail-peek')});
 $('railFundo').onclick=()=>{document.body.classList.remove('rail-on');$('railFundo').hidden=true};
@@ -9511,4 +9512,6 @@ montarTrf=cargaEmbrulhar('montarTrf',montarTrf);montarBanco=cargaEmbrulhar('mont
   document.addEventListener('visibilitychange',()=>{if(reduz)return;if(document.hidden){rodando=false;cancelAnimationFrame(raf)}else if(!rodando){rodando=true;ult=0;raf=requestAnimationFrame(passo)}});
   }catch(e){}
 })();
-</script></body></html>
+</script>
+<script src="fm-farol.js"></script>
+</body></html>
