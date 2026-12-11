@@ -2878,7 +2878,7 @@ body.fm-capt .pr-tools,body.fm-capt .pr-exp,body.fm-capt [data-bdimp],body.fm-ca
       <div class="bd-obs" id="bd-obs"></div></div>
     <div class="panel"><div class="phd"><span class="vx-tag">Linha de atualização</span><h3>Quão recentes estão as bases</h3></div><p class="psub">Verde = até 7 dias, laranja = até 30, vermelho = mais de 30.</p><div class="vx" id="bd-frescor"></div></div>
     <div class="panel bd-como"><div class="phd"><span class="vx-tag">Como enviar</span><h3>Passo a passo</h3></div>
-      <ol><li>Baixe a planilha do sistema com o nome de sempre (por exemplo <b>MEDIDORES NOVOS</b>, aba NOVOS).</li>
+      <ol><li>Baixe a planilha do sistema com o nome de sempre (por exemplo <b>MEDIDORES NOVOS</b>, aba NOVOS).</li><li>A <b>IQ09</b> (SAP) é a foto mais atual do estoque e sempre vale: mande como aba <b>IQ09</b> dentro da planilha de novos ou de retirados, ou num arquivo separado no mesmo cartão. Dela vêm o depósito atual e a situação; medidor <b>instalado</b> sai da conta.</li>
       <li>Toque em <b>Inserir planilha</b> no cartão da base e escolha o arquivo.</li>
       <li>Confira a mensagem embaixo do cartão: quantos entraram e quantos ficaram de fora (depósito fora da base de equipes ou sem faixa de prazo).</li>
       <li>Se aparecer <b>Salvo para todos</b>, todo mundo já vê a base nova. Se aparecer <b>vale só nesta tela</b>, a pessoa não tem permissão de edição do site.</li></ol>
@@ -6654,7 +6654,9 @@ const BD_ST = { "DENTRO DO PRAZO": "D", "ALERTA": "A", "CRITICO": "C", "FORA DO 
 const BD_FX = { D: "MAIS DE 20 DIAS ATÉ O VENCIMENTO", A: "VENCE EM ATÉ 20 DIAS", C: "VENCE EM ATÉ 10 DIAS", F: "VENCIDO" };
 const BDI = { novos: { arq: "MEDIDORES NOVOS.xlsx", por: "site" }, retirados: { arq: "MEDIDORES RETIRADOS.xlsx", por: "site" } };
 const BD_MSG = {};
-const BD_OBS = (() => { const o = (DATA.notas && DATA.obs) || DATA.obs || {}; return { novos: { semDep: o.novosSemDep || [], semFaixa: o.novosSemFaixa || [], dup: [] }, retirados: { semDep: o.retSemDep || [], semFaixa: [], dup: o.retDup || [] } }; })();
+const BD_OBS = (() => { const o = (DATA.notas && DATA.obs) || DATA.obs || {}, f = (k, tp) => (o[k] || []).filter(x => x[0] === tp);
+  return { novos: { semDep: o.novosSemDep || [], semFaixa: o.novosSemFaixa || [], dup: [], iqDep: f("iqDep", "Novo"), iqInst: f("iqInst", "Novo"), iqFora: f("iqFora", "Novo") },
+    retirados: { semDep: o.retSemDep || [], semFaixa: [], dup: o.retDup || [], iqDep: f("iqDep", "Retirado"), iqInst: f("iqInst", "Retirado"), iqFora: f("iqFora", "Retirado") } }; })();
 const bdTx = v => { const s = v == null ? "" : String(v).trim(); return s === "None" || s === "#N/A" ? "" : s; };
 const bdP2 = n => String(n).padStart(2, "0");
 const bdDt = v => {
@@ -6697,6 +6699,38 @@ function bdMedLinhas(t, raw) {
   }
   return { out, c };
 }
+/* ---------- IQ09 (SAP): foto mais atual do estoque; sempre vale sobre o Power BI (11/12/2026) ----------
+   Pode vir como aba IQ09 dentro da planilha de novos/retirados ou num arquivo separado, inserido no cartão de novos ou de retirados.
+   Depósito, status e tipo de estoque vêm da IQ09; instalado (INST) ou sem depósito sai da conta; quem não está mais nela também sai. */
+function bdIqMapa(wb) {
+  const ab = wb.SheetNames.find(n => { const h = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, range: 0 })[0] || []; return h.some(x => nzk(x) === nzk("Nº de série")) && h.some(x => nzk(x) === nzk("Depósito")); });
+  if (!ab) return null;
+  const m = new Map(), iso = v => v instanceof Date && !isNaN(v) ? v.toISOString().slice(0, 10) : bdTx(v);
+  XLSX.utils.sheet_to_json(wb.Sheets[ab], { defval: "", raw: true }).forEach(q => {
+    const k = zs(bdCol(q, "Nº de série")); if (!k) return; const mod = iso(bdCol(q, "Modificado em"));
+    if (m.has(k) && m.get(k).mod >= mod) return;
+    m.set(k, { dep: bdTx(bdCol(q, "Depósito")), stu: bdTx(bdCol(q, "Status usuário")), tipo: bdTx(bdCol(q, "Tipo de estoque")).replace(/^0+/, "") || "1", mod });
+  });
+  return m.size ? m : null;
+}
+function bdPlano(t, r) { const o = {}; BD_C[t].forEach(k => o[k] = r._o && k in r._o ? r._o[k] : r[k]); return o; }
+function bdIqAplica(t, objs, iq) {
+  const E = new Map(EQUIPES.map(e => [TN(e.d), e])), tp = t === "novos" ? "Novo" : "Retirado", c = { dep: [], inst: [], fora: [], semDep: [] }, out = [];
+  const cobre = objs.length && objs.filter(o => iq.has(zs(o.serie))).length >= objs.length * 0.5;
+  for (const o0 of objs) {
+    const q = iq.get(zs(o0.serie));
+    if (!q) { if (cobre) { c.fora.push([tp, o0.serie, o0.dep]); continue; } out.push(o0); continue; }
+    if (TN(q.stu) === "INST" || !q.dep) { c.inst.push([tp, o0.serie, o0.dep, q.stu || "sem depósito"]); continue; }
+    const o = { ...o0, stUser: q.stu || o0.stUser, tipoEst: q.tipo };
+    if (TN(q.dep) !== TN(o0.dep)) {
+      c.dep.push([tp, o0.serie, o0.dep, q.dep, q.mod]);
+      const e = E.get(TN(q.dep)); if (!e) { c.semDep.push([o0.serie, q.dep, "", o0.base]); continue; }
+      Object.assign(o, { dep: q.dep, base: TN(e.sec) || o0.base, proc: bdTx(e.p) || o0.proc, equipe: bdTx(e.eq) || o0.equipe, sup: bdTx(e.sup), coord: bdTx(e.coord) });
+    }
+    out.push(o);
+  }
+  return { out, c };
+}
 /* troca a base no site inteiro */
 function bdAplicaMed(t, objs, info) {
   const S = SETS[t]; S.length = 0;
@@ -6729,13 +6763,20 @@ async function bdImportaMed(t, f) {
   try {
     await loadXLSX();
     const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true });
-    const raw = bdAba(wb, t === "novos" ? "NOVOS" : "RETIRADOS", t === "novos" ? "NUMERO_SERIE" : "MEDIDOR_RETIRADO");
-    const { out, c } = bdMedLinhas(t, raw);
+    const iq = bdIqMapa(wb);
+    let raw = null; try { raw = bdAba(wb, t === "novos" ? "NOVOS" : "RETIRADOS", t === "novos" ? "NUMERO_SERIE" : "MEDIDOR_RETIRADO"); } catch (e0) { if (!iq) throw e0; }
+    let out, c;
+    if (raw) ({ out, c } = bdMedLinhas(t, raw));
+    else { out = SETS[t].map(r => bdPlano(t, r)); c = { sem: 0, nm: 0, dup: 0, tot: out.length, semDep: BD_OBS[t].semDep || [], semFaixa: BD_OBS[t].semFaixa || [], dupL: BD_OBS[t].dup || [] }; }
+    let ic = null, antes = out.length;
+    if (iq) { const x = bdIqAplica(t, out, iq); out = x.out; ic = x.c; c.semDep = c.semDep.concat(x.c.semDep); c.sem += x.c.semDep.length; }
     if (!out.length) throw new Error("nenhum medidor com depósito da base de equipes");
-    const at = f.lastModified ? new Date(f.lastModified).toLocaleDateString("pt-BR") : bdHoje(), info = { at, arq: f.name };
+    const at = f.lastModified ? new Date(f.lastModified).toLocaleDateString("pt-BR") : bdHoje(), info = { at, arq: f.name + (iq ? (raw ? " (com IQ09)" : " (IQ09)") : "") };
     bdAplicaMed(t, out, info);
-    BD_OBS[t] = { semDep: c.semDep, semFaixa: c.semFaixa, dup: c.dupL };
-    let txt = `${fmt(out.length)} medidores carregados.` + (c.sem ? ` ${fmt(c.sem)} sem depósito na base de equipes ficaram de fora.` : "") + (c.nm ? ` ${fmt(c.nm)} sem faixa de prazo (NÃO MAPEADO) ficaram de fora.` : "") + (c.dup ? ` ${fmt(c.dup)} repetidos.` : "");
+    BD_OBS[t] = { semDep: c.semDep, semFaixa: c.semFaixa, dup: c.dupL, iqDep: ic ? ic.dep : [], iqInst: ic ? ic.inst : [], iqFora: ic ? ic.fora : [] };
+    if (curId === "bases") renderBases();
+    let txt = (raw ? "" : "Só a IQ09: aplicada na base que já estava no site. ") + `${fmt(out.length)} medidores carregados.`
+      + (ic ? ` IQ09 (SAP): ${fmt(ic.dep.length)} mudaram de depósito, ${fmt(ic.inst.length)} instalados e ${fmt(ic.fora.length)} fora do estoque saíram da conta.` : (raw ? " Sem aba IQ09: valeu só o Power BI (mande a IQ09 junto ou em seguida)." : "")) + (c.sem ? ` ${fmt(c.sem)} sem depósito na base de equipes ficaram de fora.` : "") + (c.nm ? ` ${fmt(c.nm)} sem faixa de prazo (NÃO MAPEADO) ficaram de fora.` : "") + (c.dup ? ` ${fmt(c.dup)} repetidos.` : "");
     txt += await bdSalvaTxt(t, out.map(o => BD_C[t].map(x => o[x] ?? "")), { at, arq: f.name, n: out.length, obs: BD_OBS[t] });
     if (/Salvo para todos/.test(txt)) bdResumoFarol();
     bdMsg(k, txt);
@@ -6903,6 +6944,10 @@ function bdObsLista() {
   L.push({ k: "dve", t: "a", tit: "Devolvidos com data de entrega fora do padrão do lote", sub: "Mais de 120 dias de diferença das demais entregas do mesmo lote: pode ser ano digitado errado.", cols: ["Lote", "Medidor", "Entrega", "Entrega da maioria"], rows: dvRows });
   L.push({ k: "pre", t: "a", tit: "Presos em nota com campo vazio", sub: "Sem base, equipe, data ou medidor instalado.", cols: ["Data", "Ordem de serviço", "Base", "Equipe", "Medidor instalado"], rows: PRESOS.filter(p => !p.b || !p.rc || !p.d || !p.ins).map(p => [isoBr(p.d), p.os, p.b, p.rc, p.ins]) });
   L.push({ k: "ext", t: "i", tit: "Retirados que vieram de depósito de extraviados", sub: "Depósito anterior EXTRAVIADO: confira se o medidor foi localizado.", cols: ["Medidor", "Depósito", "Equipe", "Depósito anterior"], rows: SETS.retirados.filter(r => r.fl.includes("extrav")).map(r => [r.serie, r.dep, r.equipe, r.antes]) });
+  const iqL = k => (BD_OBS.novos[k] || []).concat(BD_OBS.retirados[k] || []);
+  L.push({ k: "iqd", t: "i", tit: "Mudaram de depósito pela IQ09 (SAP)", sub: "A IQ09 é mais atual que o Power BI: o site já usa o depósito da IQ09. Confira se a equipe certa está com o medidor.", cols: ["Tipo", "Medidor", "Depósito no Power BI", "Depósito na IQ09", "Modificado em"], rows: iqL("iqDep") });
+  L.push({ k: "iqi", t: "i", tit: "Saíram da conta: instalados na IQ09", sub: "Medidor instalado não é cobrado: a IQ09 mostra INST ou sem depósito.", cols: ["Tipo", "Medidor", "Depósito no Power BI", "Situação na IQ09"], rows: iqL("iqInst") });
+  L.push({ k: "iqf", t: "i", tit: "Saíram da conta: não estão mais no estoque do SAP", sub: "Estavam no Power BI, mas não aparecem na IQ09 (já saíram do estoque).", cols: ["Tipo", "Medidor", "Depósito no Power BI"], rows: iqL("iqFora") });
   L.push({ k: "dup", t: "i", tit: "Medidores repetidos nas planilhas", sub: "A mesma série aparece mais de uma vez: o site usa a primeira.", cols: ["Medidor"], rows: (BD_OBS.novos.dup || []).concat(BD_OBS.retirados.dup || []) });
   return L;
 }
@@ -6935,7 +6980,7 @@ function bdResumoFarol() {
   if (typeof FM_FAROL === "undefined") return;
   const c = count(SETS.novos.filter(x => !x.emNota)), r = count(SETS.retirados); /* igual ao painel: instalados em nota (presos) ficam fora */
   fetch("/api/doc?c=fm", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: "resumo", dados: { v: 2, at: UPD.novos, novos: { tot: c.tot, D: c.D, A: c.A, C: c.C, F: c.F }, retirados: { tot: r.tot, D: r.D, A: r.A, C: r.C, F: r.F }, presos: PRESOS.length, devol: DV0.ger.n } }) }).catch(() => {});
+    body: JSON.stringify({ id: "resumo", dados: { v: 3, at: UPD.novos, novos: { tot: c.tot, D: c.D, A: c.A, C: c.C, F: c.F }, retirados: { tot: r.tot, D: r.D, A: r.A, C: r.C, F: r.F }, presos: PRESOS.length, devol: DV0.ger.n } }) }).catch(() => {});
 }
 
 window.BD_OK = true;
@@ -7048,9 +7093,9 @@ document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const
 /* quem só visualiza na Central: vê e exporta tudo, mas não grava (tratativas e planilhas) */
 if (!window.FM_EDITA) {
   document.body.classList.add("fm-leitura");
-  document.addEventListener("focusin", e => { const el = e.target.closest && e.target.closest("[data-trat]"); if (!el || el.readOnly) return; el.readOnly = true; el.title = "Só quem tem acesso de edição na Central grava tratativas."; toast("Seu acesso é de visualização: a tratativa não pode ser alterada."); });
+  document.addEventListener("focusin", e => { const el = e.target.closest && e.target.closest("[data-trat]"); if (!el || el.readOnly) return; el.readOnly = true; el.title = "Só Administrador ou Operador grava tratativas."; toast("Seu acesso é de visualização: a tratativa não pode ser alterada."); });
   const rb = renderBases;
-  renderBases = function () { rb(); const t = document.querySelector('section[data-view="bases"] .bd-top'); if (t && !t.querySelector(".fmc-leit")) t.insertAdjacentHTML("beforeend", '<p class="fmc-leit">Seu acesso na Central é de visualização: você pode ver as observações e exportar as bases. Para inserir planilhas, peça acesso de administrador.</p>'); };
+  renderBases = function () { rb(); const t = document.querySelector('section[data-view="bases"] .bd-top'); if (t && !t.querySelector(".fmc-leit")) t.insertAdjacentHTML("beforeend", '<p class="fmc-leit">Seu acesso na Central é de visualização: você pode ver as observações e exportar as bases. Para inserir planilhas, peça acesso de Administrador ou Operador.</p>'); };
 }
 /* aviso de manutenção só em Presos em nota */
 {
@@ -7153,7 +7198,7 @@ fcCarrega();
       const s = await api("/api/sessao");
       if (!s.usuario) { msg("Faça login na Central de Indicadores para ver esta página."); if (window.top === window) setTimeout(() => location.href = "/", 1500); return; }
       U = s.usuario;
-      window.FM_EDITA = !!U.pode_editar;
+      window.FM_EDITA = !!(U.pode_editar || U.pode_enviar); /* Administrador e Operador atualizam a Função Medição */
       msg("Baixando os dados…");
       const m = await api("/api/doc?c=fm&id=dados");
       if (!m.existe) { msg("Os dados da Função Medição ainda não foram carregados no banco da Central."); return; }
@@ -7178,7 +7223,7 @@ fcCarrega();
       try { const t = window.parent !== window && window.parent.document.documentElement.dataset.tema; if (t) document.documentElement.dataset.tema = t; else delete document.documentElement.dataset.tema; } catch (e) {}
       document.getElementById("fm-carga").hidden = true;
       /* quem pode editar mantém em dia o resumo do cartão da Visão geral */
-      if (U.pode_editar) api("/api/doc?c=fm&id=resumo").then(r => { if (!r.existe || r.dados.at !== UPD.novos || r.dados.v !== 2) bdResumoFarol(); }).catch(() => {});
+      if (window.FM_EDITA) api("/api/doc?c=fm&id=resumo").then(r => { if (!r.existe || r.dados.at !== UPD.novos || r.dados.v !== 3) bdResumoFarol(); }).catch(() => {});
       window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (!/^(novos-|retirados-)?(painel|materiais|lista|presos|devol|bases|guia)$/.test(v)) history.replaceState(null, "", "#painel"); });
     } catch (e) { msg("Não foi possível abrir: " + (e.message || e)); }
   })();
