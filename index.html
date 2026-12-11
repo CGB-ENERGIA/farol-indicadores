@@ -1150,6 +1150,15 @@ html[data-tema="escuro"] .tb-tag{color:color-mix(in srgb,var(--bc) 50%,#fff)}
 .ti-al .n{font-size:24px;font-weight:900;color:var(--c);font-variant-numeric:tabular-nums}
 .ti-al button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;color:inherit}
 .ti-al button:hover{border-color:var(--c)}
+/* grade fixa de 2 colunas nas telas de trafos (sem 3ª coluna vazia em telas largas); 1 coluna em telas menores */
+#tInd,#tiCorpo,#tiCad{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 18px;align-items:stretch}
+#tInd>.gstk2{display:grid;grid-template-rows:1fr 1fr;gap:18px}
+#tInd>.gstk2>.dcard{margin:0}
+/* cartões lado a lado com a mesma altura: o gráfico fica centralizado no espaço, sem sobra embaixo */
+#tInd>.dcard:not(:has(.tlst)):not(.gtmc){grid-template-rows:auto 1fr}
+#tInd>.dcard:not(:has(.tlst)):not(.gtmc)>:nth-child(2):last-child{align-self:center}
+#tInd>.gh2.tb-blk,#tiCorpo>.gh2.tb-blk{margin-top:14px}
+@media (max-width:980px){#tInd,#tiCorpo,#tiCad{grid-template-columns:minmax(0,1fr)}#tInd>.gstk2{grid-template-rows:auto}}
 @media (max-width:900px){.ti-b1{grid-template-columns:minmax(0,1fr)}.ti-kg{grid-template-columns:minmax(0,1fr)}.ti-k .sp{display:none}}
 .tgrid .tw2{grid-column:1/-1}
 .trk{display:grid;gap:11px}.trk>div{display:grid;grid-template-columns:minmax(84px,150px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;font-weight:700}.trk>div>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trk>div>span small{display:block;font-size:10.5px;color:var(--muted);font-weight:600}
@@ -9150,8 +9159,8 @@ function trfIndicadores(E0,cc,BLc){
     +kpi(I.pulse,'Saídas blindadas',dN(saiB),'saídas em '+TR.ano+' que a blindagem protege','gr|bl')
     +kpi(I.warn,'Perda da blindagem',dN(Rr.length),(cc.length?pct(Rr.length/cc.length):'–')+' dos concluídos voltaram a sair','gr|perda','mal')+'</div>')}
   /* 1 · próximos a blindar (a cobrança) */
-  {const top=BLc.slice(0,8);
-   out.push(card(I.flag,'Próximos a blindar','Nota reincidente nos últimos 90 dias e nenhum serviço depois da última saída ('+BLc.length+') · clique para montar a cobrança',top.length?'<div class="tlst">'+top.map((b,i)=>'<div class="clk" tabindex="0" data-tdet="bl|'+esc(b.t)+'"><span><b class="mono">TOP '+String(i+1).padStart(2,'0')+'</b> <b class="mono">'+esc(b.t)+'</b>'+(b.acao?' <span class="tef P">'+b.acao+'</span>':'')+'<small>'+esc(b.mun||'—')+' · '+b.cl+' clientes · '+esc(b.cau||'—')+'</small></span><span class="r">'+b.re+' reinc. · '+b.s90+' saída'+(b.s90===1?'':'s')+'<small>CHI '+dN(Math.round(b.chi))+' · última '+dataBR(b.ult).slice(0,5)+'</small></span></div>').join('')+'</div>'+ver('ls|bl',8):vz('Nenhum trafo precisa de blindagem agora.')))}
+  {const top=BLc.slice(0,10);
+   out.push(card(I.flag,'Próximos a blindar','Nota reincidente nos últimos 90 dias e nenhum serviço depois da última saída ('+BLc.length+') · clique para montar a cobrança',top.length?'<div class="tlst">'+top.map((b,i)=>'<div class="clk" tabindex="0" data-tdet="bl|'+esc(b.t)+'"><span><b class="mono">TOP '+String(i+1).padStart(2,'0')+'</b> <b class="mono">'+esc(b.t)+'</b>'+(b.acao?' <span class="tef P">'+b.acao+'</span>':'')+'<small>'+esc(b.mun||'—')+' · '+b.cl+' clientes · '+esc(b.cau||'—')+'</small></span><span class="r">'+b.re+' reinc. · '+b.s90+' saída'+(b.s90===1?'':'s')+'<small>CHI '+dN(Math.round(b.chi))+' · última '+dataBR(b.ult).slice(0,5)+'</small></span></div>').join('')+'</div>'+ver('ls|bl',10):vz('Nenhum trafo precisa de blindagem agora.')))}
   /* 2 · perda da blindagem */
   {const L=Rr.slice().sort((a,b)=>b.pos-a.pos||b.chiPos-a.chiPos),top=L.slice(0,8);
    out.push(card(I.warn,'Perda da blindagem','Voltaram a sair em até 90 dias depois do serviço, do pior para o menos grave ('+L.length+')',top.length?'<div class="tlst">'+top.map(e=>{const u=gUlt(e.t);return '<div class="clk" tabindex="0" data-tdet="t|'+esc(e.t)+'"><span><b class="mono">'+esc(e.t)+'</b> <small>'+esc(e.mun||'—')+' · '+esc(e.eq||'—')+'</small><small>serviço em '+dataBR(e.d)+' · última causa: '+esc(u?u.cau:'—')+'</small></span><span class="r">'+e.pos+' saída'+(e.pos===1?'':'s')+'<small>CHI '+dN(Math.round(e.chiPos))+' · última '+dataBR(e.ultPos).slice(0,5)+'</small></span></div>'}).join('')+'</div>'+(L.length>8?'<button type="button" class="tmais clk" data-tdet="ls|nova">+ '+(L.length-8)+' trafo(s) a mais · ver todos</button>':''):vz('Nenhum trafo reincidiu depois do serviço.')))}
@@ -9223,7 +9232,7 @@ function trfIndicadores(E0,cc,BLc){
   Z.push(sec('A blindagem funcionou?','Resultado dos trafos concluídos'));
   {const part=[{n:T_EF.N.n,v:cc.filter(e=>e.ef==='N').length,c:T_EF.N.c,k:''},{n:T_EF.A.n,v:Ob.length,c:T_EF.A.c,k:'ls|obs'},{n:T_EF.R.n,v:Rr.length,c:T_EF.R.c,k:'gr|perda'}],ef=cc.length?(cc.length-Rr.length)/cc.length:null;
    const ds={N:'90 dias sem nenhuma saída',A:'sem saída, ainda dentro dos 90 dias',R:'saiu de novo em até 90 dias após o serviço'};
-   Z.push(card('<circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 5"/>','Situação dos trafos concluídos','Acompanhamento de 90 dias depois do serviço ('+cc.length+')',cc.length?'<div class="tdw">'+gDonut(part,190,ef==null?'–':pct(ef),'sem voltar')+'<div class="tleg">'+part.map((p,i)=>'<div'+(p.k?' class="clk" tabindex="0" data-tdet="'+p.k+'"':'')+'><i style="background:'+p.c+'"></i><span>'+p.n+'<small>'+ds['NAR'[i]]+'</small></span><b>'+p.v+'</b><em>'+pct(p.v/cc.length)+'</em></div>').join('')+'</div></div>':vz('Nenhum trafo concluído neste filtro.')))}
+   Z.push(card('<circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 5"/>','Situação dos trafos concluídos','Acompanhamento de 90 dias depois do serviço ('+cc.length+')',cc.length?'<div class="tdw">'+gDonut(part,250,ef==null?'–':pct(ef),'sem voltar')+'<div class="tleg">'+part.map((p,i)=>'<div'+(p.k?' class="clk" tabindex="0" data-tdet="'+p.k+'"':'')+'><i style="background:'+p.c+'"></i><span>'+p.n+'<small>'+ds['NAR'[i]]+'</small></span><b>'+p.v+'</b><em>'+pct(p.v/cc.length)+'</em></div>').join('')+'</div></div>':vz('Nenhum trafo concluído neste filtro.')))}
   {const sa=W.reduce((s,e)=>s+e.ant,0),sp=W.reduce((s,e)=>s+e.pos,0),ca=Math.round(W.reduce((s,e)=>s+e.chiAnt,0)),cp=Math.round(W.reduce((s,e)=>s+e.chiPos,0));
    const colPar=(t,a,b,f)=>{const mx=nice(Math.max(a,b,1)),H=96,yb=124,y=v=>yb-H*v/mx,d=a?(b-a)/a:null;
      return '<div><h5>'+t+(d==null?'':' <em class="gpil '+(d<=0?'ok':'mal')+'">'+(d<=0?'−':'+')+pct(Math.abs(d))+'</em>')+'</h5>'+SV(170,150,grade(46,166,yb,H,mx,compacto)+[[a,'Antes (90 dias)','#c98a96',58,'Antes'],[b,'Depois (90 dias)',T_EF.N.c,112,'Depois']].map(([v,n,c,x,l])=>'<g'+tp(n+': '+f(v))+'><rect class="gcol" x="'+x+'" y="'+y(v).toFixed(1)+'" width="40" height="'+Math.max(2,yb-y(v)).toFixed(1)+'" rx="6" fill="'+c+'"/><text x="'+(x+20)+'" y="'+(y(v)-6).toFixed(1)+'" text-anchor="middle" class="gvl">'+f(v)+'</text></g><text x="'+(x+20)+'" y="141" text-anchor="middle">'+l+'</text>').join(''),t+': antes '+f(a)+', depois '+f(b))+'</div>'};
