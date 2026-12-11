@@ -2072,10 +2072,29 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="ct-teste" role="status"><b>TELA EM TESTE</b><span>Em validação: os números ainda estão sendo conferidos e podem mudar. Não use para decisões ou cobranças.</span></div>
     <div class="ubar"><div class="ubar-t"><h2>Índice de reincidência de trafos</h2><span class="tbarSub"></span></div><div class="ubar-r"><button type="button" class="ufunil" data-tfunil aria-label="Abrir filtros" title="Filtros"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg><span class="ufn" data-tfn hidden></span></button></div></div>
     <div class="ativos ativosT"></div>
-    <div class="panel" id="tiBase" hidden><div class="phd"><h3>Base de dados</h3><small id="tiBaseSub"></small></div>
+    <div class="dkg" id="tiKpis"></div>
+    <!-- 1 · cobrar agora: quem precisa de serviço, por quê e onde -->
+    <div class="tgrid" id="tiCob"></div>
+    <!-- 2 · evolução: índice mês a mês e o detalhe do mês escolhido -->
+    <div class="tgrid">
+      <div class="gh2"><h3>Evolução</h3><small>Clique num mês para ver as cidades e as causas dele</small></div>
+      <div class="dcard gw2"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><h4>Índice mês a mês</h4><small id="tiMesSub"></small></div></div><div id="tiMeses"></div></div>
+      <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span><div><h4>Cidades com mais reincidência no mês</h4><small id="tiCidSub"></small></div></div><div id="tiCid"></div></div>
+      <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v5M12 18v.5"/></svg></span><div><h4>Causas das notas reincidentes no mês</h4><small id="tiCauSub"></small></div></div><div id="tiCau"></div></div>
+    </div>
+    <!-- 3 · lista completa para cobrança -->
+    <div class="tgrid">
+      <div class="gh2"><h3>Lista completa</h3><small>Todos os trafos para blindagem · clique na linha para montar a cobrança</small></div>
+      <div class="dcard gw2"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M12 8v5M12 16v.5"/></svg></span><div><h4>Trafos para blindagem</h4><small id="tiBlSub"></small></div><button type="button" class="btn sm" id="tiBlX" style="margin-left:auto" title="Baixar a lista em Excel">Baixar Excel</button></div>
+      <div class="tw" style="max-height:560px"><table class="utab" id="tiBl"><thead><tr><th class="n">#</th><th>Trafo</th><th>Município</th><th>Conjunto</th><th class="n">Clientes</th><th class="n">Saídas 90 dias</th><th class="n">Reincidentes</th><th class="n">CHI 90 dias</th><th>Última saída</th><th>Causa mais comum</th><th>Ação</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+    <!-- 4 · cadastros (só para quem atualiza) -->
+    <div class="tgrid" id="tiCad">
+      <div class="gh2"><h3>Cadastros</h3><small>Base de dados e ações lançadas pelos supervisores</small></div>
+    <div class="panel gw2" id="tiBase" hidden><div class="phd"><h3>Base de dados</h3><small id="tiBaseSub"></small></div>
       <div class="ct-imp-b"><a class="btn solid" href="#atualizar">Atualizar a base de trafos</a></div>
       <p class="ct-nota" style="margin-top:8px">A base de trafos entra junto com as do SIGA, na tela Atualizar com o SIGA: arraste as interrupções de trafo (data_…) e a BASE AÇÃO TRAFO do mesmo jeito.</p></div>
-    <div class="panel" id="tiAc" hidden><div class="phd"><h3>Ações dos supervisores</h3><small id="tiAcSub"></small>
+    <div class="panel gw2" id="tiAc" hidden><div class="phd"><h3>Ações dos supervisores</h3><small id="tiAcSub"></small>
         <button class="btn solid" type="button" id="tiAcAbrir" style="margin-left:auto">+ Inserir ação</button></div>
       <div id="tiAcLista"></div><span id="tiAcMsg" role="status" class="ct-nota"></span>
       <p class="ct-nota" style="margin-top:8px">As ações ficam guardadas no sistema e se juntam sozinhas à base declaratória que você atualiza todo dia. Uma base nova não apaga essas ações.</p>
@@ -2099,10 +2118,6 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
             <label>Gambiarras retiradas<input id="tiAcS4" type="number" min="0" inputmode="numeric"></label></div></fieldset>
           <div class="tiacb"><span id="tiAcErr" role="alert"></span><button class="btn" type="button" id="tiAcCan">Cancelar</button><button class="btn solid" type="submit">Salvar ação</button></div>
         </form></dialog></div>
-    <div class="dkg" id="tiKpis"></div>
-    <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><h4>Índice mês a mês</h4><small>Notas reincidentes ÷ trafos que falharam · só trafos com 2 ou mais clientes · clique num mês</small></div></div><div id="tiMeses"></div></div>
-    <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M12 8v5M12 16v.5"/></svg></span><div><h4>Trafos para blindagem</h4><small id="tiBlSub"></small></div></div>
-      <div class="tw" style="max-height:620px"><table class="utab" id="tiBl"><thead><tr><th class="n">#</th><th>Trafo</th><th>Município</th><th>Conjunto</th><th class="n">Clientes</th><th class="n">Saídas 90 dias</th><th class="n">Reincidentes</th><th class="n">CHI 90 dias</th><th>Última saída</th><th>Causa mais comum</th><th>Ação</th></tr></thead><tbody></tbody></table></div>
     </div>
   </section>
 
@@ -8979,7 +8994,7 @@ function trfGavDados(kind,key){
   if(kind==='bl'){const i=trfCtx.BL.findIndex(b=>b.t===key),b=i>=0?trfCtx.BL[i]:TR.bl.find(x=>x.t===key);if(!b)return null;return{t:b.t,s:(b.mun||'—')+' · '+(i>=0?'TOP '+String(i+1).padStart(2,'0')+' · ':'')+'candidato à blindagem',h:gCand(b,i>=0?i+1:'')}}
   if(kind==='bs'){const L=E.filter(e=>(e.st==='CONCLUIDO'||e.st==='PARCIAL')&&(gBase(e)||'—')===key);return{t:key==='—'?'Sem base':(typeof iNomeBase==='function'?iNomeBase(key):key),s:'Base · '+L.length+' trafo'+(L.length===1?'':'s')+' blindado'+(L.length===1?'':'s'),h:gGrupo(L,{tituloLista:'Trafos blindados da base'})}}
   if(kind==='cm'){const L=trfCtx.BL.filter(b=>(b.mun||'—')===key);return{t:key,s:L.length+' trafo'+(L.length===1?'':'s')+' a blindar nesta cidade',h:'<div class="gl">'+L.map(b=>'<button type="button" class="gl-i" data-tdet="bl|'+esc(b.t)+'"><span><b class="mono">'+esc(b.t)+'</b>'+(b.acao?'<span class="tef P">'+b.acao+'</span>':'')+'<small>'+b.cl+' clientes · '+esc(b.cau||'—')+'</small></span><span class="r">'+b.re+' reinc. · '+b.s90+' saída'+(b.s90===1?'':'s')+'<small>CHI '+dN(Math.round(b.chi))+'</small></span></button>').join('')+'</div>'}}
-  if(kind==='cz'){const L=trfCtx.BL.filter(b=>(b.cau||'Sem causa informada')===key);return{t:key,s:L.length+' trafo'+(L.length===1?'':'s')+' a blindar com esta última causa',h:'<div class="gl">'+L.map((b,i)=>'<button type="button" class="gl-i" data-tdet="bl|'+esc(b.t)+'"><span><b class="mono">'+esc(b.t)+'</b>'+(b.acao?'<span class="tef P">'+b.acao+'</span>':'')+'<small>'+esc(b.mun||'—')+' · '+b.cl+' clientes</small></span><span class="r">'+b.re+' reinc. · '+b.s90+' saída'+(b.s90===1?'':'s')+'<small>CHI '+dN(Math.round(b.chi))+'</small></span></button>').join('')+'</div>'}}
+  if(kind==='cz'){const L=trfCtx.BL.filter(b=>(b.cau||'Sem causa informada')===key||(key==='Sem causa informada'&&!/[a-z0-9]/i.test(String(b.cau||''))));return{t:key,s:L.length+' trafo'+(L.length===1?'':'s')+' a blindar com esta última causa',h:'<div class="gl">'+L.map((b,i)=>'<button type="button" class="gl-i" data-tdet="bl|'+esc(b.t)+'"><span><b class="mono">'+esc(b.t)+'</b>'+(b.acao?'<span class="tef P">'+b.acao+'</span>':'')+'<small>'+esc(b.mun||'—')+' · '+b.cl+' clientes</small></span><span class="r">'+b.re+' reinc. · '+b.s90+' saída'+(b.s90===1?'':'s')+'<small>CHI '+dN(Math.round(b.chi))+'</small></span></button>').join('')+'</div>'}}
   if(kind==='ls'){
     if(key==='bl')return{t:'Próximos a blindar',s:'Nota reincidente nos últimos 90 dias e sem serviço depois da última saída',h:'<div class="gl">'+trfCtx.BL.map((b,i)=>'<button type="button" class="gl-i" data-tdet="bl|'+esc(b.t)+'"><span><b class="mono">TOP '+String(i+1).padStart(2,'0')+'</b> <b class="mono">'+esc(b.t)+'</b>'+(b.acao?'<span class="tef P">'+b.acao+'</span>':'')+'<small>'+esc(b.mun||'—')+' · '+b.cl+' clientes · '+esc(b.cau||'—')+'</small></span><span class="r">'+b.re+' reinc. · '+b.s90+' saída'+(b.s90===1?'':'s')+'<small>CHI '+dN(Math.round(b.chi))+'</small></span></button>').join('')+'</div>'};
     if(key==='nova')return{t:'Pedem nova ação',s:'Reincidiram depois do serviço',h:gLista(cc.filter(e=>e.ef==='R').sort((a,b)=>b.pos-a.pos||b.chiPos-a.chiPos))};
@@ -9003,7 +9018,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 let gRsT=0;window.addEventListener('resize',()=>{clearTimeout(gRsT);gRsT=setTimeout(()=>document.querySelectorAll('#tInd .gtm').forEach(gTmLayout),120)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest&&e.target.closest('[data-gb]');if(b){e.preventDefault();gBaseSel(b)}});$('trfFundo').onclick=trfGavFecha;
 $('trfVolta').onclick=()=>{trfPilha.pop();const a=trfPilha[trfPilha.length-1];if(a)trfGavAbrir(a[0],a[1],false);else trfGavFecha()};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-tdet]');if(!b)return;const[k,...r]=b.dataset.tdet.split('|');if(b.closest('#trfCorpo')||b.closest('#tInd')||b.closest('#tMini'))trfGavAbrir(k,r.join('|'))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tdet]');if(!b)return;const[k,...r]=b.dataset.tdet.split('|');if(b.closest('#trfCorpo')||b.closest('#tInd')||b.closest('#tMini')||b.closest('[data-pag="trf-indice"]'))trfGavAbrir(k,r.join('|'))});
 document.addEventListener('input',e=>{const b=e.target.closest&&e.target.closest('.gcart');if(b&&!e.target.classList.contains('gmsg'))gMsgAtualiza(b)});
 document.addEventListener('change',e=>{const b=e.target.closest&&e.target.closest('.gcart');if(b&&!e.target.classList.contains('gmsg'))gMsgAtualiza(b)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-gcopia]');if(b)gCopia(b)});
@@ -9176,6 +9191,43 @@ function trfIndicadores(E0,cc,BLc){
   Z.push(out[2].replace('class="dcard"','class="dcard gw2"'));
   return Z.join('');
 }
+/* Índice de reincidência: blocos de cobrança (top 10, causa, cidade), detalhe do mês e Excel da lista */
+let tiBLX=[];
+function tiExtras(o){
+  const {m,N0,okM,okT,BL,E,V}=o;tiBLX=BL;
+  trfCtx={E,cc:E.filter(e=>e.st==='CONCLUIDO'),BL};
+  const card=(ic,t,sub,corpo,cls)=>'<div class="dcard'+(cls?' '+cls:'')+'"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg></span><div><h4>'+t+'</h4><small>'+sub+'</small></div></div>'+corpo+'</div>';
+  const vz=t=>'<div class="tvz">'+t+'</div>',cN=c=>/[a-z0-9]/i.test(String(c||''))?c:'Sem causa informada';
+  const IF='<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',IC='<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',IP='<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>';
+  /* 1 · cobrar agora */
+  const top=BL.slice(0,10);
+  const lista=top.length?'<div class="tlst">'+top.map((b,i)=>'<div class="clk" tabindex="0" data-tdet="bl|'+esc(b.t)+'"><span><b class="mono">TOP '+String(i+1).padStart(2,'0')+'</b> <b class="mono">'+esc(b.t)+'</b>'+(b.acao?' <span class="tef P">'+b.acao+'</span>':'')+'<small>'+esc(b.mun||'—')+' · '+b.cl+' clientes · '+esc(b.cau||'—')+'</small></span><span class="r">'+b.re+' reinc. · '+b.s90+' saída'+(b.s90===1?'':'s')+'<small>CHI '+dN(Math.round(b.chi))+' · última '+dataBR(b.ult).slice(0,5)+'</small></span></div>').join('')+'</div>'+(BL.length>10?'<button type="button" class="tmais clk" data-tdet="ls|bl">+ '+(BL.length-10)+' trafo(s) a mais · ver todos</button>':''):vz('Nenhum trafo precisa de blindagem agora.');
+  const agr=f=>{const g={};for(const b of BL){const k=f(b);const x=g[k]||(g[k]={n:0,chi:0,cl:0});x.n++;x.chi+=b.chi;x.cl+=b.cl}return Object.entries(g).sort((a,b)=>b[1].chi-a[1].chi)};
+  const cz=agr(b=>cN(b.cau)).slice(0,6),mz=agr(b=>b.mun||'—').slice(0,6),mxc=Math.max(1,...cz.map(x=>x[1].chi)),mxm=Math.max(1,...mz.map(x=>x[1].chi));
+  const gCz=cz.length?gRank(cz.map(([k,x])=>({n:k,k:'cz|'+k,s:x.n+' trafo'+(x.n===1?'':'s'),v:dN(Math.round(x.chi)),x:'CHI',w:x.chi/mxc,c:'#711424'}))):vz('Sem dados.');
+  const gMz=mz.length?gRank(mz.map(([k,x])=>({n:k,k:'cm|'+k,s:x.n+' trafo'+(x.n===1?'':'s')+' · '+dN(x.cl)+' clientes',v:dN(Math.round(x.chi)),x:'CHI',w:x.chi/mxm,c:'#a5485b'}))):vz('Sem dados.');
+  $('tiCob').innerHTML='<div class="gh2"><h3>Cobrar agora</h3><small>Trafos com nota reincidente nos últimos 90 dias e sem serviço concluído depois da última saída</small></div>'
+    +card(IF,'Próximos a blindar','Os 10 mais urgentes de '+BL.length+' · clique para montar a cobrança',lista)
+    +'<div class="gstk2">'+card(IC,'O que cobrar: CHI por causa','Última causa de saída dos trafos a blindar · clique para ver os trafos',gCz)+card(IP,'Onde cobrar: CHI por cidade','Cidades com mais CHI entre os trafos a blindar · clique para ver os trafos',gMz)+'</div>';
+  /* 2 · detalhe do mês escolhido */
+  const S=N0.filter(n=>n.d.startsWith(m)&&okM(n.mun)&&okT(n.t)),Re=S.filter(n=>n.re),nm=mesNome(m);
+  $('tiMesSub').textContent='Notas reincidentes ÷ trafos que falharam · só trafos com 2 ou mais clientes · mês escolhido: '+nm;
+  const cid={};for(const n of S){const k=n.mun||'—',x=cid[k]||(cid[k]={num:0,T:new Set()});x.T.add(n.t);if(n.re)x.num++}
+  const cl=Object.entries(cid).map(([k,x])=>({k,num:x.num,den:x.T.size,v:x.T.size?x.num/x.T.size:0})).filter(x=>x.num).sort((a,b)=>b.num-a.num||b.v-a.v).slice(0,8),mxn=Math.max(1,...cl.map(x=>x.num));
+  $('tiCidSub').textContent=nm+' · notas reincidentes por cidade e o índice dela · clique para ver os trafos a blindar';
+  $('tiCid').innerHTML=cl.length?gRank(cl.map(x=>({n:x.k,k:'cm|'+x.k,s:x.den+' trafo'+(x.den===1?'':'s')+' falharam',v:x.num,x:'índice '+pct(x.v),w:x.num/mxn,c:x.v>=0.6?'#711424':x.v>=0.4?'#a5485b':'#c98a96'}))):vz('Nenhuma nota reincidente neste mês.');
+  const cs={};for(const n of Re){const k=cN(n.cau),x=cs[k]||(cs[k]={n:0,T:new Set()});x.n++;x.T.add(n.t)}
+  const cl2=Object.entries(cs).map(([k,x])=>[k,x.n,x.T.size]).sort((a,b)=>b[1]-a[1]).slice(0,8),mx2=Math.max(1,...cl2.map(x=>x[1]));
+  $('tiCauSub').textContent=nm+' · '+Re.length+' nota'+(Re.length===1?'':'s')+' reincidente'+(Re.length===1?'':'s')+', pela causa informada';
+  $('tiCau').innerHTML=cl2.length?gRank(cl2.map(([k,v,t])=>({n:k,s:t+' trafo'+(t===1?'':'s'),v,x:Re.length?pct(v/Re.length):'',w:v/mx2,c:'#711424'}))):vz('Nenhuma nota reincidente neste mês.');
+}
+function tiBaixar(){
+  if(typeof XLSX==='undefined'){toast('Aguarde o carregamento e tente de novo.');return}
+  const rows=tiBLX.map((b,i)=>({'#':i+1,'Trafo':b.t,'Município':b.mun||'','Conjunto':b.cj||'','Clientes':b.cl,'Saídas 90 dias':b.s90,'Reincidentes':b.re,'CHI 90 dias':Math.round(b.chi),'Última saída':dataBR(b.ult),'Causa mais comum':b.cau||'','Ação':b.acao||'Sem ação'}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{'Trafo':'Nenhum trafo para blindagem'}]),'Trafos para blindagem');
+  XLSX.writeFile(wb,'trafos-para-blindagem-'+hojeIso()+'.xlsx');
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tiBlX'))tiBaixar()});
 function renderTrf(){
   if(!TR)return;
   const p=pag().id,F={};for(const id of TF){const v=msSel(id);if(v)F[id]=v}
@@ -9207,7 +9259,7 @@ function renderTrf(){
     $('tMini').innerHTML=Object.entries(mm).sort((a,b)=>b[1].length-a[1].length).map(([m,L])=>{const r=L.filter(e=>e.ef==='R').length,a=L.filter(e=>e.ef==='A').length,nn=L.filter(e=>e.ef==='N').length;
       return '<div class="tmc clk" tabindex="0" data-tdet="mu|'+esc(m)+'"><h5>'+esc(m)+'</h5>'+tDonut([{n:T_EF.R.n,v:r,c:T_EF.R.c},{n:T_EF.A.n,v:a,c:T_EF.A.c},{n:T_EF.N.n,v:nn,c:T_EF.N.c}],120,pct((L.length-r)/L.length),'eficiência')+'<small>'+L.length+' concluído(s) · '+r+' reinc.</small></div>'}).join('')||'<div class="empty">Nenhum trafo concluído.</div>';
   }else if(p==='trf-indice'){
-    $('tiBase').hidden=!podeSalvar;$('tiAc').hidden=!podeSalvar;if(podeSalvar){tiAcIni();tiAcLista()}try{$('tiBaseSub').textContent=TH&&TH.arquivo?'Base atual: '+TH.arquivo+(TH.ult?' · até '+dataBR(String(TH.ult).slice(0,10)):''):'Nenhuma base inserida ainda'}catch(e){$('tiBaseSub').textContent=''}
+    $('tiBase').hidden=!podeSalvar;$('tiAc').hidden=!podeSalvar;$('tiCad').hidden=!podeSalvar;if(podeSalvar){tiAcIni();tiAcLista()}try{$('tiBaseSub').textContent=TH&&TH.arquivo?'Base atual: '+TH.arquivo+(TH.ult?' · até '+dataBR(String(TH.ult).slice(0,10)):''):'Nenhuma base inserida ainda'}catch(e){$('tiBaseSub').textContent=''}
     const m=$('t-mes').value||TR.meses[TR.meses.length-1],ano=m.slice(0,4);$('periodoTxt').textContent=mesNome(m);
     const N0=TR.N;const idxF=(a,b)=>{const S=N0.filter(n=>n.d>=a&&n.d<=b&&okM(n.mun)&&okT(n.t)),num=S.filter(n=>n.re).length,den=new Set(S.map(n=>n.t)).size;return{num,den,v:den?num/den:null,notas:S.length}};
     const mI=mm=>{const[y,mo]=mm.split('-').map(Number);const f=new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10);return idxF(mm+'-01',f<TR.ult?f:TR.ult)};
@@ -9223,7 +9275,8 @@ function renderTrf(){
     $('tiMeses').querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{$('t-mes').value=b.dataset.tm;renderTrf()});
     const BL=TR.bl.filter(b=>okM(b.mun)&&okT(b.t));
     $('tiBlSub').textContent=BL.length+' trafo(s) com nota reincidente entre '+dataBR(tIsoAdd(TR.ult,-89))+' e '+dataBR(TR.ult)+', sem serviço concluído depois da última saída';
-    $('tiBl').querySelector('tbody').innerHTML=BL.length?BL.map((b,i)=>'<tr><td class="n muted">'+(i+1)+'</td><td class="nw"><b class="mono">'+esc(b.t)+'</b></td><td>'+esc(b.mun)+'</td><td>'+esc(b.cj)+'</td><td class="n">'+b.cl+'</td><td class="n"><b>'+b.s90+'</b></td><td class="n"><span class="tre">'+b.re+'</span></td><td class="n">'+dN(Math.round(b.chi))+'</td><td class="nw">'+dataBR(b.ult)+'</td><td>'+esc(b.cau)+'</td><td>'+(b.acao?'<span class="tef P">'+b.acao+'</span>':'<span class="tef R">Sem ação</span>')+'</td></tr>').join(''):'<tr><td colspan="11" class="empty">Nenhum trafo para blindagem.</td></tr>';
+    tiExtras({m,N0,okM,okT,BL,E:TR.eqs.filter(e=>okM(e.mun)&&okE(e)),V});
+    $('tiBl').querySelector('tbody').innerHTML=BL.length?BL.map((b,i)=>'<tr class="clk" tabindex="0" data-tdet="bl|'+esc(b.t)+'" title="Clique para montar a cobrança"><td class="n muted">'+(i+1)+'</td><td class="nw"><b class="mono">'+esc(b.t)+'</b></td><td>'+esc(b.mun)+'</td><td>'+esc(b.cj)+'</td><td class="n">'+b.cl+'</td><td class="n"><b>'+b.s90+'</b></td><td class="n"><span class="tre">'+b.re+'</span></td><td class="n">'+dN(Math.round(b.chi))+'</td><td class="nw">'+dataBR(b.ult)+'</td><td>'+esc(b.cau)+'</td><td>'+(b.acao?'<span class="tef P">'+b.acao+'</span>':'<span class="tef R">Sem ação</span>')+'</td></tr>').join(''):'<tr><td colspan="11" class="empty">Nenhum trafo para blindagem.</td></tr>';
   }
 }
 document.querySelectorAll('[data-tfunil]').forEach(b=>b.onclick=()=>abrirGaveta());
@@ -9514,4 +9567,4 @@ montarTrf=cargaEmbrulhar('montarTrf',montarTrf);montarBanco=cargaEmbrulhar('mont
 })();
 </script>
 <script src="fm-farol.js"></script>
-</body></html>
+</body></html>
