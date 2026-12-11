@@ -6652,7 +6652,8 @@ const BD_C = {
 };
 const BD_ST = { "DENTRO DO PRAZO": "D", "ALERTA": "A", "CRITICO": "C", "FORA DO PRAZO": "F" };
 const BD_FX = { D: "MAIS DE 20 DIAS ATÉ O VENCIMENTO", A: "VENCE EM ATÉ 20 DIAS", C: "VENCE EM ATÉ 10 DIAS", F: "VENCIDO" };
-const BDI = { novos: { arq: "MEDIDORES NOVOS.xlsx", por: "site" }, retirados: { arq: "MEDIDORES RETIRADOS.xlsx", por: "site" } };
+const BD_EM0 = typeof FM_DADOS_EM !== "undefined" ? FM_DADOS_EM : undefined; /* na Central: quando os dados embutidos foram enviados (base salva antes disso não passa na frente) */
+const BDI = { novos: { arq: "MEDIDORES NOVOS.xlsx", por: "site", em: BD_EM0 }, retirados: { arq: "MEDIDORES RETIRADOS.xlsx", por: "site", em: BD_EM0 } };
 const BD_MSG = {};
 const BD_OBS = (() => { const o = (DATA.notas && DATA.obs) || DATA.obs || {}, f = (k, tp) => (o[k] || []).filter(x => x[0] === tp);
   return { novos: { semDep: o.novosSemDep || [], semFaixa: o.novosSemFaixa || [], dup: [], iqDep: f("iqDep", "Novo"), iqInst: f("iqInst", "Novo"), iqFora: f("iqFora", "Novo") },
@@ -7207,7 +7208,8 @@ fcCarrega();
       const D = JSON.parse(txt), js = v => JSON.stringify(v).replace(/</g, "\\u003c");
       const dados = document.createElement("script");
       dados.textContent = `const DATA = ${js(D.DATA)};\nconst PREV = ${js(D.PREV)};\nconst PRESOS0 = ${js(D.PRESOS0)};\nconst EQUIPES0 = ${js(D.EQUIPES0)}, EQUIPES_AT = ${js(D.EQUIPES_AT)};\n` +
-        `const ALM0 = { inc: [], ob: [], at: "", arq: "" };\nconst ALMCAT = {};\nconst GI0 = { at: "", arq: "", inc: [] };\nconst DV0 = ${js(D.DV0)};\nconst FC0 = { arq: "", at: "", L: [] };\nconst FM_FAROL = true;`;
+        `const ALM0 = { inc: [], ob: [], at: "", arq: "" };\nconst ALMCAT = {};\nconst GI0 = { at: "", arq: "", inc: [] };\nconst DV0 = ${js(D.DV0)};\nconst FC0 = { arq: "", at: "", L: [] };\nconst FM_FAROL = true;
+const FM_DADOS_EM = ${js(m.dados.at || "")};`;
       document.body.appendChild(dados);
       /* Função Medição só: nada de Início, Gestão de Incidentes ou Fretes */
       const h = (location.hash || "").slice(1);
