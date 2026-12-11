@@ -3967,7 +3967,7 @@ function mostrarPagina(){
   if(matchMedia('(max-width:1000px)').matches){document.body.classList.remove('rail-on');$('railFundo').hidden=true}
 }
 window.addEventListener('hashchange',mostrarPagina);
-window.FAROL_EXT={PAGINAS,GRUPO_ICO,GRUPO_SUB,pag,mostrar:()=>mostrarPagina()}; /* usado por fm-farol.js (Função Medição) */
+window.FAROL_EXT={PAGINAS,GRUPO_ICO,GRUPO_SUB,pag,mostrar:()=>mostrarPagina(),printAbre:()=>{printCv=null;printLista=null;printRot=null;printUm=false;abrirModalPrint('Gerando o print da tela…','',false)},print:(cvs,rot,msg)=>{printLista=cvs;printRot=rot;printCv=cvs[0];return mostrarPartes().then(()=>{if(msg)$('printMsg').textContent=msg})},printFecha:()=>{$('modalPrint').hidden=true}}; /* usado por fm-farol.js (Função Medição) */
 $('hamb').onclick=()=>{if(matchMedia('(max-width:1000px)').matches){const on=document.body.classList.toggle('rail-on');$('railFundo').hidden=!on}else{const on=document.body.classList.toggle('rail-pin');document.body.classList.remove('rail-peek');try{localStorage.setItem('rail.pin',on?'1':'0')}catch(e){}renderRail()}};
 document.addEventListener('click',e=>{if(!e.target.isConnected)return;if(document.body.classList.contains('rail-peek')&&!e.target.closest('#rail')&&!e.target.closest('#hamb'))document.body.classList.remove('rail-peek')});
 $('railFundo').onclick=()=>{document.body.classList.remove('rail-on');$('railFundo').hidden=true};

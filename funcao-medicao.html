@@ -2797,8 +2797,21 @@ body.fm-leitura #pr-imp,body.fm-leitura [data-bdimp]{display:none!important}
 .fmp-bd{overflow:auto;padding:12px;background:#f4f4f4}
 .fmp-bd img{display:block;width:100%;height:auto;border-radius:8px}
 .fmp-load{display:flex;align-items:center;gap:10px;justify-content:center;padding:40px;color:#444}
-body.fm-capt .patm-x{display:none!important}
+body.fm-capt .patm-x,body.fm-capt .ubar-views,body.fm-capt .ubar-r,body.fm-capt .pblk-nav{display:none!important}
 body.fm-capt .pr-tools,body.fm-capt .pr-exp,body.fm-capt [data-bdimp],body.fm-capt [data-bdexp],body.fm-capt .bd-of{display:none!important}
+/* topo da página no mesmo tom da página (claro no tema claro, escuro no escuro): o topo vinho já é o da Central */
+body.fm-embed header.top{background:var(--bg)!important;color:var(--fg);box-shadow:none!important;border-bottom:1px solid var(--line)!important}
+body.fm-embed header.top canvas,body.fm-embed header.top::before,body.fm-embed header.top::after{display:none!important}
+body.fm-embed .tgl{background:var(--surface);border:1px solid var(--line)}
+body.fm-embed .tgl-l{color:var(--muted)}
+body.fm-embed .tgl-l:hover{color:var(--fg)}
+body.fm-embed .tgl-l[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
+html[data-tema="escuro"] body.fm-embed .tgl-l[aria-pressed="true"]{color:#1c0408}
+body.fm-embed .top .tbtn:not(.solid){background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--fg)!important;backdrop-filter:none}
+body.fm-embed .top .tbtn:not(.solid):hover{border-color:var(--accent)!important;color:var(--accent)!important}
+body.fm-embed .top .tbtn .badge{background:var(--accent);color:#fff}
+html[data-tema="escuro"] body.fm-embed .ubar,html[data-tema="escuro"] body.fm-embed .ubar.ret{background:none!important;box-shadow:none!important}
+body.fm-capt #aviso-manut{display:none!important}
 </style></head><body class="fm-embed">
 <div id="fm-carga" class="fm-carga" role="status"><span class="fm-giro" aria-hidden="true"></span><b>Carregando a Função Medição…</b><small id="fm-carga-msg"></small></div>
 <header class="top"><canvas id="rede-top" aria-hidden="true"></canvas><div class="top-in">
@@ -7124,7 +7137,7 @@ async function fmPrint() {
   document.body.classList.add("fm-capt");
   try {
     const h = await fmH2I();
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 150); });
     const pad = 24, w = main.offsetWidth, ht = main.scrollHeight, pr = ht > 5000 ? 1.25 : 2;
     const cv = await h.toCanvas(main, { pixelRatio: pr, backgroundColor: "#f4f4f4", width: w + pad * 2, height: ht + pad * 2, style: { padding: pad + "px", margin: "0", width: w + "px", boxSizing: "content-box" },
       filter: n => !(n.id === "fm-print" || n.id === "foot" || (n.classList && (n.classList.contains("patm-x") || n.classList.contains("fmc-leit")))) }).catch(() => h.toCanvas(main, { pixelRatio: pr, backgroundColor: "#f4f4f4", skipFonts: true }));
@@ -7141,6 +7154,61 @@ async function fmPrint() {
   finally { document.body.classList.remove("fm-capt"); if (tema) document.documentElement.setAttribute("data-tema", tema); }
 }
 window.fmPrint = fmPrint;
+/* Print por partes (como nos indicadores operacionais): uma imagem por bloco numerado da tela, cada uma com o título da página.
+   Telas sem blocos numerados são divididas em pedaços de altura parecida. Devolve as imagens para a janela de print da Central. */
+async function fmPrintPartes() {
+  const sec = document.querySelector("section.pag:not([hidden])"), main = sec && sec.closest("main");
+  if (!sec || !main) throw new Error("Abra uma tela para gerar o print.");
+  const tit = $("h1") ? $("h1").textContent.trim() : "", vis = el => el.offsetHeight > 0 && !el.hidden;
+  const filhos = [...sec.children].filter(el => vis(el) && !el.classList.contains("pblk-nav") && !el.classList.contains("fmc-leit"));
+  const grupos = [];
+  if (filhos.some(el => el.classList.contains("pblk"))) {
+    let g = null;
+    for (const el of filhos) {
+      if (el.classList.contains("pblk")) { const n = el.querySelector(".pblk-n"), h = el.querySelector("h2,h3"); g = { rot: (n ? n.textContent.trim() + ". " : "") + (h ? h.textContent.trim() : "Bloco"), els: [el] }; grupos.push(g); }
+      else if (g) g.els.push(el); else { g = { rot: "Resumo", els: [el] }; grupos.push(g); }
+    }
+  } else {
+    /* uma parte por quadro com título; quadros pequenos sem título vão junto do seguinte (ou do anterior) */
+    let g = null, alt = 0;
+    for (const el of filhos) {
+      const hd = el.querySelector("h2,h3"), nome = hd ? hd.textContent.trim() : "";
+      if (!g || (nome && alt >= 350)) { g = { rot: nome, els: [] }; grupos.push(g); alt = 0; }
+      if (!g.rot && nome) g.rot = nome;
+      g.els.push(el); alt += el.offsetHeight;
+    }
+    grupos.forEach((g, i) => { if (!g.rot) g.rot = grupos.length > 1 ? "Parte " + (i + 1) : (tit || "Imagem única"); });
+    if (grupos.length > 1) grupos.forEach((g, i) => g.rot = (i + 1) + ". " + g.rot);
+  }
+  if (!grupos.length) throw new Error("Esta tela não tem conteúdo para o print.");
+  const tema = document.documentElement.getAttribute("data-tema"); document.documentElement.removeAttribute("data-tema");
+  document.body.classList.add("fm-capt");
+  const cvs = [], rot = [];
+  try {
+    const h = await fmH2I();
+    for (let i = 0; i < grupos.length; i++) {
+      const g = grupos[i], esc0 = [];
+      filhos.forEach(el => { if (!g.els.includes(el)) { esc0.push([el, el.style.display]); el.style.display = "none"; } });
+      try {
+        await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 150); });
+        const pad = 24, w = main.offsetWidth, ht = main.scrollHeight, pr = ht > 4000 ? 1.25 : 2;
+        const op = { pixelRatio: pr, backgroundColor: "#f4f4f4", width: w + pad * 2, height: ht + pad * 2, style: { padding: pad + "px", margin: "0", width: w + "px", boxSizing: "content-box" },
+          filter: n => !(n.id === "fm-print" || n.id === "foot" || (n.classList && (n.classList.contains("patm-x") || n.classList.contains("fmc-leit")))) };
+        const cv = await h.toCanvas(main, op).catch(() => h.toCanvas(main, Object.assign({}, op, { skipFonts: true })));
+        const f = document.createElement("canvas"); f.width = cv.width; f.height = cv.height + 44 * pr; const c = f.getContext("2d");
+        c.fillStyle = "#f4f4f4"; c.fillRect(0, 0, f.width, f.height); c.drawImage(cv, 0, 0);
+        c.fillStyle = "#711424"; c.fillRect(pad * pr, cv.height + 4 * pr, f.width - pad * 2 * pr, 2 * pr);
+        c.font = `700 ${13 * pr}px Inter,Arial,sans-serif`; c.fillStyle = "#2b2a2a"; c.textBaseline = "alphabetic";
+        c.fillText("Central de Indicadores · Função Medição · " + tit, pad * pr, cv.height + 28 * pr);
+        c.textAlign = "right"; c.fillStyle = "#6b6a6a";
+        c.fillText((grupos.length > 1 ? "Parte " + (i + 1) + " de " + grupos.length + " · " : "") + new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }), f.width - pad * pr, cv.height + 28 * pr);
+        cvs.push(f); rot.push(g.rot);
+      } finally { esc0.forEach(([el, d]) => el.style.display = d); }
+    }
+  } finally { document.body.classList.remove("fm-capt"); if (tema) document.documentElement.setAttribute("data-tema", tema); }
+  return { cvs, rot, tit };
+}
+window.fmPrintPartes = fmPrintPartes;
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-fmp]"), fundo = e.target.id === "fm-print"; if (!b && !fundo) return;
   const a = b ? b.dataset.fmp : "x";
@@ -7222,7 +7290,10 @@ const FM_DADOS_EM = ${js(m.dados.at || "")};`;
       document.body.appendChild(app);
       window.removeEventListener("error", pega);
       if (falhou && typeof mostrarPagina !== "function") { msg("A página não abriu por um erro no código (" + falhou + "). Avise o Setor de Medição."); return; }
-      try { const t = window.parent !== window && window.parent.document.documentElement.dataset.tema; if (t) document.documentElement.dataset.tema = t; else delete document.documentElement.dataset.tema; } catch (e) {}
+      /* tema sempre igual ao da Central (inclusive quando troca com a página aberta) */
+      const temaCentral = () => { try { const t = window.parent !== window && window.parent.document.documentElement.dataset.tema, h = document.documentElement; if ((h.dataset.tema || "") === (t || "")) return; if (t) h.dataset.tema = t; else delete h.dataset.tema; if (typeof mostrarPagina === "function") mostrarPagina(true); } catch (e) {} };
+      temaCentral();
+      try { new window.parent.MutationObserver(temaCentral).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ["data-tema"] }); } catch (e) {}
       document.getElementById("fm-carga").hidden = true;
       /* quem pode editar mantém em dia o resumo do cartão da Visão geral */
       if (window.FM_EDITA) api("/api/doc?c=fm&id=resumo").then(r => { if (!r.existe || r.dados.at !== UPD.novos || r.dados.v !== 3) bdResumoFarol(); }).catch(() => {});

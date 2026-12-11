@@ -66,7 +66,13 @@
     document.addEventListener('click', e => {
       if (!naFm() || !e.target.closest || !e.target.closest('#b-copiar')) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      try { fr.contentWindow.fmPrint(); } catch (er) { alert('A tela ainda está carregando. Tente de novo em instantes.'); }
+      const X = window.FAROL_EXT, w = fr.contentWindow;
+      if (!w || typeof w.fmPrintPartes !== 'function') { alert('A tela ainda está carregando. Tente de novo em instantes.'); return; }
+      if (!X || !X.print) { try { w.fmPrint(); } catch (er) {} return; }
+      /* mesma janela de print dos outros indicadores: uma imagem por parte da tela */
+      X.printAbre();
+      w.fmPrintPartes().then(r => X.print(r.cvs, r.rot, r.cvs.length > 1 ? 'Print separado em ' + r.cvs.length + ' partes, uma por bloco da tela. Copie cada parte e cole no grupo (Ctrl+V), ou baixe todas.' : 'Print pronto. Copie e cole no grupo (Ctrl+V) ou baixe o arquivo.'))
+        .catch(er => { X.printFecha(); alert(er && er.message ? er.message : 'Não foi possível gerar o print.'); });
     }, true);
     setTimeout(mostra, 0);
   }
