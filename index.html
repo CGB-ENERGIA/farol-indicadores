@@ -1089,6 +1089,68 @@ section[data-pag^="trf-"] .ubar::before{right:72px;top:50%;width:92px;height:92p
 .gtm-leg{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;font-weight:700;color:var(--muted)}.gtm-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 @media(prefers-reduced-motion:reduce){.tmb,.tmc2{transition:none}}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}.tgrid>.dcard{margin:0;min-width:0}
+/* ===== Trafos no estilo do BI de medidores: blocos numerados, cartões com cor do bloco ===== */
+.tb-nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 -2px}
+.tb-nav a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px 6px 8px;border-radius:999px;border:1px solid color-mix(in srgb,var(--bc) 40%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--bc) 12%,var(--surface)),var(--surface));color:var(--fg,inherit);font-size:13px;font-weight:700;text-decoration:none;transition:border-color .15s,transform .15s}
+.tb-nav a:hover{border-color:var(--bc);transform:translateY(-1px)}
+.tb-nav a b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--bc);color:#fff;font-size:12.5px;font-weight:800}
+.gh2.tb-blk{display:flex;align-items:center;gap:12px;margin:22px 2px 2px;padding:0 0 10px;border-bottom:2px solid color-mix(in srgb,var(--bc) 45%,transparent);scroll-margin-top:110px}
+.gh2.tb-blk>div{display:grid;gap:2px}
+.gh2.tb-blk h3{font-size:18px;letter-spacing:0;text-transform:none;font-weight:800;color:color-mix(in srgb,var(--bc) 80%,#231f20)}
+.gh2.tb-blk small{font-size:13px}
+.tb-n{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--bc),color-mix(in srgb,var(--bc) 65%,#000));color:#fff;font-size:15px;font-weight:800;box-shadow:0 4px 12px color-mix(in srgb,var(--bc) 40%,transparent)}
+html[data-tema="escuro"] .gh2.tb-blk h3{color:color-mix(in srgb,var(--bc) 45%,#fff)}
+.dcard[data-b],.panel[data-b]{border-top:4px solid var(--bc);background-image:linear-gradient(color-mix(in srgb,var(--bc) 7%,transparent),transparent 140px)}
+.dcard[data-b] .dch-i{background:linear-gradient(135deg,var(--bc),color-mix(in srgb,var(--bc) 65%,#000))}
+.tb-tag{display:inline-block;justify-self:start;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--bc,#8d1d31) 85%,#000);background:color-mix(in srgb,var(--bc,#8d1d31) 13%,var(--surface));border-radius:999px;padding:3px 9px;margin-bottom:-6px}
+html[data-tema="escuro"] .tb-tag{color:color-mix(in srgb,var(--bc) 50%,#fff)}
+/* bloco 1: quadradinhos + cartões */
+.ti-b1{grid-column:1/-1;display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:16px;align-items:stretch}
+.ti-kg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ti-k{display:grid;gap:6px;align-content:start;position:relative;padding:14px 16px 12px}
+.ti-k h5{margin:0;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ti-k h5 i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--kc) 15%,var(--surface));color:var(--kc);font-style:normal}
+.ti-k .v{font-size:34px;font-weight:900;line-height:1.05;color:var(--kc);font-variant-numeric:tabular-nums}
+.ti-k .d{font-size:12px;font-weight:700}
+.ti-k .d.mal{color:#c0392b}.ti-k .d.ok{color:#2e8b4f}
+.ti-k .sp{position:absolute;right:14px;top:16px;width:120px;height:40px;opacity:.95}
+.ti-k dl{margin:4px 0 0;display:grid;gap:4px;font-size:12.5px}
+.ti-k dl div{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:4px}
+.ti-k dl dt{color:var(--muted)}.ti-k dl dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+.ti-waf{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:100%;max-width:230px;margin:6px auto 2px;justify-self:center}
+.ti-waf i{display:block;width:100%;aspect-ratio:1;border-radius:4px;background:var(--c)}
+.ti-wl{display:grid;gap:6px}
+.ti-wl button{display:flex;align-items:center;gap:8px;border:1px solid transparent;background:none;border-radius:10px;padding:6px 8px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;text-align:left;color:inherit}
+.ti-wl button:hover{border-color:var(--line);background:var(--sunken)}
+.ti-wl button i{width:12px;height:12px;border-radius:3px;background:var(--c);flex:none}
+.ti-wl button b{margin-left:auto;font-variant-numeric:tabular-nums}
+.ti-big{font-size:38px;font-weight:900;line-height:1;color:var(--bc)}
+.ti-big+small{color:var(--muted);font-size:12.5px;font-weight:600}
+/* tabela de cobrança e mapa de calor */
+.ti-seg{display:inline-flex;gap:4px;margin-left:auto;background:var(--sunken);padding:3px;border-radius:999px}
+.ti-seg button{border:0;background:none;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:inherit}
+.ti-seg button.on{background:#8d1d31;color:#fff}
+.ti-ct{width:100%;border-collapse:separate;border-spacing:3px;font-size:13px}
+.ti-ct th{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:9px 8px;border-radius:6px;background:var(--sunken);color:var(--muted);text-align:center;cursor:pointer;white-space:nowrap}
+.ti-ct th:first-child{text-align:left;background:none}
+.ti-ct th[data-hc]{background:var(--hc);color:#fff}
+.ti-ct th.ord::after{content:' ▾'}
+.ti-ct td{padding:8px;text-align:center;border-radius:6px;font-weight:800;font-variant-numeric:tabular-nums}
+.ti-ct td:first-child{text-align:left;font-weight:700;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ti-ct td:first-child small{display:block;font-size:10.5px;color:var(--muted);font-weight:600}
+.ti-ct td.clk{cursor:pointer}.ti-ct td.clk:hover{outline:2px solid #8d1d31;outline-offset:-2px}
+.ti-ct tr.tot td{border-top:2px solid var(--line);background:var(--sunken)}
+.ti-pill{display:inline-block;min-width:52px;padding:2px 8px;border-radius:999px;font-size:12px}
+.ti-hm{table-layout:fixed}.ti-hm th{white-space:normal;line-height:1.2;font-size:10.5px}.ti-hm th:first-child{width:190px}.ti-hm td{height:46px;padding:6px 4px}
+.ti-hm td small{display:block;font-size:10px;font-weight:600;opacity:.85}
+.ti-al{display:grid;gap:10px}
+.ti-al>div{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));background:linear-gradient(90deg,color-mix(in srgb,var(--c) 9%,var(--surface)),var(--surface))}
+.ti-al>div>i{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--c);color:#fff;font-style:normal;font-weight:900}
+.ti-al b.t{display:block;font-size:13.5px}.ti-al small{color:var(--muted);font-size:12px}
+.ti-al .n{font-size:24px;font-weight:900;color:var(--c);font-variant-numeric:tabular-nums}
+.ti-al button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;color:inherit}
+.ti-al button:hover{border-color:var(--c)}
+@media (max-width:900px){.ti-b1{grid-template-columns:minmax(0,1fr)}.ti-kg{grid-template-columns:minmax(0,1fr)}.ti-k .sp{display:none}}
 .tgrid .tw2{grid-column:1/-1}
 .trk{display:grid;gap:11px}.trk>div{display:grid;grid-template-columns:minmax(84px,150px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;font-weight:700}.trk>div>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trk>div>span small{display:block;font-size:10.5px;color:var(--muted);font-weight:600}
 .trk i{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--c) var(--w),var(--sunken) var(--w));border:1px solid var(--line)}.trk b{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}.trk b small{color:var(--muted);font-weight:600;margin-left:4px}
@@ -2072,25 +2134,30 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="ct-teste" role="status"><b>TELA EM TESTE</b><span>Em validação: os números ainda estão sendo conferidos e podem mudar. Não use para decisões ou cobranças.</span></div>
     <div class="ubar"><div class="ubar-t"><h2>Índice de reincidência de trafos</h2><span class="tbarSub"></span></div><div class="ubar-r"><button type="button" class="ufunil" data-tfunil aria-label="Abrir filtros" title="Filtros"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg><span class="ufn" data-tfn hidden></span></button></div></div>
     <div class="ativos ativosT"></div>
-    <div class="dkg" id="tiKpis"></div>
-    <!-- 1 · cobrar agora: quem precisa de serviço, por quê e onde -->
-    <div class="tgrid" id="tiCob"></div>
-    <!-- 2 · evolução: índice mês a mês e o detalhe do mês escolhido -->
-    <div class="tgrid">
+    <div class="tgrid" id="tiCorpo">
+      <nav class="tb-nav" aria-label="Blocos da página"></nav>
+      <div class="gh2"><h3>Como está o índice</h3><small>Resultado do mês escolhido e a tendência do ano</small></div>
+      <div class="ti-b1">
+        <div class="dcard" id="tiWaf"></div>
+        <div class="ti-kg" id="tiK"></div>
+      </div>
+      <div class="gh2"><h3>Quem cobrar</h3><small>Trafos com nota reincidente nos últimos 90 dias e sem serviço concluído depois da última saída</small></div>
+      <div class="dcard gw2"><span class="tb-tag">Tabela de cobrança</span><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18M9 5v14"/></svg></span><div><h4>Trafos a blindar · situação da ação</h4><small id="tiCtSub"></small></div><div class="ti-seg" id="tiCtSeg"><button type="button" data-ct="mun" class="on">Cidade</button><button type="button" data-ct="cau">Causa</button><button type="button" data-ct="cj">Conjunto</button></div></div><div class="tw" style="max-height:none"><table class="ti-ct" id="tiCt"></table></div></div>
+      <div class="dcard"><span class="tb-tag">Alertas</span><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v5M12 18v.5"/></svg></span><div><h4>Pontos de atenção</h4><small id="tiAlSub"></small></div></div><div class="ti-al" id="tiAl"></div></div>
+      <div class="dcard"><span class="tb-tag">Top 10</span><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></span><div><h4>Próximos a blindar</h4><small id="tiTopSub"></small></div></div><div id="tiTop"></div></div>
+      <div class="gh2"><h3>Onde está o problema</h3><small>Cidade × causa dos trafos a blindar · quanto mais escuro, mais trafos</small></div>
+      <div class="dcard gw2"><span class="tb-tag">Mapa de calor</span><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></span><div><h4>Cidade × causa</h4><small id="tiHmSub"></small></div></div><div class="tw" style="max-height:none"><table class="ti-ct ti-hm" id="tiHm"></table></div></div>
       <div class="gh2"><h3>Evolução</h3><small>Clique num mês para ver as cidades e as causas dele</small></div>
-      <div class="dcard gw2"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><h4>Índice mês a mês</h4><small id="tiMesSub"></small></div></div><div id="tiMeses"></div></div>
+      <div class="dcard gw2"><span class="tb-tag">Mês a mês</span><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><h4>Índice mês a mês</h4><small id="tiMesSub"></small></div></div><div id="tiMeses"></div></div>
       <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span><div><h4>Cidades com mais reincidência no mês</h4><small id="tiCidSub"></small></div></div><div id="tiCid"></div></div>
       <div class="dcard"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v5M12 18v.5"/></svg></span><div><h4>Causas das notas reincidentes no mês</h4><small id="tiCauSub"></small></div></div><div id="tiCau"></div></div>
-    </div>
-    <!-- 3 · lista completa para cobrança -->
-    <div class="tgrid">
       <div class="gh2"><h3>Lista completa</h3><small>Todos os trafos para blindagem · clique na linha para montar a cobrança</small></div>
       <div class="dcard gw2"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M12 8v5M12 16v.5"/></svg></span><div><h4>Trafos para blindagem</h4><small id="tiBlSub"></small></div><button type="button" class="btn sm" id="tiBlX" style="margin-left:auto" title="Baixar a lista em Excel">Baixar Excel</button></div>
       <div class="tw" style="max-height:560px"><table class="utab" id="tiBl"><thead><tr><th class="n">#</th><th>Trafo</th><th>Município</th><th>Conjunto</th><th class="n">Clientes</th><th class="n">Saídas 90 dias</th><th class="n">Reincidentes</th><th class="n">CHI 90 dias</th><th>Última saída</th><th>Causa mais comum</th><th>Ação</th></tr></thead><tbody></tbody></table></div></div>
     </div>
     <!-- 4 · cadastros (só para quem atualiza) -->
     <div class="tgrid" id="tiCad">
-      <div class="gh2"><h3>Cadastros</h3><small>Base de dados e ações lançadas pelos supervisores</small></div>
+      <div class="gh2" data-nonum><h3>Cadastros</h3><small>Base de dados e ações lançadas pelos supervisores</small></div>
     <div class="panel gw2" id="tiBase" hidden><div class="phd"><h3>Base de dados</h3><small id="tiBaseSub"></small></div>
       <div class="ct-imp-b"><a class="btn solid" href="#atualizar">Atualizar a base de trafos</a></div>
       <p class="ct-nota" style="margin-top:8px">A base de trafos entra junto com as do SIGA, na tela Atualizar com o SIGA: arraste as interrupções de trafo (data_…) e a BASE AÇÃO TRAFO do mesmo jeito.</p></div>
@@ -8995,6 +9062,7 @@ function trfGavDados(kind,key){
   if(kind==='bs'){const L=E.filter(e=>(e.st==='CONCLUIDO'||e.st==='PARCIAL')&&(gBase(e)||'—')===key);return{t:key==='—'?'Sem base':(typeof iNomeBase==='function'?iNomeBase(key):key),s:'Base · '+L.length+' trafo'+(L.length===1?'':'s')+' blindado'+(L.length===1?'':'s'),h:gGrupo(L,{tituloLista:'Trafos blindados da base'})}}
   if(kind==='cm'){const L=trfCtx.BL.filter(b=>(b.mun||'—')===key);return{t:key,s:L.length+' trafo'+(L.length===1?'':'s')+' a blindar nesta cidade',h:'<div class="gl">'+L.map(b=>'<button type="button" class="gl-i" data-tdet="bl|'+esc(b.t)+'"><span><b class="mono">'+esc(b.t)+'</b>'+(b.acao?'<span class="tef P">'+b.acao+'</span>':'')+'<small>'+b.cl+' clientes · '+esc(b.cau||'—')+'</small></span><span class="r">'+b.re+' reinc. · '+b.s90+' saída'+(b.s90===1?'':'s')+'<small>CHI '+dN(Math.round(b.chi))+'</small></span></button>').join('')+'</div>'}}
   if(kind==='cz'){const L=trfCtx.BL.filter(b=>(b.cau||'Sem causa informada')===key||(key==='Sem causa informada'&&!/[a-z0-9]/i.test(String(b.cau||''))));return{t:key,s:L.length+' trafo'+(L.length===1?'':'s')+' a blindar com esta última causa',h:'<div class="gl">'+L.map((b,i)=>'<button type="button" class="gl-i" data-tdet="bl|'+esc(b.t)+'"><span><b class="mono">'+esc(b.t)+'</b>'+(b.acao?'<span class="tef P">'+b.acao+'</span>':'')+'<small>'+esc(b.mun||'—')+' · '+b.cl+' clientes</small></span><span class="r">'+b.re+' reinc. · '+b.s90+' saída'+(b.s90===1?'':'s')+'<small>CHI '+dN(Math.round(b.chi))+'</small></span></button>').join('')+'</div>'}}
+  if(kind==='tl')return tiGav(key);
   if(kind==='ls'){
     if(key==='bl')return{t:'Próximos a blindar',s:'Nota reincidente nos últimos 90 dias e sem serviço depois da última saída',h:'<div class="gl">'+trfCtx.BL.map((b,i)=>'<button type="button" class="gl-i" data-tdet="bl|'+esc(b.t)+'"><span><b class="mono">TOP '+String(i+1).padStart(2,'0')+'</b> <b class="mono">'+esc(b.t)+'</b>'+(b.acao?'<span class="tef P">'+b.acao+'</span>':'')+'<small>'+esc(b.mun||'—')+' · '+b.cl+' clientes · '+esc(b.cau||'—')+'</small></span><span class="r">'+b.re+' reinc. · '+b.s90+' saída'+(b.s90===1?'':'s')+'<small>CHI '+dN(Math.round(b.chi))+'</small></span></button>').join('')+'</div>'};
     if(key==='nova')return{t:'Pedem nova ação',s:'Reincidiram depois do serviço',h:gLista(cc.filter(e=>e.ef==='R').sort((a,b)=>b.pos-a.pos||b.chiPos-a.chiPos))};
@@ -9187,40 +9255,127 @@ function trfIndicadores(E0,cc,BLc){
      +'<div class="gtm-box">'+bases.map(o=>'<div class="tmb'+(o.n?'':' vz')+'" data-b="'+esc(o.b)+'" data-nome="'+esc(nm(o.b))+'" style="left:50%;top:50%;width:0;height:0;opacity:0"><button type="button" class="tmbh"'+(o.n?' data-tdet="bs|'+esc(o.b)+'" title="Ver os trafos desta base"':' disabled')+'><b>'+esc(nm(o.b))+'</b><small>'+(o.n?o.n+' trafo'+(o.n===1?'':'s')+' · '+ef(o)+' · CHI '+dN(Math.round(o.chi)):'nenhum trafo blindado')+'</small>'+(o.n?'<i>Ver trafos ›</i>':'')+'</button></div>'
        +o.cid.map(c=>'<div class="tmc2 clk" tabindex="0" data-b="'+esc(o.b)+'" data-vn="'+c.n+'" data-vchi="'+Math.round(c.chi)+'" data-tdet="mu|'+esc(c.m)+'" style="left:50%;top:50%;width:0;height:0;opacity:0;background:'+cx(c)+';color:'+txt(c)+'"'+tp(tipC(o.b,c))+'><b>'+esc(c.m)+'</b><small>'+c.n+' trafo'+(c.n===1?'':'s')+' · '+ef(c)+'</small><em>CHI '+dN(Math.round(c.chi))+'</em></div>').join('')).join('')+'</div>'
      +(vaz.length&&bases.length?'<div class="gtm-vz">Sem trafo blindado: '+vaz.map(b=>esc(nm(b))).join(' · ')+'</div>':'')+'<div class="gtm-leg"><span><i style="background:'+T_EF.N.c+'"></i>90% ou mais</span><span><i style="background:'+T_EF.A.c+'"></i>75% a 89%</span><span><i style="background:'+T_EF.R.c+'"></i>abaixo de 75%</span><span><i style="background:#d9ced1"></i>sem concluídos</span></div></div>':vz('Nenhum trafo blindado neste filtro.');
-   Z.splice(iBase,0,card(I.pin,'Bases e cidades','Uma faixa por base, com as cidades dentro · cor = eficiência · clique na base ou na cidade',corpo,'gtmc'))}
+   Z.push(card(I.pin,'Bases e cidades','Uma faixa por base, com as cidades dentro · cor = eficiência · clique na base ou na cidade',corpo,'gtmc'))}
   Z.push(out[2].replace('class="dcard"','class="dcard gw2"'));
   return Z.join('');
 }
 /* Índice de reincidência: blocos de cobrança (top 10, causa, cidade), detalhe do mês e Excel da lista */
 let tiBLX=[];
+/* Trafos no estilo do BI de medidores: numera os blocos (gh2), dá a cor do bloco aos cartões e monta os atalhos */
+const TB_COR=['#2f6fd6','#7b4bd6','#e08a1e','#1f9e8a','#8d1d31','#c0392b'];
+function trfBlocos(root){
+  if(!root)return;let n=0,cor=null;const nav=[];
+  for(const el of root.querySelectorAll(':scope>*')){
+    if(el.classList.contains('gh2')){
+      if(el.hasAttribute('data-nonum')){cor=null;continue}
+      cor=TB_COR[n%TB_COR.length];n++;el.classList.add('tb-blk');el.style.setProperty('--bc',cor);
+      if(!el.id)el.id=(root.id||'tb')+'-b'+n;
+      if(!el.querySelector('.tb-n')){const h=el.querySelector('h3'),sm=el.querySelector('small'),w=document.createElement('div');if(h)w.appendChild(h);if(sm)w.appendChild(sm);el.innerHTML='<span class="tb-n">'+n+'</span>';el.appendChild(w)}
+      nav.push('<a href="#'+el.id+'" style="--bc:'+cor+'" data-tbir="'+el.id+'"><b>'+n+'</b>'+esc((el.querySelector('h3')||{}).textContent||'')+'</a>');continue}
+    if(!cor)continue;
+    const alvo=el.classList.contains('dcard')||el.classList.contains('panel')?[el]:[...el.querySelectorAll(':scope>.dcard,:scope>.panel')];
+    for(const c of alvo){c.dataset.b='1';c.style.setProperty('--bc',cor)}
+  }
+  let nv=root.querySelector(':scope>.tb-nav');if(!nv){nv=document.createElement('nav');nv.className='tb-nav';root.prepend(nv)}
+  nv.innerHTML=nav.join('');
+}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-tbir]');if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.tbir);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
+/* listas para a gaveta (pontos de atenção, mapa de calor, tabela de cobrança, quadradinhos) */
+let tiLS={},tiCtPor='mun',tiCtOrd='chi',tiO=null;
+function tiLista(t,s,L){const id='l'+Object.keys(tiLS).length;tiLS[id]={t,s,L};return id}
+function tiGav(id){const x=tiLS[id];if(!x)return null;const blS=new Set(TR.bl.map(b=>b.t));
+  return{t:x.t,s:x.s,h:x.L.length?'<div class="gl">'+x.L.map(b=>{const k=blS.has(b.t)?'bl|'+b.t:(TR.eqs.some(e=>e.t===b.t)?'t|'+b.t:'');
+    return '<'+(k?'button type="button" data-tdet="'+esc(k)+'"':'div')+' class="gl-i"><span><b class="mono">'+esc(b.t)+'</b>'+(b.acao?'<span class="tef P">'+b.acao+'</span>':'')+'<small>'+esc(b.mun||'—')+(b.cl?' · '+b.cl+' clientes':'')+' · '+esc(b.cau||'—')+'</small></span><span class="r">'+(b.re!=null?b.re+' reinc.':'')+(b.s90!=null?' · '+b.s90+' saída'+(b.s90===1?'':'s'):'')+'<small>'+(b.chi!=null?'CHI '+dN(Math.round(b.chi)):'')+(b.ult?' · última '+dataBR(b.ult).slice(0,5):'')+'</small></span></'+(k?'button':'div')+'>'}).join('')+'</div>':'<div class="tvz">Nenhum trafo.</div>'}}
+function tiSpark(vals,cor){const v=vals.map(x=>x==null?null:x),ok=v.filter(x=>x!=null);if(ok.length<2)return'';const mn=Math.min(...ok),mx=Math.max(...ok),W=120,H=40,st=W/(v.length-1);
+  const pts=v.map((x,i)=>x==null?null:[i*st,H-4-((x-mn)/((mx-mn)||1))*(H-10)]).filter(Boolean);const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');const l=pts[pts.length-1];
+  return '<svg class="sp" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><path d="'+d+' L'+l[0].toFixed(1)+' '+H+' L'+pts[0][0].toFixed(1)+' '+H+' Z" fill="'+cor+'" opacity=".12"/><path d="'+d+'" fill="none" stroke="'+cor+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+l[0].toFixed(1)+'" cy="'+l[1].toFixed(1)+'" r="3" fill="'+cor+'"/></svg>'}
 function tiExtras(o){
-  const {m,N0,okM,okT,BL,E,V}=o;tiBLX=BL;
+  const {m,N0,okM,okT,BL,E,V,ms,pi,I,Ia,Y,ano,idxF}=o;tiBLX=BL;tiLS={};tiO=o;
   trfCtx={E,cc:E.filter(e=>e.st==='CONCLUIDO'),BL};
-  const card=(ic,t,sub,corpo,cls)=>'<div class="dcard'+(cls?' '+cls:'')+'"><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg></span><div><h4>'+t+'</h4><small>'+sub+'</small></div></div>'+corpo+'</div>';
-  const vz=t=>'<div class="tvz">'+t+'</div>',cN=c=>/[a-z0-9]/i.test(String(c||''))?c:'Sem causa informada';
-  const IF='<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',IC='<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',IP='<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>';
-  /* 1 · cobrar agora */
+  const vz=t=>'<div class="tvz">'+t+'</div>',cN=c=>/[a-z0-9]/i.test(String(c||''))?c:'Sem causa informada',nm=mesNome(m),fP=v=>v==null?'–':pct(v);
+  const pl=(n,a,b)=>n+' '+(n===1?a:b);
+  /* ---- 1 · quadradinhos: trafos que falharam no mês ---- */
+  const S=N0.filter(n=>n.d.startsWith(m)&&okM(n.mun)&&okT(n.t)),Re=S.filter(n=>n.re);
+  const porT={};for(const n of S){const x=porT[n.t]||(porT[n.t]={t:n.t,mun:n.mun,cl:n.cl,cau:n.cau,s90:0,re:0,chi:0,ult:n.d});x.s90++;if(n.re)x.re++;x.chi+=n.chi;if(n.d>x.ult)x.ult=n.d;x.cl=Math.max(x.cl,n.cl)}
+  const TT=Object.values(porT).sort((a,b)=>b.re-a.re||b.s90-a.s90||b.chi-a.chi);
+  const g3=TT.filter(x=>x.re>=2),g1=TT.filter(x=>x.re===1),g0=TT.filter(x=>!x.re),tot=TT.length||1;
+  const parts=[{n:'Reincidiu 2 ou mais vezes',L:g3,c:'#8d1d31'},{n:'Reincidiu 1 vez',L:g1,c:'#e08a1e'},{n:'Saiu, mas não reincidiu',L:g0,c:'#2e9e4f'}];
+  let q=parts.map(p=>Math.round(p.L.length/tot*100));const dif=100-q.reduce((a,b)=>a+b,0);q[q.indexOf(Math.max(...q))]+=TT.length?dif:0;
+  const sq=TT.length?parts.flatMap((p,i)=>Array(Math.max(0,q[i])).fill('<i style="--c:'+p.c+'"></i>')).join(''):'';
+  const okP=TT.length?g0.length/TT.length:null;
+  $('tiWaf').innerHTML='<span class="tb-tag">Grade de 100 quadradinhos</span><div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></span><div><h4>Trafos que saíram em '+nm.toLowerCase()+'</h4><small>Cada quadradinho é 1% dos trafos · clique na cor para ver a lista</small></div></div>'
+    +'<div><div class="ti-big">'+fP(okP)+'</div><small>sem reincidência · '+pl(TT.length,'trafo saiu','trafos saíram')+' no mês</small></div>'
+    +(TT.length?'<div class="ti-waf" role="img" aria-label="'+parts.map((p,i)=>p.n+' '+q[i]+'%').join(', ')+'">'+sq+'</div>':vz('Nenhuma saída neste mês.'))
+    +'<div class="ti-wl">'+parts.map(p=>'<button type="button" data-tdet="tl|'+tiLista(p.n,nm+' · '+pl(p.L.length,'trafo','trafos'),p.L)+'" style="--c:'+p.c+'"><i></i>'+p.n+'<b>'+p.L.length+'</b></button>').join('')+'</div>';
+  /* ---- 1 · cartões com tendência ---- */
+  const ant=pi>0?ms[pi-1]:null,Va=ant?V.find(x=>x.m===ant):null;
+  const fimM=(()=>{const[y,mo]=m.split('-').map(Number);return new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10)})(),parc=TR.ult<fimM,txP='<span class="d">mês em andamento · dados até '+dataBR(TR.ult)+'</span>';
+  const Vc=V.map(x=>x.m===TR.ult.slice(0,7)&&TR.ult<fimM?null:x);
+  const dl=(a,b,fmt,pp)=>{if(a==null||b==null)return'<span class="d">sem mês anterior</span>';const d=a-b;if(!d)return'<span class="d">= igual a '+mesNome(ant).toLowerCase()+'</span>';return'<span class="d '+(d>0?'mal':'ok')+'">'+(d>0?'▲ ':'▼ ')+(pp?Math.abs(d*100).toFixed(1).replace('.',',')+' p.p.':fmt(Math.abs(d)))+' vs. '+mesNome(ant).toLowerCase()+'</span>'};
+  const AC=ms.map(x=>{const[y,mo]=x.split('-').map(Number);const f=new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10);return idxF(ano+'-01-01',f<TR.ult?f:TR.ult).v});
+  const kc=v=>v==null?'#6b6a6a':v>=0.6?'#c0392b':v>=0.45?'#e08a1e':'#2e8b4f';
+  const K=(cor,ico,t,v,d,sp,lin)=>'<div class="dcard ti-k" style="--kc:'+cor+'"><h5><i>'+ico+'</i>'+t+'</h5>'+sp+'<div class="v">'+v+'</div>'+d+'<dl>'+lin.map(l=>'<div><dt>'+l[0]+'</dt><dd>'+l[1]+'</dd></div>').join('')+'</dl></div>';
+  $('tiK').innerHTML=K(kc(I.v),'%','Índice do mês',fP(I.v),dl(I.v,Va&&Va.v,null,1),tiSpark(V.map(x=>x.v),kc(I.v)),[['Notas reincidentes',dN(I.num)],['Trafos que falharam',dN(I.den)]])
+    +K('#8d1d31','↻','Notas reincidentes',dN(I.num),parc?txP:dl(I.num,Va&&Va.num,dN),tiSpark(Vc.map(x=>x&&x.num),'#8d1d31'),[['Notas no mês (2+ clientes)',dN(I.notas)],['Participação',I.notas?pct(I.num/I.notas):'–']])
+    +K('#7b4bd6','⚡','Trafos que falharam',dN(I.den),parc?txP:dl(I.den,Va&&Va.den,dN),tiSpark(Vc.map(x=>x&&x.den),'#7b4bd6'),[['Com reincidência no mês',dN(g3.length+g1.length)],['Média de notas por trafo',I.den?(I.notas/I.den).toFixed(2).replace('.',','):'–']])
+    +K(kc(Y.v),'Σ','Acumulado '+ano,fP(Y.v),'<span class="d">de janeiro até '+dataBR(TR.ult)+'</span>',tiSpark(AC,kc(Y.v)),[['Notas reincidentes',dN(Y.num)],['Trafos que falharam',dN(Y.den)]]);
+  /* ---- 2 · tabela de cobrança ---- */
+  tiCtDesenha();
+  /* ---- 2 · pontos de atenção ---- */
+  const lim7=tIsoAdd(TR.ult,-6);
+  const A=[{c:'#c0392b',i:'!',t:'3 ou mais reincidências e sem ação',s:'Saem sem parar e ninguém lançou serviço ainda.',L:BL.filter(b=>b.re>=3&&!b.acao)},
+    {c:'#e08a1e',i:'7d',t:'Saíram de novo na última semana',s:'Nota reincidente entre '+dataBR(lim7)+' e '+dataBR(TR.ult)+'.',L:BL.filter(b=>b.ult>=lim7)},
+    {c:'#7b4bd6',i:'◐',t:'Ação parcial ou pendente parada',s:'Já tem ação lançada, mas o trafo continua saindo.',L:BL.filter(b=>b.acao)},
+    {c:'#2f6fd6',i:'200',t:'Trafos grandes (200+ clientes)',s:'Cada saída deixa muitos clientes sem energia.',L:BL.filter(b=>b.cl>=200)},
+    {c:'#8d1d31',i:'CHI',t:'CHI acima de 5.000 em 90 dias',s:'Os que mais pesam no indicador de continuidade.',L:BL.filter(b=>b.chi>=5000)},
+    {c:'#6b6a6a',i:'?',t:'Causa não identificada',s:'Precisa de inspeção para descobrir o motivo.',L:BL.filter(b=>!/[a-z0-9]/i.test(String(b.cau||''))||/N[AÃ]O IDENTIFIC/i.test(b.cau))}];
+  $('tiAlSub').textContent='Itens para cobrar primeiro · "Ver" abre a lista';
+  $('tiAl').innerHTML=A.map(a=>'<div style="--c:'+a.c+'"><i>'+a.i+'</i><span><b class="t">'+a.t+'</b><small>'+a.s+'</small></span><span class="n">'+a.L.length+'</span><button type="button" data-tdet="tl|'+tiLista(a.t,pl(a.L.length,'trafo','trafos')+' · ordem de urgência',a.L)+'">Ver</button></div>').join('');
+  /* ---- 2 · top 10 ---- */
   const top=BL.slice(0,10);
-  const lista=top.length?'<div class="tlst">'+top.map((b,i)=>'<div class="clk" tabindex="0" data-tdet="bl|'+esc(b.t)+'"><span><b class="mono">TOP '+String(i+1).padStart(2,'0')+'</b> <b class="mono">'+esc(b.t)+'</b>'+(b.acao?' <span class="tef P">'+b.acao+'</span>':'')+'<small>'+esc(b.mun||'—')+' · '+b.cl+' clientes · '+esc(b.cau||'—')+'</small></span><span class="r">'+b.re+' reinc. · '+b.s90+' saída'+(b.s90===1?'':'s')+'<small>CHI '+dN(Math.round(b.chi))+' · última '+dataBR(b.ult).slice(0,5)+'</small></span></div>').join('')+'</div>'+(BL.length>10?'<button type="button" class="tmais clk" data-tdet="ls|bl">+ '+(BL.length-10)+' trafo(s) a mais · ver todos</button>':''):vz('Nenhum trafo precisa de blindagem agora.');
-  const agr=f=>{const g={};for(const b of BL){const k=f(b);const x=g[k]||(g[k]={n:0,chi:0,cl:0});x.n++;x.chi+=b.chi;x.cl+=b.cl}return Object.entries(g).sort((a,b)=>b[1].chi-a[1].chi)};
-  const cz=agr(b=>cN(b.cau)).slice(0,6),mz=agr(b=>b.mun||'—').slice(0,6),mxc=Math.max(1,...cz.map(x=>x[1].chi)),mxm=Math.max(1,...mz.map(x=>x[1].chi));
-  const gCz=cz.length?gRank(cz.map(([k,x])=>({n:k,k:'cz|'+k,s:x.n+' trafo'+(x.n===1?'':'s'),v:dN(Math.round(x.chi)),x:'CHI',w:x.chi/mxc,c:'#711424'}))):vz('Sem dados.');
-  const gMz=mz.length?gRank(mz.map(([k,x])=>({n:k,k:'cm|'+k,s:x.n+' trafo'+(x.n===1?'':'s')+' · '+dN(x.cl)+' clientes',v:dN(Math.round(x.chi)),x:'CHI',w:x.chi/mxm,c:'#a5485b'}))):vz('Sem dados.');
-  $('tiCob').innerHTML='<div class="gh2"><h3>Cobrar agora</h3><small>Trafos com nota reincidente nos últimos 90 dias e sem serviço concluído depois da última saída</small></div>'
-    +card(IF,'Próximos a blindar','Os 10 mais urgentes de '+BL.length+' · clique para montar a cobrança',lista)
-    +'<div class="gstk2">'+card(IC,'O que cobrar: CHI por causa','Última causa de saída dos trafos a blindar · clique para ver os trafos',gCz)+card(IP,'Onde cobrar: CHI por cidade','Cidades com mais CHI entre os trafos a blindar · clique para ver os trafos',gMz)+'</div>';
-  /* 2 · detalhe do mês escolhido */
-  const S=N0.filter(n=>n.d.startsWith(m)&&okM(n.mun)&&okT(n.t)),Re=S.filter(n=>n.re),nm=mesNome(m);
+  $('tiTopSub').textContent='Os 10 mais urgentes de '+BL.length+' · clique para montar a cobrança';
+  $('tiTop').innerHTML=top.length?'<div class="tlst" style="grid-template-columns:minmax(0,1fr)">'+top.map((b,i)=>'<div class="clk" tabindex="0" data-tdet="bl|'+esc(b.t)+'"><span><b class="mono">TOP '+String(i+1).padStart(2,'0')+'</b> <b class="mono">'+esc(b.t)+'</b>'+(b.acao?' <span class="tef P">'+b.acao+'</span>':'')+'<small>'+esc(b.mun||'—')+' · '+b.cl+' clientes · '+esc(cN(b.cau))+'</small></span><span class="r">'+b.re+' reinc. · '+b.s90+' saída'+(b.s90===1?'':'s')+'<small>CHI '+dN(Math.round(b.chi))+' · última '+dataBR(b.ult).slice(0,5)+'</small></span></div>').join('')+'</div>'+(BL.length>10?'<button type="button" class="tmais clk" data-tdet="ls|bl">+ '+(BL.length-10)+' trafo(s) a mais · ver todos</button>':''):vz('Nenhum trafo precisa de blindagem agora.');
+  /* ---- 3 · mapa de calor cidade × causa ---- */
+  const cnt=(L,f)=>{const g={};for(const b of L){const k=f(b);g[k]=(g[k]||0)+1}return Object.entries(g).sort((a,b)=>b[1]-a[1])};
+  const cids=cnt(BL,b=>b.mun||'—').slice(0,10).map(x=>x[0]),caus0=cnt(BL,b=>cN(b.cau)),caus=caus0.slice(0,6).map(x=>x[0]),temOut=caus0.length>6;
+  const colK=b=>caus.includes(cN(b.cau))?cN(b.cau):'Outras';const cols=temOut?[...caus,'Outras']:caus;
+  const cel={};let mxc=1;for(const b of BL){if(!cids.includes(b.mun||'—'))continue;const k=(b.mun||'—')+'§'+colK(b);(cel[k]=cel[k]||[]).push(b)}for(const k in cel)mxc=Math.max(mxc,cel[k].length);
+  const hc=v=>{const t=v/mxc;return t<=0?'':'background:color-mix(in srgb,#8d1d31 '+Math.round(10+t*85)+'%,#fbeef0);color:'+(t>0.45?'#fff':'#5a1020')};
+  $('tiHmSub').textContent='As '+cids.length+' cidades com mais trafos a blindar e as causas mais comuns · clique numa célula para ver os trafos';
+  $('tiHm').innerHTML=BL.length?'<thead><tr><th></th>'+cols.map(c=>'<th title="'+esc(c)+'">'+esc(c.length>16?c.slice(0,15)+'…':c)+'</th>').join('')+'<th>Total</th></tr></thead><tbody>'+cids.map(ci=>{const L=BL.filter(b=>(b.mun||'—')===ci);return '<tr><td title="'+esc(ci)+'">'+esc(ci)+'<small>'+dN(L.reduce((s,b)=>s+b.cl,0))+' clientes</small></td>'+cols.map(c=>{const x=cel[ci+'§'+c]||[];return x.length?'<td class="clk" style="'+hc(x.length)+'" data-tdet="tl|'+tiLista(ci+' · '+c,pl(x.length,'trafo a blindar','trafos a blindar'),x)+'">'+x.length+'<small>CHI '+dN(Math.round(x.reduce((s,b)=>s+b.chi,0)))+'</small></td>':'<td style="color:var(--muted)">–</td>'}).join('')+'<td class="clk" data-tdet="cm|'+esc(ci)+'" style="background:var(--sunken)">'+L.length+'</td></tr>'}).join('')+'</tbody>':'<tbody><tr><td>'+vz('Nenhum trafo para blindagem.')+'</td></tr></tbody>';
+  /* ---- 4 · detalhe do mês escolhido ---- */
   $('tiMesSub').textContent='Notas reincidentes ÷ trafos que falharam · só trafos com 2 ou mais clientes · mês escolhido: '+nm;
   const cid={};for(const n of S){const k=n.mun||'—',x=cid[k]||(cid[k]={num:0,T:new Set()});x.T.add(n.t);if(n.re)x.num++}
   const cl=Object.entries(cid).map(([k,x])=>({k,num:x.num,den:x.T.size,v:x.T.size?x.num/x.T.size:0})).filter(x=>x.num).sort((a,b)=>b.num-a.num||b.v-a.v).slice(0,8),mxn=Math.max(1,...cl.map(x=>x.num));
   $('tiCidSub').textContent=nm+' · notas reincidentes por cidade e o índice dela · clique para ver os trafos a blindar';
-  $('tiCid').innerHTML=cl.length?gRank(cl.map(x=>({n:x.k,k:'cm|'+x.k,s:x.den+' trafo'+(x.den===1?'':'s')+' falharam',v:x.num,x:'índice '+pct(x.v),w:x.num/mxn,c:x.v>=0.6?'#711424':x.v>=0.4?'#a5485b':'#c98a96'}))):vz('Nenhuma nota reincidente neste mês.');
+  $('tiCid').innerHTML=cl.length?gRank(cl.map(x=>({n:x.k,k:'cm|'+x.k,s:pl(x.den,'trafo falhou','trafos falharam'),v:x.num,x:'índice '+pct(x.v),w:x.num/mxn,c:x.v>=0.6?'#711424':x.v>=0.4?'#a5485b':'#c98a96'}))):vz('Nenhuma nota reincidente neste mês.');
   const cs={};for(const n of Re){const k=cN(n.cau),x=cs[k]||(cs[k]={n:0,T:new Set()});x.n++;x.T.add(n.t)}
   const cl2=Object.entries(cs).map(([k,x])=>[k,x.n,x.T.size]).sort((a,b)=>b[1]-a[1]).slice(0,8),mx2=Math.max(1,...cl2.map(x=>x[1]));
-  $('tiCauSub').textContent=nm+' · '+Re.length+' nota'+(Re.length===1?'':'s')+' reincidente'+(Re.length===1?'':'s')+', pela causa informada';
-  $('tiCau').innerHTML=cl2.length?gRank(cl2.map(([k,v,t])=>({n:k,s:t+' trafo'+(t===1?'':'s'),v,x:Re.length?pct(v/Re.length):'',w:v/mx2,c:'#711424'}))):vz('Nenhuma nota reincidente neste mês.');
+  $('tiCauSub').textContent=nm+' · '+pl(Re.length,'nota reincidente','notas reincidentes')+', pela causa informada';
+  $('tiCau').innerHTML=cl2.length?gRank(cl2.map(([k,v,t])=>({n:k,s:pl(t,'trafo','trafos'),v,x:Re.length?pct(v/Re.length):'',w:v/mx2,c:'#711424'}))):vz('Nenhuma nota reincidente neste mês.');
+  trfBlocos($('tiCorpo'));trfBlocos($('tiCad'));
 }
+function tiCtDesenha(){
+  const BL=tiBLX,cN=c=>/[a-z0-9]/i.test(String(c||''))?c:'Sem causa informada';
+  const f=tiCtPor==='mun'?b=>b.mun||'—':tiCtPor==='cau'?b=>cN(b.cau):b=>b.cj||'—';
+  const g={};for(const b of BL){const k=f(b),x=g[k]||(g[k]={k,L:[],sa:[],pe:[],pa:[],re:0,chi:0,cl:0});x.L.push(b);(b.acao==='Parcial'?x.pa:b.acao?x.pe:x.sa).push(b);x.re+=b.re;x.chi+=b.chi;x.cl+=b.cl}
+  const ordF={n:x=>x.L.length,sa:x=>x.sa.length,pe:x=>x.pe.length,pa:x=>x.pa.length,re:x=>x.re,chi:x=>x.chi};
+  const R=Object.values(g).sort((a,b)=>ordF[tiCtOrd](b)-ordF[tiCtOrd](a)||b.chi-a.chi),chiT=BL.reduce((s,b)=>s+b.chi,0)||1,top=R.slice(0,15);
+  const C=[['sa','Sem ação','#c0392b'],['pe','Pendente','#e08a1e'],['pa','Parcial','#7b4bd6']];
+  const mx={};for(const[c]of C)mx[c]=Math.max(1,...top.map(x=>x[c].length));
+  const cor=(c,v)=>{if(!v)return'color:var(--muted)';const t=v/mx[c[0]];return'background:color-mix(in srgb,'+c[2]+' '+Math.round(10+t*70)+'%,var(--surface));color:'+(t>0.55?'#fff':'inherit')};
+  const nome={mun:'Cidade',cau:'Causa',cj:'Conjunto'}[tiCtPor];
+  $('tiCtSub').textContent=BL.length+' trafos a blindar por '+nome.toLowerCase()+' · '+(R.length>15?'as 15 com mais '+({n:'trafos',sa:'trafos sem ação',pe:'pendentes',pa:'parciais',re:'reincidências',chi:'CHI'}[tiCtOrd])+' de '+R.length:'todas')+' · clique no número para ver os trafos, no título para ordenar';
+  const th=(k,t,c)=>'<th data-cto="'+k+'"'+(c?' data-hc style="--hc:'+c+'"':'')+(tiCtOrd===k?' class="ord"':'')+'>'+t+'</th>';
+  const cell=(x,c)=>{const L=x[c[0]];return L.length?'<td class="clk" style="'+cor(c,L.length)+'" data-tdet="tl|'+tiLista(x.k+' · '+c[1],L.length+' trafo(s)',L)+'">'+L.length+'</td>':'<td style="color:var(--muted)">–</td>'};
+  const pill=v=>{const t=v/chiT;return'<span class="ti-pill" style="background:color-mix(in srgb,#8d1d31 '+Math.round(8+Math.min(1,t*4)*60)+'%,var(--surface));color:'+(t>0.12?'#fff':'#8d1d31')+'">'+pct(t)+'</span>'};
+  const tot={k:'Total',L:BL,sa:BL.filter(b=>!b.acao),pe:BL.filter(b=>b.acao&&b.acao!=='Parcial'),pa:BL.filter(b=>b.acao==='Parcial'),re:BL.reduce((s,b)=>s+b.re,0),chi:chiT,cl:BL.reduce((s,b)=>s+b.cl,0)};
+  $('tiCt').innerHTML=BL.length?'<thead><tr><th>'+nome+'</th>'+th('n','Trafos a blindar')+C.map(c=>th(c[0],c[1],c[2])).join('')+th('re','Reincidências')+th('chi','CHI 90 dias')+'<th>% do CHI</th></tr></thead><tbody>'
+    +top.map(x=>'<tr><td title="'+esc(x.k)+'">'+esc(x.k)+'<small>'+dN(x.cl)+' clientes</small></td><td class="clk" data-tdet="tl|'+tiLista(x.k,x.L.length+' trafo(s) a blindar',x.L)+'">'+x.L.length+'</td>'+C.map(c=>cell(x,c)).join('')+'<td>'+dN(x.re)+'</td><td>'+dN(Math.round(x.chi))+'</td><td>'+pill(x.chi)+'</td></tr>').join('')
+    +'<tr class="tot"><td>Total geral</td><td>'+BL.length+'</td>'+C.map(c=>'<td>'+tot[c[0]].length+'</td>').join('')+'<td>'+dN(tot.re)+'</td><td>'+dN(Math.round(chiT))+'</td><td>100%</td></tr></tbody>':'<tbody><tr><td><div class="tvz">Nenhum trafo para blindagem.</div></td></tr></tbody>';
+  document.querySelectorAll('#tiCtSeg [data-ct]').forEach(b=>b.classList.toggle('on',b.dataset.ct===tiCtPor));
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tiCtSeg [data-ct]');if(b){tiCtPor=b.dataset.ct;tiCtDesenha();return}const h=e.target.closest&&e.target.closest('#tiCt [data-cto]');if(h){tiCtOrd=h.dataset.cto;tiCtDesenha()}});
 function tiBaixar(){
   if(typeof XLSX==='undefined'){toast('Aguarde o carregamento e tente de novo.');return}
   const rows=tiBLX.map((b,i)=>({'#':i+1,'Trafo':b.t,'Município':b.mun||'','Conjunto':b.cj||'','Clientes':b.cl,'Saídas 90 dias':b.s90,'Reincidentes':b.re,'CHI 90 dias':Math.round(b.chi),'Última saída':dataBR(b.ult),'Causa mais comum':b.cau||'','Ação':b.acao||'Sem ação'}));
@@ -9253,6 +9408,7 @@ function renderTrf(){
       +'<div class="tleg">'+[['R',cR],['A',cA],['N',cN]].map(([k,v])=>'<div><i style="background:'+T_EF[k].c+'"></i><span>'+T_EF[k].n+'<small>'+(k==='R'?'saiu de novo em até 90 dias após o serviço':k==='A'?'sem saída, ainda dentro dos 90 dias':'90 dias sem nenhuma saída')+'</small></span><b>'+v+'</b><em>'+(cc.length?pct(v/cc.length):'–')+'</em></div>').join('')+'</div></div>'
       +'<div class="tbars">'+[['Concluídos',cc.length,'#711424'],['Parciais',par,'#a5485b'],['Pendentes',pen,'#c9b9bd']].map(([k,v,c])=>'<div><span>'+k+'</span><i style="--w:'+(E0.length?v/E0.length*100:0).toFixed(1)+'%;--c:'+c+'"></i><b>'+v+'</b></div>').join('')+'</div>';
     $('tInd').innerHTML=trfIndicadores(E,E.filter(e=>e.st==='CONCLUIDO'),BL);
+    trfBlocos($('tInd'));
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tInd .gtm').forEach(gTmLayout)));
     /* pequenos múltiplos por município */
     const mm={};for(const e of E0.filter(e=>e.st==='CONCLUIDO'))(mm[e.mun]=mm[e.mun]||[]).push(e);
@@ -9265,17 +9421,13 @@ function renderTrf(){
     const mI=mm=>{const[y,mo]=mm.split('-').map(Number);const f=new Date(Date.UTC(y,mo,0)).toISOString().slice(0,10);return idxF(mm+'-01',f<TR.ult?f:TR.ult)};
     const ms=TR.meses.filter(x=>x.startsWith(ano)),I=mI(m),pi=ms.indexOf(m),Ia=pi>0?mI(ms[pi-1]):null,Y=idxF(ano+'-01-01',TR.ult);
     const fmtP=v=>v==null?'–':pct(v);
-    $('tiKpis').innerHTML=dKpi({k:'bar',t:'Índice do mês',v:fmtP(I.v),dest:1,d:Ia&&Ia.v!=null&&I.v!=null?[(I.v>Ia.v?'▲ ':'▼ ')+Math.abs((I.v-Ia.v)*100).toFixed(1).replace('.',',')+' p.p. vs. '+mesNome(ms[pi-1]).toLowerCase(),I.v>Ia.v?'mal':'ok']:null,l:[['Notas reincidentes',I.num],['Trafos que falharam',I.den]]})
-      +dKpi({k:'ent',t:'Notas reincidentes',v:I.num,l:[['Notas no mês (2+ clientes)',I.notas],['Participação',I.notas?pct(I.num/I.notas):'–']]})
-      +dKpi({k:'total',t:'Trafos que falharam',v:I.den,l:[['Com reincidência no mês',new Set(N0.filter(n=>n.d.startsWith(m)&&n.re&&okM(n.mun)&&okT(n.t)).map(n=>n.t)).size],['Média de notas por trafo',I.den?(I.notas/I.den).toFixed(2).replace('.',','):'–']]})
-      +dKpi({k:'prog',t:'Acumulado '+ano,v:fmtP(Y.v),l:[['Notas reincidentes',dN(Y.num)],['Trafos que falharam',dN(Y.den)]]});
     const V=ms.map(x=>({m:x,...mI(x)})),mx=Math.max(0.01,...V.map(x=>x.v||0)),H=210;
     $('tiMeses').innerHTML='<div class="tcol">'+V.map(x=>'<button type="button" class="tc'+(x.m===m?' cur':'')+'" data-tm="'+x.m+'" title="'+mesNome(x.m)+': '+x.num+' reincidentes ÷ '+x.den+' trafos"><b>'+fmtP(x.v)+'</b><i style="height:'+((x.v||0)/mx*H).toFixed(1)+'px"></i><span>'+mesNome(x.m).slice(0,3)+'</span><small>'+x.num+'/'+x.den+'</small></button>').join('')+'</div>'
       +(TR.ini.slice(5,7)==='01'&&TR.ini.startsWith(ano)?'<p class="tnota">Janeiro usa só as notas do próprio ano: as de out–dez do ano anterior não estão na base, então a janela de 90 dias começa incompleta.</p>':'');
     $('tiMeses').querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{$('t-mes').value=b.dataset.tm;renderTrf()});
     const BL=TR.bl.filter(b=>okM(b.mun)&&okT(b.t));
     $('tiBlSub').textContent=BL.length+' trafo(s) com nota reincidente entre '+dataBR(tIsoAdd(TR.ult,-89))+' e '+dataBR(TR.ult)+', sem serviço concluído depois da última saída';
-    tiExtras({m,N0,okM,okT,BL,E:TR.eqs.filter(e=>okM(e.mun)&&okE(e)),V});
+    tiExtras({m,N0,okM,okT,BL,E:TR.eqs.filter(e=>okM(e.mun)&&okE(e)),V,ms,pi,I,Ia,Y,ano,idxF,mI});
     $('tiBl').querySelector('tbody').innerHTML=BL.length?BL.map((b,i)=>'<tr class="clk" tabindex="0" data-tdet="bl|'+esc(b.t)+'" title="Clique para montar a cobrança"><td class="n muted">'+(i+1)+'</td><td class="nw"><b class="mono">'+esc(b.t)+'</b></td><td>'+esc(b.mun)+'</td><td>'+esc(b.cj)+'</td><td class="n">'+b.cl+'</td><td class="n"><b>'+b.s90+'</b></td><td class="n"><span class="tre">'+b.re+'</span></td><td class="n">'+dN(Math.round(b.chi))+'</td><td class="nw">'+dataBR(b.ult)+'</td><td>'+esc(b.cau)+'</td><td>'+(b.acao?'<span class="tef P">'+b.acao+'</span>':'<span class="tef R">Sem ação</span>')+'</td></tr>').join(''):'<tr><td colspan="11" class="empty">Nenhum trafo para blindagem.</td></tr>';
   }
 }
