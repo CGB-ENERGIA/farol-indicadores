@@ -1765,6 +1765,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="grp">Período</div>
     <div class="fld"><label for="t-mes">Mês do índice</label><select id="t-mes"></select></div>
     <div class="grp">Trafos</div>
+    <div class="fld"><label for="t-sec">Seccional</label><div class="msel" id="t-sec" data-todos="Todas" data-nome="seccional(is)"></div></div>
     <div class="fld"><label for="t-mun">Município</label><div class="msel" id="t-mun" data-todos="Todos" data-nome="município(s)"></div></div>
     <div class="fld"><label for="t-ef">Efetividade</label><div class="msel" id="t-ef" data-todos="Todas" data-nome="efetividade(s)"></div></div>
     <div class="fld"><label for="t-prefx">Prefixo</label><div class="msel" id="t-prefx" data-todos="Todos" data-nome="prefixo(s)"></div></div>
@@ -3100,6 +3101,8 @@ function aplicarListas(){const o=(cad&&cad.listas)||{};
 
   for(const k of Object.keys(CT_BASE_CT))delete CT_BASE_CT[k];Object.assign(CT_BASE_CT,o.baseCt&&typeof o.baseCt==='object'?o.baseCt:CT_BASE_CT_PAD)}
 let db=null, podeSalvar=true, podeEnviar=false, downloads=null;
+/* datas que o Operador pode enviar (vêm do servidor; aos sábados algumas pessoas também enviam a sexta) */
+const envioDatas=()=>{const f=window.__envioDatas;return Array.isArray(f)&&f.length?f:[hojeIso()]};
 let DEF_ULT_VISTA=null,indAnt=null;
 let ULT=null, ordem={k:'pct',dir:1}, cfgBase=null, cad={prefixos:{},feriados:{},folgas:{},feriadosMun:{},aderRegras:{},metas:{},listas:{}}, diasAgg={}, nAvisos=0;
 
@@ -4246,7 +4249,7 @@ function mostrarPagina(){
   if(ind==='def'&&indAnt!=='def'&&DR)defDataRecente();indAnt=ind;
   if(ind==='ups'){pintarTopoUps();renderUPS()}else if(ind==='disp'){pintarAtivos()}else if(ind==='ader'){renderAder()}else if(ind==='ini'){renderIni()}else if(ind==='def'){renderDef()}else if(ind==='prd'){renderPrd()}else if(ind==='trf'){renderTrf()}else if(ind==='mix'){renderMix()}else if(ind==='tm'){renderTm()}
   renderRail();try{topoAtualizar()}catch(e){}
-  if(p==='atualizar'){try{montarBanco()}catch(e){}$('opNota').hidden=!(podeEnviar&&!podeSalvar)}
+  if(p==='atualizar'){try{montarBanco()}catch(e){}$('opNota').hidden=!(podeEnviar&&!podeSalvar);if(podeEnviar&&!podeSalvar){const D=envioDatas();$('opNota').innerHTML='Seu acesso é de <b>Operador</b>: você envia e salva só o <b>COI '+(D.length>1?'de hoje ('+dataBR(D[0])+') ou de sexta-feira ('+dataBR(D[1])+')':'do dia atual')+'</b>. MAN, FIS e OBRAS e qualquer outro dado ficam fechados para o seu acesso.'+(D.length>1?' <b>Hoje é sábado:</b> você pode atualizar a produção COI de sexta. O que já foi salvo dos outros dias continua como está.':'')}}
   if(p==='contingencia'||p==='prazos')ctMostrar();else if(p==='conferencia')ctCarregar(false);
   if(p==='mix-causa')acMostrar();
   if(p==='not-painel'||p==='not-lista')ntMostrar();
@@ -4342,7 +4345,7 @@ function msInit(el){
 function msSel(id){const st=$(id).msel;return st&&st.sel.size?st.sel:null}
 function msTxt(id){const s=msSel(id);return s?[...s].join(', '):''}
 document.addEventListener('click',()=>document.querySelectorAll('.msel-p').forEach(p=>p.hidden=true));document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.msel-p').forEach(p=>p.hidden=true)});
-['f-dia','f-base','f-ger','f-est','f-tipo','p-ger','p-ct','p-base','p-tipo','p-rec','u-mes','a-ger','a-base','a-est','a-tipo','a-rec','i-base','i-tipo','i-rec','q-base','q-tipo','x-base','x-tipo','t-mun','t-ef','t-prefx','d-pri','d-tat','d-dist','d-tipo','d-ger','d-pep','d-mun','d-resp','u-base','u-tipo','u-coord','u-rec'].forEach(id=>msInit($(id)));
+['f-dia','f-base','f-ger','f-est','f-tipo','p-ger','p-ct','p-base','p-tipo','p-rec','u-mes','a-ger','a-base','a-est','a-tipo','a-rec','i-base','i-tipo','i-rec','q-base','q-tipo','x-base','x-tipo','t-sec','t-mun','t-ef','t-prefx','d-pri','d-tat','d-dist','d-tipo','d-ger','d-pep','d-mun','d-resp','u-base','u-tipo','u-coord','u-rec'].forEach(id=>msInit($(id)));
 function opts(sel,vals,todos,lbl){
   if(sel.msel){sel.msel.setOpts(vals,lbl);return}
   const atual=sel.value;
@@ -5784,9 +5787,9 @@ $('b-limpar').onclick=()=>{pendentes=[];atualizarLocais()};
 $('b-salvar').onclick=async()=>{
   if(!db)return;
   if(!podeSalvar){ /* Operador: só o COI do dia atual */
-    if(!podeEnviar)return;const hj=hojeIso();
-    const ruim=pendentes.filter(p=>!p.erro).find(p=>p.fonte!=='COI'||p.ajuste||p.escala||(p.datas||[]).some(d=>d!==hj)||(p.banco&&Object.keys(p.banco.dias).some(d=>d!==hj)));
-    if(ruim){$('envio-msg').innerHTML='<div class="note warn">Seu acesso só envia o <b>COI do dia atual</b> ('+dataBR(hj)+'). O arquivo <b>'+esc(ruim.nome)+'</b> não é desse tipo, então nada foi salvo. Tire-o da lista (Descartar) e envie só o COI de hoje.</div>';return}
+    if(!podeEnviar)return;const DOK=envioDatas(),dOk=d=>DOK.includes(d);
+    const ruim=pendentes.filter(p=>!p.erro).find(p=>p.fonte!=='COI'||p.ajuste||p.escala||(p.datas||[]).some(d=>!dOk(d))||(p.banco&&Object.keys(p.banco.dias).some(d=>!dOk(d))));
+    if(ruim){$('envio-msg').innerHTML='<div class="note warn">Seu acesso só envia o <b>COI '+(DOK.length>1?'de hoje ou de sexta-feira':'do dia atual')+'</b> ('+DOK.map(dataBR).join(' ou ')+'). O arquivo <b>'+esc(ruim.nome)+'</b> não é desse tipo, então nada foi salvo. Tire-o da lista (Descartar) e envie só o COI '+(DOK.length>1?'dessas datas':'de hoje')+'.</div>';return}
   }
   const btn=$('b-salvar');btn.disabled=true;btn.textContent='Salvando…';
   let n=0,erro=null,erroArq='',ctAvisos=[],defFeito=0,tatFeito=0;const totS=pendentes.filter(p=>!p.erro).length;
@@ -9081,7 +9084,11 @@ MXF.concat(['x-di','x-df']).forEach(id=>$(id).addEventListener('change',()=>{if(
 let trfAcMan=null;
 let TH=null,trfDocs={},trfAcDb=null,trfLocalN=null,trfLocalA=null,TR=null,ordemT={k:'pos',dir:-1};
 const T_EF={R:{n:'Reincidente',c:'#c8102e'},A:{n:'Em observação',c:'#d98a00'},N:{n:'Não reincidente',c:'#2a8f30'}};
-const TF=['t-mun','t-ef','t-prefx'],TF_NOME={'t-mun':'Município','t-ef':'Efetividade','t-prefx':'Prefixo'};
+const TF=['t-sec','t-mun','t-ef','t-prefx'],TF_NOME={'t-sec':'Seccional','t-mun':'Município','t-ef':'Efetividade','t-prefx':'Prefixo'};
+/* seccional do trafo: a da última interrupção na base; sem interrupção, a da base de ações (sigla da base) */
+const T_SECNOME={'PRES DUTRA':'Presidente Dutra','PRESIDENTE DUTRA':'Presidente Dutra','ITAPECURU':'Itapecuru','ITAPECURU MIRIM':'Itapecuru'},T_BASESEC={PDS:'Pedreiras',BCB:'Bacabal',ITM:'Itapecuru',PDT:'Presidente Dutra',STI:'Santa Inês',BDC:'Barra do Corda'};
+const tSec=s=>{const k=String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();if(!k||k==='UNDEFINED'||/^-+$/.test(k))return '';return T_SECNOME[k]||tMun(k)};
+let trfSecF=null;const trfOkS=t=>!trfSecF||trfSecF.has((TR&&TR.secT[t])||'-');
 /* prefixos das equipes que trabalharam no trafo (um trafo pode ter mais de um; sem equipe informada = '-') */
 const tPrefs=e=>{const L=[...new Set(String(e.eq||'').split(/[,;]/).map(hierChave).filter(Boolean))];return L.length?L:['-']};
 const tPrefNome=k=>k==='-'?'Sem prefixo informado':k;
@@ -9152,7 +9159,7 @@ function trfNotasBrutas(){
 }
 function montarTrf(){
   if(!TH)return;
-  const N=trfNotasBrutas().filter(n=>n[3]>=2&&n[0]&&!/^(N\/?D|-+|0+)$/i.test(String(n[0]).trim())).map(n=>({t:n[0],i:n[1],d:n[1].slice(0,10),f:n[2],cl:n[3],chi:n[4],mun:tMun(n[5]),cj:n[6],cau:n[7],sub:n[8],nr:n[9],prog:/PROGRAMAD/i.test(n[7])}));
+  const N=trfNotasBrutas().filter(n=>n[3]>=2&&n[0]&&!/^(N\/?D|-+|0+)$/i.test(String(n[0]).trim())).map(n=>({t:n[0],i:n[1],d:n[1].slice(0,10),f:n[2],cl:n[3],chi:n[4],mun:tMun(n[5]),cj:n[6],cau:n[7],sub:n[8],nr:n[9],sec:tSec(n[10]),prog:/PROGRAMAD/i.test(n[7])}));
   N.sort((a,b)=>a.i<b.i?-1:a.i>b.i?1:0);
   /* nota reincidente: 2ª ou mais no mesmo trafo dentro de 90 dias da nota anterior;
      o 1º desligamento programado após a falha é abonado, os seguintes contam */
@@ -9181,7 +9188,8 @@ function montarTrf(){
     bl.push({t,mun:last.mun,cj:last.cj,s90:r90.length,re:re.length,chi:r90.reduce((s,n)=>s+n.chi,0),cl:Math.max(...L.map(n=>n.cl)),ult:last.d,cau:Object.entries(cz).sort((a,b)=>b[1]-a[1])[0][0],acao:e?(e.some(a=>a.st==='PARCIAL')?'Parcial':'Pendente'):''})}
   bl.sort((a,b)=>b.re-a.re||b.s90-a.s90||b.chi-a.chi);
   const meses=[...new Set(N.map(n=>n.d.slice(0,7)))].sort();
-  TR={N,P,ult,ano,eqs,bl,meses,ini:N.length?N[0].d:''};
+  const secT={};for(const n of N)if(n.sec)secT[n.t]=n.sec;for(const e of eqs)if(!secT[e.t]&&T_BASESEC[e.bs])secT[e.t]=T_BASESEC[e.bs];
+  TR={N,P,ult,ano,eqs,bl,meses,secT,ini:N.length?N[0].d:''};
   preencherFiltrosTrf();if(indAtual()==='trf')renderTrf();renderInicio();
 }
 
@@ -9205,6 +9213,7 @@ function trfMesIdx(m){const[y,mo]=m.split('-').map(Number);const f=new Date(Date
 function preencherFiltrosTrf(){
   const keep=(id,vals,todos,lb)=>{const v=$(id).value;opts($(id),vals,todos,lb);if(v&&vals.includes(v))$(id).value=v};
   const pm=$('t-mes').value,ms=TR.meses.slice().reverse();opts($('t-mes'),ms,null,mesNome);$('t-mes').value=pm&&ms.includes(pm)?pm:ms[0]||'';
+  opts($('t-sec'),[...new Set(Object.values(TR.secT))].sort((a,b)=>a.localeCompare(b,'pt-BR')).concat(Object.keys(TR.secT).length<new Set(TR.eqs.map(e=>e.t).concat(TR.bl.map(b=>b.t))).size?['-']:[]),'Todas',k=>k==='-'?'Sem seccional informada':k);
   keep('t-mun',[...new Set(TR.eqs.map(e=>e.mun).concat(TR.bl.map(b=>b.mun)).filter(Boolean))].sort(),'Todos');
   {const ks=Object.keys(T_EF).concat(['P']);opts($('t-ef'),ks,'Todas',k=>k==='P'?'Não concluídos':T_EF[k].n)}
   {const ks=[...new Set(TR.eqs.flatMap(tPrefs))].sort((a,b)=>(a==='-')-(b==='-')||a.localeCompare(b));opts($('t-prefx'),ks,'Todos',tPrefNome)}
@@ -9490,7 +9499,7 @@ function trfIndicadores(E0,cc,BLc){
    Z.push(card('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>','Antes × depois do serviço','Trafos concluídos com os 90 dias completos ('+W.length+')',W.length?'<div class="tbig"><b class="'+(red!=null&&red>0?'ok':'mal')+'">'+(red==null?'–':(red>0?'−':red<0?'+':'')+pct(Math.abs(red)))+'</b><span>de variação nas saídas depois do serviço</span></div><div class="gcol2">'+colPar('Saídas',sa,sp,dN)+colPar('CHI',ca,cp,dN)+'</div><button type="button" class="tver" data-tdet="cmp|x">Ver trafo a trafo</button>':vz('Ainda não há trafo com os 90 dias completos.')))}
   /* 3 · evolução */
   Z.push(sec('Evolução','Mês a mês'));
-  {const ms=(TR.meses||[]).filter(x=>String(x).startsWith(TR.ano)),V=ms.map(m=>{const S=(TR.N||[]).filter(n=>n.d&&n.d.slice(0,7)===m),num=S.filter(n=>n.re).length,den=new Set(S.map(n=>n.t)).size;return{m,num,den,v:den?num/den:null}}).filter(x=>x.v!=null);
+  {const ms=(TR.meses||[]).filter(x=>String(x).startsWith(TR.ano)),V=ms.map(m=>{const S=(TR.N||[]).filter(n=>n.d&&n.d.slice(0,7)===m&&trfOkS(n.t)),num=S.filter(n=>n.re).length,den=new Set(S.map(n=>n.t)).size;return{m,num,den,v:den?num/den:null}}).filter(x=>x.v!=null);
    let corpo=vz('Sem dados de reincidência por mês.');
    if(V.length){const W0=360,H0=176,x0=46,x1=W0-18,yb=H0-28,Hh=H0-56,mx=nice(Math.max(.1,...V.map(x=>x.v))*1.08),px=i=>V.length===1?(x0+x1)/2:x0+12+i*(x1-x0-24)/(V.length-1),py=v=>yb-Hh*v/mx,pico=Math.max(...V.map(z=>z.v));
     const P=V.map((x,i)=>[px(i),py(x.v)]),dC=curva(P),ul=V.length-1,iPk=V.findIndex(z=>z.v===pico),perto=iPk!==ul&&Math.abs(px(iPk)-px(ul))<64;
@@ -9645,14 +9654,15 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#ti
 function renderTrf(){
   if(!TR)return;
   const p=pag().id,F={};for(const id of TF){const v=msSel(id);if(v)F[id]=v}
-  const at=TF.filter(id=>F[id]).map(id=>[id,TF_NOME[id],[...F[id]].map(k=>id==='t-ef'?(T_EF[k]?T_EF[k].n:'Não concluídos'):id==='t-prefx'?tPrefNome(k):k).join(', ')]);
+  const at=TF.filter(id=>F[id]).map(id=>[id,TF_NOME[id],[...F[id]].map(k=>id==='t-ef'?(T_EF[k]?T_EF[k].n:'Não concluídos'):id==='t-prefx'?tPrefNome(k):id==='t-sec'&&k==='-'?'Sem seccional informada':k).join(', ')]);
   const chips=(p==='trf-indice'?'<span class="chipf"><small>Mês</small>'+mesNome($('t-mes').value)+'</span>':'<span class="chipf"><small>Ações</small>'+TR.ano+'</span>')+at.map(c=>'<span class="chipf"><small>'+c[1]+'</small>'+esc(c[2])+'<button type="button" data-tirat="'+c[0]+'" aria-label="Remover filtro">✕</button></span>').join('');
   document.querySelectorAll('.ativosT').forEach(x=>{x.innerHTML=chips;x.querySelectorAll('[data-tirat]').forEach(b=>b.onclick=()=>{$(b.dataset.tirat).value='';$(b.dataset.tirat).classList.remove('on');renderTrf()})});
   const n=at.length;$('filtrosN').hidden=!n;$('filtrosN').textContent=n;document.querySelectorAll('[data-tfn]').forEach(x=>{x.hidden=!n;x.textContent=n});
-  document.querySelectorAll('.tbarSub').forEach(x=>x.innerHTML='Seccional Bacabal · interrupções de trafo (2 ou mais clientes) de '+dataBR(TR.ini)+' a <b>'+dataBR(TR.ult)+'</b>');
+  trfSecF=F['t-sec']||null;
+  document.querySelectorAll('.tbarSub').forEach(x=>x.innerHTML=(F['t-sec']?'Seccional '+esc([...F['t-sec']].map(k=>k==='-'?'sem seccional':k).join(', ')):'Todas as seccionais')+' · interrupções de trafo (2 ou mais clientes) de '+dataBR(TR.ini)+' a <b>'+dataBR(TR.ult)+'</b>');
   const okM=m=>!F['t-mun']||F['t-mun'].has(m);
   /* prefixo: só os trafos em que a equipe escolhida tem ação lançada */
-  const okE=e=>!F['t-prefx']||tPrefs(e).some(k=>F['t-prefx'].has(k)),tP=F['t-prefx']?new Set(TR.eqs.filter(okE).map(e=>e.t)):null,okT=t=>!tP||tP.has(t);
+  const okE=e=>trfOkS(e.t)&&(!F['t-prefx']||tPrefs(e).some(k=>F['t-prefx'].has(k))),tP=F['t-prefx']?new Set(TR.eqs.filter(okE).map(e=>e.t)):null,okT=t=>trfOkS(t)&&(!tP||tP.has(t));
   if(p==='trf-painel'){
     $('periodoTxt').textContent='Ações '+TR.ano;
     const E0=TR.eqs.filter(e=>okM(e.mun)&&okE(e)),E=E0.filter(e=>!F['t-ef']||[...F['t-ef']].some(k=>k==='P'?e.st!=='CONCLUIDO':e.ef===k));
@@ -9766,7 +9776,7 @@ montarTrf=cargaEmbrulhar('montarTrf',montarTrf);montarBanco=cargaEmbrulhar('mont
   downloads=await claude.use('downloads');
   const user=await claude.use('user');
   db=await claude.use('db');
-  if(window.FAROL_WEB){try{podeSalvar=await user.canEdit()}catch(e){podeSalvar=false}try{podeEnviar=!podeSalvar&&!!user.canSend&&await user.canSend()}catch(e){podeEnviar=false}}else podeSalvar=true; /* na web o nível do login decide; no artefato o perfil é fixo de administrador */
+  if(window.FAROL_WEB){try{podeSalvar=await user.canEdit()}catch(e){podeSalvar=false}try{podeEnviar=!podeSalvar&&!!user.canSend&&await user.canSend();if(podeEnviar&&user.sendDates)window.__envioDatas=user.sendDates()}catch(e){podeEnviar=false}}else podeSalvar=true; /* na web o nível do login decide; no artefato o perfil é fixo de administrador */
   mostrarPagina();
   if(!db){mostrarPagina();return}
   const timer=setTimeout(()=>toast('Base compartilhada demorando a responder. Mostrando o histórico.'),10000);

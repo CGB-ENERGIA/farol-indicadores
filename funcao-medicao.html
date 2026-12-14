@@ -2979,7 +2979,7 @@ body.fm-capt #aviso-manut{display:none!important}
           <label class="search"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Buscar série, equipe, depósito, nota ou material" aria-label="Buscar medidor"><kbd>/</kbd></label>
           <button class="btn" id="copy" type="button"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>Copiar para o Excel</button>
         </div>
-        <div class="tw"><table class="utab"><thead><tr><th>Nº de série</th><th>Equipe</th><th>Depósito</th><th class="r">Dias</th><th>Status</th></tr></thead><tbody id="list"></tbody></table></div>
+        <div class="tw"><table class="utab"><thead><tr id="list-hd"><th>Nº de série</th><th>Equipe</th><th>Depósito</th><th class="r">Dias</th><th>Status</th></tr></thead><tbody id="list"></tbody></table></div>
         <div class="more-row" id="more-row"></div>
       </div>
       <aside class="panel detail" id="detail" aria-live="polite"></aside>
@@ -5790,14 +5790,15 @@ function filteredList() {
   return l.slice().sort((a, b) => rank[a.st] - rank[b.st] || (b.dias ?? 0) - (a.dias ?? 0));
 }
 function renderList() {
-  const l = filteredList();
+  const l = filteredList(), obsCol = tabVis() === "notif"; /* Notificados: coluna Observações editável na própria lista */
+  if ($("list-hd")) $("list-hd").innerHTML = `<th>Nº de série</th><th>Equipe</th><th>Depósito</th><th class="r">Dias</th><th>Status</th>${obsCol ? "<th>Observações</th>" : ""}`;
   $("list-count").textContent = `${fmt(l.length)} medidores · piores primeiro`;
   if (!l.length) {
-    $("list").innerHTML = `<tr><td colspan="5"><div class="empty">Nenhum medidor encontrado. Tente outro número ou limpe os filtros.</div></td></tr>`;
+    $("list").innerHTML = `<tr><td colspan="${obsCol ? 6 : 5}"><div class="empty">Nenhum medidor encontrado. Tente outro número ou limpe os filtros.</div></td></tr>`;
     $("more-row").innerHTML = ""; renderDetail(null); return;
   }
   $("list").innerHTML = l.slice(0, state.shown).map(r => `<tr class="click st-${r.st}${r.urg ? " urg" : ""}" data-id="${esc(r.serie)}" aria-selected="${state.sel === r.serie}">
-      <td class="serial">${esc(r.serie)}${tratOf(state.tab, r.serie) ? `<small class="trat-dot" title="Tem tratativa">✎ tratativa</small>` : ""}</td><td class="name">${esc(title(r.equipe))}${FORA_SIT(r.sit) ? `<small><span class="sit-tag">Equipe: ${esc(sitLbl(r.sit))}</span></small>` : ""}${r.emNota ? `<small><span class="nota-tag">Instalado em nota ${esc(r.emNota.os)}</span></small>` : ""}${r.urg ? `<small><span class="urg-tag">Notificado${r.dn != null ? ` há ${r.dn} d` : ""} · instalar já</span></small>` : ""}</td><td style="font-size:12.5px">${esc(r.dep)}</td><td class="r">${r.dias ?? "–"}</td><td><span class="pill">${ST[r.st]}</span></td></tr>`).join("");
+      <td class="serial">${esc(r.serie)}${tratOf(state.tab, r.serie) ? `<small class="trat-dot" title="Tem tratativa">✎ tratativa</small>` : ""}</td><td class="name">${esc(title(r.equipe))}${FORA_SIT(r.sit) ? `<small><span class="sit-tag">Equipe: ${esc(sitLbl(r.sit))}</span></small>` : ""}${r.emNota ? `<small><span class="nota-tag">Instalado em nota ${esc(r.emNota.os)}</span></small>` : ""}${r.urg ? `<small><span class="urg-tag">Notificado${r.dn != null ? ` há ${r.dn} d` : ""} · instalar já</span></small>` : ""}</td><td style="font-size:12.5px">${esc(r.dep)}</td><td class="r">${r.dias ?? "–"}</td><td><span class="pill">${ST[r.st]}</span></td>${obsCol ? `<td><input class="pr-ob" data-trat="novos" data-k="${esc(r.serie)}" value="${esc(tratOf("novos", r.serie))}" placeholder="Adicionar…" aria-label="Observações do medidor ${esc(r.serie)}" list="pr-quick"></td>` : ""}</tr>`).join("");
   $("more-row").innerHTML = l.length > state.shown ? `<button type="button" class="btn" id="more">Mostrar mais ${fmt(Math.min(50, l.length - state.shown))} de ${fmt(l.length - state.shown)}</button>` : "";
   const cur = l.find(r => r.serie === state.sel) || l[0];
   state.sel = cur.serie; renderDetail(cur); markSel();
@@ -7107,7 +7108,20 @@ document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const
 /* quem só visualiza na Central: vê e exporta tudo, mas não grava (tratativas e planilhas) */
 if (!window.FM_EDITA) {
   document.body.classList.add("fm-leitura");
-  document.addEventListener("focusin", e => { const el = e.target.closest && e.target.closest("[data-trat]"); if (!el || el.readOnly) return; el.readOnly = true; el.title = "Só Administrador ou Operador grava tratativas."; toast("Seu acesso é de visualização: a tratativa não pode ser alterada."); });
+  /* Observações de Notificados e de Presos em nota: qualquer usuário logado registra (só esse campo, um medidor/nota por vez) */
+  const obsLivre = t => t === "presos" || (t === "novos" && tabVis() === "notif");
+  const OBSQ = {};
+  saveTrat = function (t, k, v, msgId) {
+    const say = txt => { const el = $(msgId); if (el) el.textContent = txt; };
+    if (!obsLivre(t)) { say("Seu acesso é de visualização: esta tratativa não pode ser alterada."); return; }
+    const key = tk(k); v = String(v || "").trim();
+    if ((TRAT[t][key] || "") === v) return;
+    TRAT[t][key] = v; say("Salvando…");
+    OBSQ[t] = (OBSQ[t] || Promise.resolve()).then(() => fetch("/api/fm-obs", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t, k: key, v }) }))
+      .then(r => { if (!r.ok) throw 0; const h = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); say("Salvo às " + h + "."); toast("Observação salva às " + h + "."); })
+      .catch(() => { say("Não consegui salvar a observação. Tente de novo."); toast("Não consegui salvar a observação. Tente de novo."); });
+  };
+  document.addEventListener("focusin", e => { const el = e.target.closest && e.target.closest("[data-trat]"); if (!el || el.readOnly || obsLivre(el.dataset.trat)) return; el.readOnly = true; el.title = "Só Administrador ou Operador grava tratativas."; toast("Seu acesso é de visualização: a tratativa não pode ser alterada."); });
   const rb = renderBases;
   renderBases = function () { rb(); const t = document.querySelector('section[data-view="bases"] .bd-top'); if (t && !t.querySelector(".fmc-leit")) t.insertAdjacentHTML("beforeend", '<p class="fmc-leit">Seu acesso na Central é de visualização: você pode ver as observações e exportar as bases. Para inserir planilhas, peça acesso de Administrador ou Operador.</p>'); };
 }

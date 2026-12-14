@@ -114,7 +114,7 @@
     use: function (nome) {
       return pronto.then(function () {
         if (nome === 'db') return { collection: colecao };
-        if (nome === 'user') return { canEdit: function () { return Promise.resolve(!!sessao.pode_editar); }, canSend: function () { return Promise.resolve(!!sessao.pode_enviar); }, nome: sessao.nome, nivel: sessao.nivel };
+        if (nome === 'user') return { canEdit: function () { return Promise.resolve(!!sessao.pode_editar); }, canSend: function () { return Promise.resolve(!!sessao.pode_enviar); }, sendDates: function () { return (sessao.envio_datas || []).slice(); }, nome: sessao.nome, nivel: sessao.nivel };
         if (nome === 'downloads') return {
           save: function (o) {
             return new Promise(function (res) {
