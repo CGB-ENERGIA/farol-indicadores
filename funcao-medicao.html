@@ -5387,18 +5387,26 @@ let EQUIPES = EQUIPES0, equipesAt = EQUIPES_AT;
 const SITL = { FERIAS: "Férias", DEMITIDO: "Desligada", "AF.PREVIDENCIA": "Afastada (INSS)" };
 const sitLbl = s => SITL[s] || title(s);
 const FORA_SIT = s => s && TN(s) !== "ATIVO" && s !== "0";
+/* base de Depósitos: nome da base e do processo no mesmo padrão do Power BI */
+const EQ_BASE = { "ITAPECURU": "ITAPECURU MIRIM", "PDT": "PRESIDENTE DUTRA", "BCB": "BACABAL", "PDS": "PEDREIRAS", "STI": "SANTA INES", "ITM": "ITAPECURU MIRIM" };
+const eqBase = v => { const b = TN(v); return EQ_BASE[b] || b; };
+const EQ_PROC = { PLANTAO: "PLANTÃO", FISCALIZACAO: "FISCALIZAÇÃO", "LIGACAO NOVA": "LIGAÇÃO NOVA", "OBRAS E MANUTENCAO": "OBRAS E MANUTENÇÃO", "CORTE E RELIGACAO": "CORTE E RELIGA", NOTIFICACAO: "NOTIFICAÇÃO" };
+const eqProc = v => { const p = TN(v); return p ? (EQ_PROC[p] || p) : ""; };
+/* a base de Depósitos manda: supervisor, coordenador, equipe, processo e base saem dela; o Power BI só vale onde ela não tem o dado */
 function applyEquipes() {
   const m = new Map(EQUIPES.map(e => [TN(e.d), e]));
   for (const t of ["novos", "retirados"]) SETS[t].forEach(r => {
-    if (!r._o) r._o = { sup: r.sup, coord: r.coord, equipe: r.equipe, base: r.base };
+    if (!r._o) r._o = { sup: r.sup, coord: r.coord, equipe: r.equipe, base: r.base, proc: r.proc };
+    if (!("proc" in r._o)) r._o.proc = r.proc;
     const e = m.get(TN(r.dep)), o = r._o;
     r.eqInfo = e || null;
     r.sup = e && e.sup ? TN(e.sup) : o.sup; r.coord = e && e.coord ? TN(e.coord) : o.coord; r.equipe = e && e.eq ? TN(e.eq) : o.equipe;
-    r.base = e && e.sec && /^(SEM BASE|DEPOSITO LIVRE)$/.test(TN(o.base)) && !/ESPECIAL|EXTRAVIADO|NOTIFICADO|WASION/.test(TN(e.sec)) ? TN(e.sec) : o.base;
+    r.proc = e && eqProc(e.p) ? eqProc(e.p) : o.proc;
+    r.base = e && e.sec && !/ESPECIAL|EXTRAVIADO|NOTIFICADO|WASION|DEBITADO/.test(TN(e.sec)) ? eqBase(e.sec) : o.base;
     r.sit = e ? (e.sit && e.sit !== "0" ? TN(e.sit) : "") : "";
     r.fl = r.fl.filter(f => f !== "cad" && f !== "fora");
     const bad = v => v === "DEMITIDO" || v === "PLA";
-    if (r.base === "SEM BASE" || r.proc === "SEM PROCESSO" || bad(r.sup) || bad(r.coord)) r.fl.push("cad");
+    if (!e || r.base === "SEM BASE" || r.proc === "SEM PROCESSO" || bad(r.sup) || bad(r.coord)) r.fl.push("cad");
     if (FORA_SIT(r.sit)) r.fl.push("fora");
   });
 }
@@ -6291,14 +6299,32 @@ async function importEquipes(f) {
   try {
     await loadXLSX();
     const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
-    const name = wb.SheetNames.find(n => nzk(n) === "basedeequipeatual") || wb.SheetNames.find(n => { const r = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, range: 0 })[0] || []; return r.some(h => nzk(h) === "deposito") && r.some(h => nzk(h) === "supervisor"); });
-    if (!name) throw new Error("não encontrei a aba “BASE DE EQUIPE ATUAL” (precisa das colunas Depósito e SUPERVISOR)");
-    const raw = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: "" });
+    const cab = n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, range: 0 })[0] || [];
+    /* aba BASE DE EQUIPE ATUAL = base mantida pela equipe (manda); aba DEPOSITO traz os depósitos que faltam nela e completa campos vazios */
+    const abD = wb.SheetNames.find(n => nzk(n) === "deposito" || nzk(n) === "depositos") || wb.SheetNames.find(n => { const r = cab(n); return r.some(h => nzk(h) === "deposito") && r.some(h => nzk(h) === "coord"); });
+    const abE = wb.SheetNames.find(n => nzk(n) === "basedeequipeatual") || wb.SheetNames.find(n => n !== abD && (() => { const r = cab(n); return r.some(h => nzk(h) === "deposito") && r.some(h => nzk(h) === "supervisor"); })());
+    if (!abD && !abE) throw new Error("não encontrei a aba “BASE DE EQUIPE ATUAL” nem a “DEPOSITO” (precisam das colunas Depósito e SUPERVISOR)");
     const key = (r, ...syn) => { const k = Object.keys(r).find(k => syn.includes(nzk(k))); return k ? String(r[k] ?? "").trim() : ""; };
-    const out = raw.map(r => ({ d: key(r, "deposito"), dn: key(r, "denominacaodeposito"), p: key(r, "processo"), c: key(r, "chapacgb", "chapa"), eq: key(r, "equipe"), cc: key(r, "ccusto", "centrodecusto"), sec: key(r, "secao", "base"), sup: key(r, "supervisor"), coord: key(r, "coordenador"), ger: key(r, "gerente"), sit: key(r, "situacao") })).filter(e => e.d);
-    if (!out.length) throw new Error("nenhuma linha com depósito");
+    const lerAba = n => n ? XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: "" }) : [];
+    const B = lerAba(abE).map(r => ({ d: key(r, "deposito"), dn: key(r, "denominacaodeposito"), p: key(r, "processo"), c: key(r, "chapacgb", "chapa"), eq: key(r, "equipe"), cc: key(r, "ccusto", "centrodecusto"), sec: key(r, "secao", "base"), sup: key(r, "supervisor"), coord: key(r, "coordenador"), ger: key(r, "gerente"), sit: key(r, "situacao") })).filter(e => e.d);
+    const D = lerAba(abD).map(r => ({ d: key(r, "deposito"), dn: key(r, "denominacaodeposito"), p: key(r, "processo", "processos"), c: key(r, "id", "chapacgb", "chapa"), eq: key(r, "eletricista", "equipe"), sec: key(r, "base", "secao"), sup: key(r, "supervisor"), coord: key(r, "coord", "coordenador"), area: key(r, "area") })).filter(e => e.d);
+    if (!D.length && !B.length) throw new Error("nenhuma linha com depósito");
+    const CAMPOS = ["dn", "p", "c", "eq", "cc", "sec", "sup", "coord", "ger", "sit", "area"], vazio = v => !v || v === "0";
+    const mapa = new Map(), dup = new Set();
+    for (const e of B) { const k = TN(e.d); if (mapa.has(k)) { dup.add(k); continue; } mapa.set(k, Object.assign({}, e, { d: k })); }
+    let soD = 0; const vistoD = new Set();
+    for (const e of D) { const k = TN(e.d); if (vistoD.has(k)) { dup.add(k); continue; } vistoD.add(k); const x = mapa.get(k);
+      if (!x) { mapa.set(k, Object.assign({}, e, { d: k })); soD++; continue; }
+      for (const f of CAMPOS) if (vazio(x[f]) && !vazio(e[f])) x[f] = e[f]; }
+    /* depósito que existia e não veio no arquivo novo: fica com o cadastro anterior */
+    let mant = 0; for (const e of EQUIPES) { const k = TN(e.d); if (k && !mapa.has(k)) { mapa.set(k, Object.assign({}, e, { antiga: 1 })); mant++; } }
+    const out = [...mapa.values()];
+    const antes = new Map(EQUIPES.map(e => [TN(e.d), e])), novosDep = out.filter(e => !antes.has(e.d)).length;
+    const mud = out.filter(e => { const a = antes.get(e.d); return a && ["sup", "coord", "p", "sec", "eq"].some(f => TN(a[f]) !== TN(e[f])); }).length;
     EQUIPES = out; equipesAt = new Date().toLocaleDateString("pt-BR"); applyEquipes(); mostrarPagina(true);
-    let txt = `${fmt(out.length)} depósitos carregados da aba “${name.trim()}”.`;
+    const semCad = ["novos", "retirados"].reduce((a, t) => a + SETS[t].filter(r => !r.eqInfo).length, 0);
+    let txt = `${fmt(out.length)} depósitos na base: ${fmt(mapa.size - soD - mant)} da aba “${(abE || "").trim()}”` + (abD ? `, ${fmt(soD)} só na aba “${abD.trim()}”` : "") + (mant ? `, ${fmt(mant)} mantidos da base anterior` : "") + `. ${fmt(novosDep)} depósitos novos e ${fmt(mud)} com supervisor, coordenador, equipe, processo ou base atualizados.`
+      + (dup.size ? ` ${fmt(dup.size)} depósitos repetidos entraram uma vez só.` : "") + ` ${semCad ? fmt(semCad) + " medidores ainda sem depósito cadastrado (em Cadastro fora do padrão)." : "Todos os medidores ligados a um depósito."}`;
     if (DB) { try { await DB.doc("equipes/atual").set({ json: JSON.stringify(out), at: equipesAt }); txt += " Salvo para todos."; } catch (er) { txt += " Sem permissão para salvar para os demais: vale só nesta tela."; } }
     else txt += " Vale só nesta tela (abra pelo link publicado para salvar para todos).";
     $("eq-msg").textContent = txt;
@@ -6786,8 +6812,10 @@ function bdMedLinhas(t, raw) {
     const dep = bdTx(t === "novos" ? bdCol(r, "DEPOSITO_ATUAL") : (bdCol(r, "'RETIRADOS_SWF'[DEPOS]") || bdCol(r, "DEPOSITO")));
     const st0 = t === "novos" ? BD_ST[TN(bdCol(r, "TEMPO_INTERVALO_RECEB"))] : "D";
     if (!st0) { c.nm++; c.semFaixa.push([s, dep, bdTx(bdCol(r, "DESC_DEPOSITO_ATUAL")), bdTx(bdCol(r, "TEMPO_RECEBIMENTO"))]); continue; }
-    const e = E.get(TN(dep)); if (!e) { c.sem++; c.semDep.push([s, dep, bdTx(bdCol(r, t === "novos" ? "DESC_DEPOSITO_ATUAL" : "DESC_DEPOSITO")), bdTx(bdCol(r, "BASE"))]); continue; }
-    const base = TN(e.sec || bdCol(r, "BASE")), proc = bdTx(e.p) || bdTx(bdCol(r, "PROCESSO")), equipe = bdTx(e.eq) || bdTx(bdCol(r, "EQUIPE"));
+    /* depósito fora da base de Depósitos: o medidor continua no site com os dados do Power BI e fica em "Cadastro fora do padrão" */
+    const e0 = E.get(TN(dep)); if (!e0) { c.sem++; c.semDep.push([s, dep, bdTx(bdCol(r, t === "novos" ? "DESC_DEPOSITO_ATUAL" : "DESC_DEPOSITO")), bdTx(bdCol(r, "BASE"))]); }
+    const e = e0 || { sup: bdTx(bdCol(r, "SUPERVISOR")) || "SEM CADASTRO", coord: bdTx(bdCol(r, "COORDENADOR")) || "SEM CADASTRO" };
+    const base = eqBase(e.sec || bdCol(r, "BASE")) || "SEM BASE", proc = eqProc(e.p) || bdTx(bdCol(r, "PROCESSO")) || "SEM PROCESSO", equipe = bdTx(e.eq) || bdTx(bdCol(r, "EQUIPE")) || bdTx(bdCol(r, t === "novos" ? "DESC_DEPOSITO_ATUAL" : "DESC_DEPOSITO"));
     const tipoEst = bdTx(bdCol(r, "TIPO_ESTOQUE")).replace(/^0+/, "") || "1";
     if (t === "novos") {
       const st = st0;
@@ -6829,8 +6857,9 @@ function bdIqAplica(t, objs, iq) {
     const o = { ...o0, stUser: q.stu || o0.stUser, tipoEst: q.tipo };
     if (TN(q.dep) !== TN(o0.dep)) {
       c.dep.push([tp, o0.serie, o0.dep, q.dep, q.mod]);
-      const e = E.get(TN(q.dep)); if (!e) { c.semDep.push([o0.serie, q.dep, "", o0.base]); continue; }
-      Object.assign(o, { dep: q.dep, base: TN(e.sec) || o0.base, proc: bdTx(e.p) || o0.proc, equipe: bdTx(e.eq) || o0.equipe, sup: bdTx(e.sup), coord: bdTx(e.coord) });
+      const e = E.get(TN(q.dep));
+      if (!e) { c.semDep.push([o0.serie, q.dep, "", o0.base]); Object.assign(o, { dep: q.dep, sup: "SEM CADASTRO", coord: "SEM CADASTRO" }); }
+      else Object.assign(o, { dep: q.dep, base: eqBase(e.sec) || o0.base, proc: eqProc(e.p) || o0.proc, equipe: bdTx(e.eq) || o0.equipe, sup: bdTx(e.sup), coord: bdTx(e.coord) });
     }
     out.push(o);
   }
@@ -7035,7 +7064,7 @@ function renderBases() {
     { k: "presos", cor: "#B92454", ic: "nota", nm: "Presos em nota", arq: "Relatório de presos em notas", aba: "1ª aba", n: PRESOS.length, u: "notas", at: pd.length ? pd.at(-1).split("-").reverse().join("/") : "", ex: pd.length ? `Período ${pd[0].split("-").reverse().join("/")} a ${pd.at(-1).split("-").reverse().join("/")}` : "" },
     { k: "devol", cor: "#7B4BD6", ic: "retirados", nm: "Devolvidos ao Lab 3C", arq: "MED. DEV. NN - GERAL", aba: "aba MED.DEV.NN GERAL", n: dvN, u: "em triagem", at: DV0.at, ex: `Último lote: ${esc(lotes.at(-1) || "—")} · arquivo ${esc(DV0.arq)}` },
     { k: "devdatas", cor: "#1F7A9E", ic: "lista", nm: "Datas do Lab 3C", arq: "MED.DATAS GERAL", aba: "1ª aba", n: DVD ? DVD.rows.length : 0, u: "medidores com data", at: DVD ? DVD.at : "", ex: DVD ? `Recebimento no Lab 3C · ${fmt(DVF.dvdN || 0)} ligados aos devolvidos · arquivo ${esc(DVD.arq)}` : "Data de recebimento no Lab 3C de cada medidor devolvido: completa a tela de devolvidos" },
-    { k: "equipes", cor: "#12A38A", ic: "lista", nm: "Depósitos e equipes", arq: "BASE DE EQUIPE ATUAL", aba: "aba BASE DE EQUIPE ATUAL", n: EQUIPES.length, u: "depósitos", at: equipesAt, ex: "Liga cada depósito à equipe, supervisor e coordenador" }
+    { k: "equipes", cor: "#12A38A", ic: "lista", nm: "Depósitos e equipes", arq: "BASE DE EQUIPE ATUAL", aba: "abas BASE DE EQUIPE ATUAL e DEPOSITO", n: EQUIPES.length, u: "depósitos", at: equipesAt, ex: "Liga cada depósito à equipe, supervisor e coordenador" }
   ];
   el.innerHTML = B.map(b => {
     const id = bdIdade(b.at), aguard = b.k === "equipes" && (id.c === "ve" || equipesAt === EQUIPES_AT);
@@ -7067,9 +7096,9 @@ const BD_OBSAB = new Set(), BD_OBSMIN = new Set();
 function bdObsLista() {
   const tipo = t => t === "novos" ? "Novo" : "Retirado", L = [];
   const com = (fl) => ["novos", "retirados"].flatMap(t => SETS[t].filter(r => r.fl.includes(fl)).map(r => [t, r]));
-  L.push({ k: "nsd", t: "r", tit: "Medidores novos sem depósito na base de equipes", sub: "Ficaram fora do site. Cadastre o depósito na base de equipes ou corrija o depósito no sistema.", cols: ["Medidor", "Depósito", "Denominação", "Base na planilha"], rows: BD_OBS.novos.semDep });
+  L.push({ k: "nsd", t: "r", tit: "Medidores novos sem depósito na base de Depósitos", sub: "Continuam no site em Cadastro fora do padrão. Cadastre o depósito na base de equipes ou corrija o depósito no sistema.", cols: ["Medidor", "Depósito", "Denominação", "Base na planilha"], rows: BD_OBS.novos.semDep });
   L.push({ k: "nsf", t: "r", tit: "Medidores novos sem faixa de prazo", sub: "A planilha trouxe NÃO MAPEADO em TEMPO_INTERVALO_RECEB: ficaram fora do site.", cols: ["Medidor", "Depósito", "Denominação", "Dias"], rows: BD_OBS.novos.semFaixa });
-  L.push({ k: "rsd", t: "r", tit: "Medidores retirados sem depósito na base de equipes", sub: "Ficaram fora do site. Cadastre o depósito na base de equipes ou corrija o depósito no sistema.", cols: ["Medidor", "Depósito", "Denominação", "Base na planilha"], rows: BD_OBS.retirados.semDep });
+  L.push({ k: "rsd", t: "r", tit: "Medidores retirados sem depósito na base de Depósitos", sub: "Continuam no site em Cadastro fora do padrão. Cadastre o depósito na base de equipes ou corrija o depósito no sistema.", cols: ["Medidor", "Depósito", "Denominação", "Base na planilha"], rows: BD_OBS.retirados.semDep });
   const eqC = {}; EQUIPES.forEach(e => { const k = TN(e.d); if (k) eqC[k] = (eqC[k] || 0) + 1; });
   L.push({ k: "eqd", t: "r", tit: "Depósitos repetidos na base de equipes", sub: "O mesmo depósito aparece em mais de uma linha: o site usa só uma delas.", cols: ["Depósito", "Linhas"], rows: Object.entries(eqC).filter(([, n]) => n > 1).map(([d, n]) => [d, n]) });
   L.push({ k: "cad", t: "a", tit: "Cadastro incompleto no depósito", sub: "Sem base ou processo, ou supervisor/coordenador como PLA ou DEMITIDO.", cols: ["Tipo", "Medidor", "Depósito", "Base", "Processo", "Supervisor", "Coordenador"], rows: com("cad").map(([t, r]) => [tipo(t), r.serie, r.dep, r.base, r.proc, r.sup, r.coord]) });
