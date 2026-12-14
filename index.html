@@ -1150,6 +1150,15 @@ html[data-tema="escuro"] .tb-tag{color:color-mix(in srgb,var(--bc) 50%,#fff)}
 .ti-al .n{font-size:24px;font-weight:900;color:var(--c);font-variant-numeric:tabular-nums}
 .ti-al button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;color:inherit}
 .ti-al button:hover{border-color:var(--c)}
+/* ajustes do administrador na lista de defeitos */
+.dl-sb{border:1px dashed #c0392b;background:#fdecec;color:#a12a1e;border-radius:999px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.dl-sb:hover{background:#c0392b;color:#fff}
+.dl-man{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;background:#eef2fb;color:#2f5fb3;font-size:10.5px;font-weight:800}
+.dl-man.clk{cursor:pointer}
+.dl-aj{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px;padding:9px 12px;border-radius:12px;background:#fff8ec;border:1px solid #f1d9a8;font-size:12.5px}
+.dl-aj .btn{margin-left:auto}
+.dl-exl{display:grid;gap:8px}.dl-exl>div{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.dl-exl small{display:block;color:var(--muted)}
+html[data-tema="escuro"] .dl-aj{background:#2b2418;border-color:#5a4a2a}
 /* gráficos de trafos com acabamento moderno (sem mudar cores nem dados) */
 .gx .gpl rect{filter:drop-shadow(0 2px 4px rgba(61,8,18,.22))}
 .gx .gpl text{font-size:10.5px;font-weight:800;fill:#fff}
@@ -2223,6 +2232,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="ativos ativosD"></div>
     <div class="dcard">
       <div class="dch"><span class="dch-i"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><div><h4>Banco de dados</h4><small id="dListaN"></small></div><button class="btn primary" id="b-baixarDef" type="button" style="margin-left:auto" title="Baixar o banco de defeitos do dia em Excel"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>Baixar banco (Excel)</button><div class="busca"><input type="search" id="d-busca" placeholder="Buscar ID, PEP, cidade, defeito…" aria-label="Buscar defeito"></div></div>
+      <div class="dl-aj" id="dAjBar" hidden></div>
       <div class="tw" style="max-height:680px"><table class="utab" id="dListaT"><thead><tr><th class="sorta" data-k="id">ID</th><th class="sorta" data-k="pep">PEP</th><th class="sorta" data-k="sigla">PI</th><th class="sorta" data-k="dist">Distrital</th><th class="sorta" data-k="mun">Município</th><th class="sorta" data-k="ger">Gerência</th><th class="sorta" data-k="pri">Prior.</th><th class="sorta" data-k="tat">Tratamento</th><th class="sorta" data-k="tipo">Tipo</th><th>Defeito / recomendação</th><th class="sorta" data-k="st">Status</th><th class="sorta" data-k="fisc">Fiscalização</th><th class="sorta" data-k="venc">Vencimento</th><th class="n sorta" data-k="venc">Prazo</th><th class="sorta" data-k="prog">Programação</th></tr></thead><tbody id="dLista"></tbody></table></div>
     </div>
   </section>
@@ -7844,6 +7854,9 @@ document.querySelectorAll('section[data-pag="contingencia"] .panel .phd,section[
 document.querySelectorAll('[data-pfunil]').forEach(b=>b.onclick=()=>abrirGaveta());
 
 /* ================= ATUALIZAÇÃO DE DEFEITOS (réplica do Power BI "Tratativa de Defeitos") ================= */
+/* ajustes manuais do administrador na lista de defeitos (config/defAjustes): base inserida quando vem sem distrital, ou defeito excluído */
+let DEFAJ={};const defAjDe=id=>DEFAJ[String(id)]||null,defExcl=id=>{const a=defAjDe(id);return !!(a&&a.excl)};
+function defAjAplica(o){const a=defAjDe(o.id);o.distMan=null;if(a&&a.dist&&!String(o.dist||'').trim()){o.dist=a.dist;o.distMan=a}return o}
 let DCFG=null,defBase=null,defBaseMeta=null,defBaseMap={},defLocais={},defTatDb=null,defTatLocal=null,DR=null,ordemDL={k:'venc',dir:1};
 const DF=['d-pri','d-dist','d-tipo','d-tat','d-ger','d-pep','d-mun','d-resp'];
 const DF_NOME={'d-pri':'Prioridade','d-dist':'Distrital','d-tipo':'Tipo de defeito','d-tat':'Prioridade de tratamento','d-ger':'Gerência','d-pep':'PEP','d-mun':'Município','d-resp':'Responsável'};
@@ -7983,17 +7996,18 @@ function defObj(a,S){return{id:a[0],pep:S?S[a[1]]:a[1],sigla:a[2],pri:a[3],tipo:
 function montarDef(){
   if(!DCFG||!defBase)return;
   const tat=defTatSet();
-  const fin=o=>{o.ger=DCFG.ger[o.pep]||'GOMAN';o.tat=tat.has(String(o.nota))?D_TAT:D_BR;o.prog=DCFG.prog[o.id]||null;defExtras(o);return o};
+  const fin=o=>{o.ger=DCFG.ger[o.pep]||'GOMAN';o.tat=tat.has(String(o.nota))?D_TAT:D_BR;o.prog=DCFG.prog[o.id]||null;defExtras(o);defAjAplica(o);return o};
   /* cada período em tratativa de cada defeito vira uma linha, com os atributos da versão que valia naquele período */
   const objs=new Map(),objDe=(d,vi)=>{const k=d.id+'|'+vi;let o=objs.get(k);if(!o){o=fin(defObj(d.versoes[vi]));objs.set(k,o)}return o};
   const iv=[],nv=[];
   for(const d of defBase){
+    if(defExcl(d.id))continue;
     for(const q of d.t){const i=dNum(q[0]),f=q[1]==null?null:dNum(q[1]);iv.push({o:objDe(d,q[4]),i,f,v:q[2],m:q[3],k:d.id+'|'+i+'|'+(f==null?-1:f)})}
     for(const q of d.fora)nv.push({id:d.id,i:dNum(q[0]),f:q[1]==null?null:dNum(q[1])});
   }
   const snaps={};for(const d in defLocais)snaps[d]=defLocais[d]; /* envio ainda não salvo (só prévia na tela) */
   const sd=Object.keys(snaps).sort();
-  const sn=sd.map(d=>({n:dNum(d),d,fora:new Set(snaps[d].fora||[]),rs:snaps[d].itens.map(x=>{const o=fin(defObj(x));return{o,v:x[14],m:1,k:o.id+'|S'+d}})}));
+  const sn=sd.map(d=>({n:dNum(d),d,fora:new Set(snaps[d].fora||[]),rs:snaps[d].itens.filter(x=>!defExcl(x[0])).map(x=>{const o=fin(defObj(x));return{o,v:x[14],m:1,k:o.id+'|S'+d}})}));
   const ult=sd.length?sd[sd.length-1]:((defBaseMeta&&defBaseMeta.ult)||dIso(Math.max(...iv.map(x=>x.i))));
   DR={iv,sn,nv,ult,cache:{},primeira:dIso(Math.min(...iv.map(x=>x.i)))};
   preencherFiltrosDef();if(indAtual()==='def')renderDef();renderInicio();
@@ -8179,7 +8193,7 @@ function t5Obj(d){ /* atributos da versão mais nova; registros antigos sem vers
 let t5Cache=null;
 function t5Base(){
   if(t5Cache&&t5Cache.de===DR)return t5Cache.L;
-  const tat=defTatSet(),L=defBase.map(d=>{const o=t5Obj(d);o.ger=DCFG.ger[o.pep]||'GOMAN';o.tat=tat.has(String(o.nota))?D_TAT:D_BR;o.prog=DCFG.prog[o.id]||null;defExtras(o);
+  const tat=defTatSet(),L=defBase.filter(d=>!defExcl(d.id)).map(d=>{const o=t5Obj(d);o.ger=DCFG.ger[o.pep]||'GOMAN';o.tat=tat.has(String(o.nota))?D_TAT:D_BR;o.prog=DCFG.prog[o.id]||null;defExtras(o);defAjAplica(o);
     const v0=d.versoes&&d.versoes[0],fisc=String(o.fisc||(v0&&v0[11])||'').slice(0,10);return {d,o,fisc,res:String(d.data_resolucao||'').slice(0,10)}});
   t5Cache={de:DR,L};return L;
 }
@@ -8450,11 +8464,55 @@ function renderDef(){
     let R=L.map(r=>({...r.o,m:r.m,dv:r.o.venc?dNum(r.o.venc)-hj:null})).filter(o=>!q||[o.id,o.pep,o.mun,o.dist,o.desc,o.sigla,o.nota].some(x=>String(x||'').toUpperCase().includes(q)));
     const k=ordemDL.k,dr=ordemDL.dir;R.sort((a,b)=>{const x=k==='venc'?(a.dv==null?1e9:a.dv):a[k],y=k==='venc'?(b.dv==null?1e9:b.dv):b[k];return (x<y?-1:x>y?1:0)*dr});
     const venc=R.filter(o=>o.dv!=null&&o.dv<0).length,sem7=R.filter(o=>o.dv!=null&&o.dv>=0&&o.dv<=7).length;
+    defAjBarra(R);
     $('dListaN').innerHTML='<b>'+R.length+'</b> defeito(s) · <span class="dl-vc">'+venc+' vencido(s)</span> · <span class="dl-7">'+sem7+' vencem em até 7 dias</span>';
     document.querySelectorAll('#dListaT th[data-k]').forEach(th=>th.classList.toggle('srt',th.dataset.k===k));
-    $('dLista').innerHTML=R.length?R.map(o=>'<tr><td class="nw"><b>'+esc(o.id)+'</b></td><td class="nw mono">'+esc(o.pep)+'</td><td>'+esc(o.sigla)+'</td><td>'+esc(o.dist)+'</td><td>'+esc(o.mun)+'</td><td>'+esc(o.ger)+'</td><td><span class="dpri '+esc(o.pri)+'">'+esc(o.pri)+'</span></td><td>'+(o.tat===D_TAT?'<span class="dtat">Tático</span>':'<span class="muted">—</span>')+'</td><td>'+esc(o.tipo)+'</td><td class="dl-desc">'+esc(o.desc)+'<small>'+esc(o.recom)+'</small></td><td class="nw"><span class="dst">'+esc(o.st.charAt(0)+o.st.slice(1).toLowerCase())+'</span></td><td class="nw">'+dataBR(o.fisc)+'</td><td class="nw">'+dataBR(o.venc)+'</td><td class="n"><span class="pill '+(o.dv==null?'nd':o.dv<0?'nao':o.dv<=7?'par':'ate')+'">'+(o.dv==null?'–':o.dv<0?Math.abs(o.dv)+' d vencido':o.dv+' d')+'</span></td><td class="nw">'+(o.prog?dataBR(o.prog):'<span class="muted">A programar</span>')+'</td></tr>').join(''):'<tr><td colspan="15"><div class="empty">Nenhum defeito neste filtro.</div></td></tr>';
+    $('dLista').innerHTML=R.length?R.map(o=>'<tr><td class="nw"><b>'+esc(o.id)+'</b></td><td class="nw mono">'+esc(o.pep)+'</td><td>'+esc(o.sigla)+'</td><td>'+defDistCel(o)+'</td><td>'+esc(o.mun)+'</td><td>'+esc(o.ger)+'</td><td><span class="dpri '+esc(o.pri)+'">'+esc(o.pri)+'</span></td><td>'+(o.tat===D_TAT?'<span class="dtat">Tático</span>':'<span class="muted">—</span>')+'</td><td>'+esc(o.tipo)+'</td><td class="dl-desc">'+esc(o.desc)+'<small>'+esc(o.recom)+'</small></td><td class="nw"><span class="dst">'+esc(o.st.charAt(0)+o.st.slice(1).toLowerCase())+'</span></td><td class="nw">'+dataBR(o.fisc)+'</td><td class="nw">'+dataBR(o.venc)+'</td><td class="n"><span class="pill '+(o.dv==null?'nd':o.dv<0?'nao':o.dv<=7?'par':'ate')+'">'+(o.dv==null?'–':o.dv<0?Math.abs(o.dv)+' d vencido':o.dv+' d')+'</span></td><td class="nw">'+(o.prog?dataBR(o.prog):'<span class="muted">A programar</span>')+'</td></tr>').join(''):'<tr><td colspan="15"><div class="empty">Nenhum defeito neste filtro.</div></td></tr>';
   }
 }
+function defDistCel(o){
+  if(!String(o.dist||'').trim())return ehAdm()?'<button type="button" class="dl-sb" data-dlaj="'+esc(o.id)+'" title="Inserir a base ou excluir este defeito">Sem base · ajustar</button>':'<span class="muted">Sem base</span>';
+  if(o.distMan)return esc(o.dist)+' <span class="dl-man'+(ehAdm()?' clk':'')+'"'+(ehAdm()?' data-dlaj="'+esc(o.id)+'"':'')+' title="Base inserida manualmente'+(o.distMan.motivo?': '+esc(o.distMan.motivo):'')+(ehAdm()?' · clique para mudar':'')+'">manual</span>';
+  return esc(o.dist)}
+function defDistOpcoes(){const s=new Set();try{for(const d of defBase){const o=t5Obj(d);if(String(o.dist||'').trim())s.add(String(o.dist).trim())}}catch(e){}return [...s].sort()}
+function defAjBarra(R){
+  const b=$('dAjBar');if(!b)return;if(!ehAdm()){b.hidden=true;return}
+  const sem=R.filter(o=>!String(o.dist||'').trim()).length,man=Object.values(DEFAJ).filter(a=>a&&a.dist).length,ex=Object.entries(DEFAJ).filter(([,a])=>a&&a.excl);
+  b.hidden=!(sem||man||ex.length);
+  b.innerHTML='<span><b>Ajustes do administrador</b> · '+(sem?'<b class="dl-vc">'+sem+' sem base</b> · ':'')+man+' base(s) inserida(s) à mão · '+ex.length+' defeito(s) excluído(s)</span>'+(ex.length?'<button type="button" class="btn sm" data-dlexcl>Ver excluídos</button>':'');
+}
+async function defAjSalvar(id,v){
+  if(!db||!ehAdm()){toast('Só administradores podem ajustar defeitos.');return false}
+  const itens=Object.assign({},DEFAJ);if(v)itens[String(id)]=v;else delete itens[String(id)];
+  try{await db.collection('config').doc('defAjustes').set({itens,editadoEm:new Date().toISOString()});DEFAJ=itens;montarDef();return true}catch(e){toast('Não foi possível salvar.');return false}
+}
+async function defAjAbrir(id){
+  if(!ehAdm())return;
+  const d=defBase&&defBase.find(x=>String(x.id)===String(id));const o=d?t5Obj(d):{id};const a=defAjDe(id);
+  const ops=defDistOpcoes();
+  const html='<p>Defeito <b>'+esc(id)+'</b>'+(o.pep?' · <span class="mono">'+esc(o.pep)+'</span>':'')+'<br><small class="muted">'+esc(o.mun||'—')+' · '+esc(o.desc||'')+'</small></p>'
+    +'<div class="fld" style="margin-top:10px"><label><input type="radio" name="dlajOp" value="base" checked> Inserir a base (distrital)</label>'
+    +'<select id="dlajBase" style="width:100%;margin-top:6px">'+ops.map(x=>'<option'+(a&&a.dist===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div>'
+    +'<div class="fld" style="margin-top:10px"><label><input type="radio" name="dlajOp" value="excl"> Excluir este defeito (sai da lista e de todas as contagens)</label></div>'
+    +(a?'<div class="fld" style="margin-top:10px"><label><input type="radio" name="dlajOp" value="desf"> Desfazer o ajuste (voltar como veio do SISCO)</label></div>':'')
+    +dlgMotivo+'<p class="muted" style="font-size:12px;margin-top:8px">Só o administrador vê esta opção. Se o SISCO trouxer a base depois, vale a do SISCO.</p>';
+  const m=await dlg({tit:'Defeito sem base',html,ok:'Salvar'});if(!m)return;
+  const op=(document.querySelector('input[name="dlajOp"]:checked')||{}).value||'base',bs=($('dlajBase')||{}).value||'';
+  if(op==='excl'){const ok=await dlg({tit:'Excluir o defeito '+id+'?',html:'<p>O defeito <b>'+esc(id)+'</b> sai da lista e de todas as contagens de defeitos. Você pode restaurar depois em "Ver excluídos".</p>',ok:'Excluir',perigo:true});if(!ok)return;
+    if(await defAjSalvar(id,{excl:true,motivo:m.motivo,em:new Date().toISOString(),pep:o.pep||'',mun:o.mun||''}))toast('Defeito excluído.');return}
+  if(op==='desf'){if(await defAjSalvar(id,null))toast('Ajuste desfeito.');return}
+  if(!bs){toast('Escolha a base.');return}
+  if(await defAjSalvar(id,{dist:bs,motivo:m.motivo,em:new Date().toISOString()}))toast('Base inserida: '+bs+'.');
+}
+async function defAjExcluidos(){
+  const ex=Object.entries(DEFAJ).filter(([,a])=>a&&a.excl);
+  const html=ex.length?'<div class="dl-exl">'+ex.map(([id,a])=>'<div><span><b>'+esc(id)+'</b>'+(a.pep?' · <span class="mono">'+esc(a.pep)+'</span>':'')+'<small>'+esc(a.mun||'')+(a.em?' · excluído em '+dataBR(a.em.slice(0,10)):'')+(a.motivo?' · '+esc(a.motivo):'')+'</small></span><button type="button" class="btn sm" data-dlrest="'+esc(id)+'">Restaurar</button></div>').join('')+'</div>':'<p>Nenhum defeito excluído.</p>';
+  dlg({tit:'Defeitos excluídos',html,ok:'Fechar'});
+}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-dlaj],[data-dlexcl],[data-dlrest]');if(!t)return;
+  if(t.dataset.dlaj){defAjAbrir(t.dataset.dlaj);return}
+  if(t.hasAttribute('data-dlexcl')){defAjExcluidos();return}
+  if(t.dataset.dlrest){const id=t.dataset.dlrest;if(await defAjSalvar(id,null)){toast('Defeito '+id+' restaurado.');$('b-dlgNao').click()}}});
 document.querySelectorAll('#dListaT th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;ordemDL=ordemDL.k===k?{k,dir:-ordemDL.dir}:{k,dir:1};renderDef()});
 $('d-mes').addEventListener('change',()=>{preencherDiasDef();evAplicar('mes');renderDef()});
 ['d-dia',...DF].forEach(id=>$(id).addEventListener('change',()=>{$(id).classList.toggle('on',!!$(id).value&&id!=='d-dia');renderDef()}));
@@ -9735,7 +9793,7 @@ montarTrf=cargaEmbrulhar('montarTrf',montarTrf);montarBanco=cargaEmbrulhar('mont
     {const bi=snap.docs.find(d=>d.id==='bancoIdx');if(bi){try{const v=JSON.parse(bi.data().j);for(const f of ['COI','MAN','FIS','OBRAS'])v[f]=v[f]||{};bancoIdx=v;montarBanco();if(pag().id==='mix-causa')acMostrar();if(pag().id==='mix-corte')mxVarrerSem()}catch(e){}}}
     let esc=null,escInfo=null,fu={};
     for(const d of snap.docs){const v=d.data();if(v&&v.itens&&n[d.id]!==undefined)n[d.id]=v.itens;if(d.id==='escala'&&v&&Array.isArray(v.itens)){esc=v.itens;escInfo=(v.arquivo||'')+(v.editadoEm?' em '+new Date(v.editadoEm).toLocaleDateString('pt-BR'):'')}if(d.id==='feriadosUps'&&v&&v.itens)fu=v.itens}
-    cad=n;try{aplicarMetas();aplicarListas()}catch(e){console.error('metas',e)}{const as=JSON.stringify(n.naoCgb);if(as!==ncAssin){ncAssin=as;setTimeout(()=>{try{hierRemontar()}catch(e){}},0)}}escalaDb=esc;escalaDbInfo=escInfo;ferUps=fu;const aa=snap.docs.find(d=>d.id==='aderAjuste');aderAjDb=aa?aa.data():null;const dt=snap.docs.find(d=>d.id==='defTatico');defTatDb=dt?dt.data():null;const dtc=snap.docs.find(d=>d.id==='defTecnicos');defTecDb=dtc?dtc.data():null;{const uh=snap.docs.find(d=>d.id==='upsHoje'),uv=uh&&uh.data();try{upsHojeDb=uv&&uv.data&&uv.eq?{data:uv.data,eq:JSON.parse(uv.eq),em:uv.enviadoEm,arquivo:uv.arquivo}:null}catch(e){upsHojeDb=null}}{const de=snap.docs.find(d=>d.id==='dispExpurgos'),dv=de&&de.data();window.DISP_EXPURGO=(dv&&dv.itens)||{}}{const ig=snap.docs.find(d=>d.id==='upsIgnorados'),igd=ig&&ig.data();IGN=(igd&&igd.itens)||{}}{const np=snap.docs.find(d=>d.id==='upsNaoProducao'),npd=np&&np.data();NAOPROD=(npd&&npd.itens)||{}}{const sc=snap.docs.find(d=>d.id==='upsSemClasse'),scd=sc&&sc.data();if(scd&&scd.j){try{SEMC=JSON.parse(scd.j)}catch(e){}}}{const pr=snap.docs.find(d=>d.id==='prodPrecos'),pd=pr&&pr.data();POVR=pd?{dp:pd.dp||{},esp:pd.esp||{},em:pd.editadoEm}:null;aplicarPrecos();try{renderPrecos()}catch(e){}}{const cr=snap.docs.find(d=>d.id==='corteRegras'),cd=cr&&cr.data();COVR=cd&&cd.itens||null;aplicarRegrasCorte();try{renderRgCorte()}catch(e){}}{const ur=snap.docs.find(d=>d.id==='upsRegras');UOVR=rgLer(ur?ur.data():null);aplicarRegrasUps();if(UCFG){montarUPS();renderRgUps()}}montar();try{montarPrd()}catch(e){}montarAder();montarDef();
+    cad=n;try{aplicarMetas();aplicarListas()}catch(e){console.error('metas',e)}{const as=JSON.stringify(n.naoCgb);if(as!==ncAssin){ncAssin=as;setTimeout(()=>{try{hierRemontar()}catch(e){}},0)}}escalaDb=esc;escalaDbInfo=escInfo;ferUps=fu;const aa=snap.docs.find(d=>d.id==='aderAjuste');aderAjDb=aa?aa.data():null;const dt=snap.docs.find(d=>d.id==='defTatico');defTatDb=dt?dt.data():null;{const da=snap.docs.find(d=>d.id==='defAjustes'),dv=da&&da.data();DEFAJ=(dv&&dv.itens)||{}}const dtc=snap.docs.find(d=>d.id==='defTecnicos');defTecDb=dtc?dtc.data():null;{const uh=snap.docs.find(d=>d.id==='upsHoje'),uv=uh&&uh.data();try{upsHojeDb=uv&&uv.data&&uv.eq?{data:uv.data,eq:JSON.parse(uv.eq),em:uv.enviadoEm,arquivo:uv.arquivo}:null}catch(e){upsHojeDb=null}}{const de=snap.docs.find(d=>d.id==='dispExpurgos'),dv=de&&de.data();window.DISP_EXPURGO=(dv&&dv.itens)||{}}{const ig=snap.docs.find(d=>d.id==='upsIgnorados'),igd=ig&&ig.data();IGN=(igd&&igd.itens)||{}}{const np=snap.docs.find(d=>d.id==='upsNaoProducao'),npd=np&&np.data();NAOPROD=(npd&&npd.itens)||{}}{const sc=snap.docs.find(d=>d.id==='upsSemClasse'),scd=sc&&sc.data();if(scd&&scd.j){try{SEMC=JSON.parse(scd.j)}catch(e){}}}{const pr=snap.docs.find(d=>d.id==='prodPrecos'),pd=pr&&pr.data();POVR=pd?{dp:pd.dp||{},esp:pd.esp||{},em:pd.editadoEm}:null;aplicarPrecos();try{renderPrecos()}catch(e){}}{const cr=snap.docs.find(d=>d.id==='corteRegras'),cd=cr&&cr.data();COVR=cd&&cd.itens||null;aplicarRegrasCorte();try{renderRgCorte()}catch(e){}}{const ur=snap.docs.find(d=>d.id==='upsRegras');UOVR=rgLer(ur?ur.data():null);aplicarRegrasUps();if(UCFG){montarUPS();renderRgUps()}}montar();try{montarPrd()}catch(e){}montarAder();montarDef();
   },()=>{});
   renderCadastros();
   if(pendentes.length)atualizarLocais();
