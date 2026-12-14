@@ -6341,7 +6341,7 @@ function render() {
   const c = count(base);
   renderHealth(c, base); renderKpis(c, base); renderInsights(list, count(list));
   renderMov(); renderAtencao(); renderTempo(list); renderWeeks(list); renderAge(list); renderPerfil(list); renderEsp(list); renderDep(list); renderHeat(list); renderPivot(); renderFora(list); renderEqInfo(); renderSup(list); renderTop(list); renderMat(); renderList(); renderGuide();
-  renderUbar(c);
+  renderUbar(c); try { pintaCnt(); } catch (e) {}
   $("foot").innerHTML = state.tab === "novos"
     ? `<span>Fonte: aba ANALISE da planilha ANALISE DE MEDIDORES NOVOS · status pela coluna TEMPO_INTERVALO_RECEB.</span><span>Grupo CGB · Setor de Medição</span>`
     : `<span>Fonte: aba ANALISE. da planilha ANALISE DE MEDIDORES RETIRADOS · status pela coluna PRAZO · base pelo depósito atual.</span><span>Grupo CGB · Setor de Medição</span>`;
@@ -6619,7 +6619,9 @@ $("b-filtros").onclick = abrirGaveta; $("b-ufunil").onclick = abrirGaveta;
 $("b-fechag").onclick = fecharGaveta; $("gavFundo").onclick = fecharGaveta; $("b-verg").onclick = fecharGaveta;
 $("b-limparg").onclick = () => { if (pag().g === GALM) return almSet(() => Object.keys(AFL).forEach(k => AF[k] = "")); if (pag().view === "presos") { Object.assign(PF, { b: "", co: "", su: "", tp: "", c: "", rc: "", from: "", to: "", est: "", trat: "", pg: 0 }); return renderPresos(); } reset(); $("q").value = ""; apply(() => {}); };
 
-document.querySelectorAll("[data-cnt]").forEach(el => el.textContent = fmt(el.dataset.cnt === "notif" ? SETS.novos.filter(r => r.urg).length : SETS[el.dataset.cnt].length));
+/* contagem dos botões Novos / Retirados / Notificados: refeita a cada render (as bases chegam do banco depois de abrir a página) */
+const pintaCnt = () => document.querySelectorAll("[data-cnt]").forEach(el => el.textContent = fmt(el.dataset.cnt === "notif" ? SETS.novos.filter(r => r.urg).length : SETS[el.dataset.cnt].length));
+pintaCnt();
 const trocaTab = t => {
   const v = pag().view && pag().view !== "presos" ? pag().view : "painel";
   if (t === "notif") { setTab("novos"); state.flag = "notif"; state.shown = 50; state.sel = null; }
