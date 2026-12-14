@@ -703,6 +703,7 @@ section[data-pag]>.panel,section[data-pag]>div>.panel{border-radius:var(--r-lg)}
 .umes td,.umes th{text-align:center}
 .umes td:first-child,.umes th:first-child{text-align:left}
 .umes{font-size:11.5px}.umes td,.umes th{padding:6px 2px!important}.umes th{font-size:9.5px;letter-spacing:0}
+.umes td.mc.mc-sel{outline:2px solid var(--text,#222);outline-offset:-2px}.umes th.mc-selh{color:var(--text,#222);text-decoration:underline;text-underline-offset:3px}
 .umes td.mc{font-weight:800;font-size:10.5px;letter-spacing:-.02em;border:2px solid var(--surface);border-radius:6px}
 .umes tr.tot td.mc{font-weight:900;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
 .umes tr.tot td.mc-g{background:#40c746;color:#0b3d0e}.umes tr.tot td.mc-b{background:#3a7bd5;color:#fff}.umes tr.tot td.mc-o{background:#ed7b24;color:#3d1d00}.umes tr.tot td.mc-r{background:#f24141;color:#fff}
@@ -1792,6 +1793,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="fld"><label for="u-tipo">Tipo de equipe</label><div class="msel" id="u-tipo" data-todos="Todos" data-nome="tipo(s)"></div></div>
     <div class="fld"><label for="u-coord">Coordenador</label><div class="msel" id="u-coord" data-todos="Todos" data-nome="coordenador(es)"></div></div>
     <div class="fld"><label for="u-rec">Prefixo</label><div class="msel" id="u-rec" data-todos="Todos" data-nome="prefixo(s)"></div></div>
+    <div class="fld"><label for="u-de">Do dia</label><select id="u-de"></select></div>
     <div class="fld"><label for="u-ate">Até o dia</label><select id="u-ate"></select></div>
     </div>
     <div id="fCt" style="display:grid;gap:14px" hidden>
@@ -5878,8 +5880,8 @@ function montarUPS(){
   if(upsHojeDb&&upsHojeDb.data===hojeIso()&&(!UR.ultima||upsHojeDb.data>UR.ultima)){try{const d2=Object.assign({},dias);d2[upsHojeDb.data]=upsHojeDb.eq;const dF2=hierDias(d2);URH=UPSCalc.calcular(UCFG,escala,dF2,cfg.feriados,ferUps);URH.dias=dF2;URH.escala=escala;URH.em=upsHojeDb.em;if(URH.ultima!==upsHojeDb.data)URH=null}catch(e){console.error('URH',e);URH=null}}
   preencherFiltrosUps();renderUPS();renderInicio();renderAvisosUps();renderSemClasse();renderRgUps();renderCadUps();renderRail();if(typeof montarAder==='function'&&ACFG)montarAder();atualizaTipos();if(pag().id==='prazos'&&typeof CT!=='undefined'&&CT.meta)try{ctRenderP()}catch(e){}
 }
-const UF=['u-base','u-tipo','u-coord','u-rec','u-ate'];
-const UF_NOME={'u-base':'Base','u-tipo':'Tipo','u-coord':'Coordenador','u-rec':'Prefixo','u-ate':'Até'};
+const UF=['u-base','u-tipo','u-coord','u-rec','u-de','u-ate'];
+const UF_NOME={'u-base':'Base','u-tipo':'Tipo','u-coord':'Coordenador','u-rec':'Prefixo','u-de':'De','u-ate':'Até'};
 /* tipo de equipe de cada prefixo (PLANTÃO, LGN, CR/RI, SDM), da escala: mesma fonte da UPS, vale para todas as visões */
 let _tpSrc=null,_tpIR=null,_tpMap={};
 function tipoDe(rec,data){{const c=classeEq(rec,data);if(c.t)return c.t}const src=(typeof escalaLocal!=='undefined'&&escalaLocal)||(typeof escalaDb!=='undefined'&&escalaDb)||(UCFG&&UCFG.escala)||[];const ir=(typeof IR!=='undefined'&&IR&&IR.linhas)||null;
@@ -5919,10 +5921,12 @@ function preencherFiltrosUps(){
   recUpsOpts();
   preencherAteUps();
 }
-function preencherAteUps(){const ms=mesesU(),v=$('u-ate').value;const ds=ms.length?diasComDados(ms):[];opts($('u-ate'),ds.slice().reverse(),ms.length>1?'Período inteiro':'Mês inteiro',d=>dataBR(d)+' · '+semana(d).slice(0,3));if(v&&ds.includes(v))$('u-ate').value=v}
+function preencherAteUps(){const ms=mesesU(),v=$('u-ate').value,v0=$('u-de').value;const ds=ms.length?diasComDados(ms):[];const lb=d=>dataBR(d)+' · '+semana(d).slice(0,3),td=ms.length>1?'Período inteiro':'Mês inteiro';
+  opts($('u-de'),ds,'Início do '+(ms.length>1?'período':'mês'),lb);if(v0&&ds.includes(v0))$('u-de').value=v0;
+  opts($('u-ate'),ds.slice().reverse(),td,lb);if(v&&ds.includes(v))$('u-ate').value=v}
 function filtrarUps(m){
-  const ms=new Set(m?[m]:mesesU());const b=msSel('u-base'),t=msSel('u-tipo'),co=msSel('u-coord'),r=msSel('u-rec'),ate=$('u-ate').value;
-  return UR.linhas.filter(l=>ms.has(l.mes)&&(!b||b.has(l.sigla))&&(!t||t.has(tipoDe(l.rec,l.data)))&&(!co||co.has(l.coord))&&(!r||r.has(l.rec))&&(!ate||l.data<=ate));
+  const ms=new Set(m?[m]:mesesU());const b=msSel('u-base'),t=msSel('u-tipo'),co=msSel('u-coord'),r=msSel('u-rec'),ate=$('u-ate').value,de=$('u-de').value;
+  return UR.linhas.filter(l=>ms.has(l.mes)&&(!b||b.has(l.sigla))&&(!t||t.has(tipoDe(l.rec,l.data)))&&(!co||co.has(l.coord))&&(!r||r.has(l.rec))&&(!ate||l.data<=ate)&&(!de||l.data>=de));
 }
 function statsUps(L){
   let ups=0,meta=0,tem=false;for(const l of L){ups+=l.ups;meta+=l.meta;tem=tem||l.temUps}
@@ -5956,15 +5960,15 @@ function renderUPS(){
   if(!UR)return;
   recUpsOpts();const ms=mesesU();if(!ms.length)return;const m=ms[ms.length-1];
   const {L,S}=dadosUps(),cl=contaClasses(S.teams);
-  let dias=diasComDados(ms);const ateSel=$('u-ate').value;if(ateSel)dias=dias.filter(d=>d<=ateSel);
+  let dias=diasComDados(ms);const ateSel=$('u-ate').value,deSel=$('u-de').value;if(ateSel)dias=dias.filter(d=>d<=ateSel);if(deSel)dias=dias.filter(d=>d>=deSel);
   const ate=dias.length?dias[dias.length-1]:null;
   // chips
-  const at=UF.filter(id=>$(id).value).map(id=>[id,UF_NOME[id],id==='u-ate'?dataBR($(id).value):$(id).value]);
+  const at=UF.filter(id=>$(id).value).map(id=>[id,UF_NOME[id],id==='u-ate'||id==='u-de'?dataBR($(id).value):$(id).value]);
   if(uCls.size)at.push(['cls','Classe',[...uCls].sort().join(', ')]);
   const chips=at.map(c=>'<span class="chipf"><small>'+c[1]+'</small>'+esc(c[2])+'<button type="button" data-tirau="'+c[0]+'" aria-label="Remover filtro">✕</button></span>').join('');
   ['ativosUps','ativosUpsP','ativosUpsD','ativosUpsC'].forEach(id=>{const el=$(id);if(!el)return;el.innerHTML=chips;el.querySelectorAll('[data-tirau]').forEach(b=>b.onclick=()=>{if(b.dataset.tirau==='cls')uCls.clear();else{$(b.dataset.tirau).value='';$(b.dataset.tirau).classList.remove('on')}pintarClsUps();renderUPS();pintarTopoUps()})});
   // faixa do topo
-  const mesmo=UR.ultima&&ms.length===1&&UR.ultima.startsWith(m)&&!ateSel, metaMes=metaDoMes(ms,S.recs);
+  const mesmo=UR.ultima&&ms.length===1&&UR.ultima.startsWith(m)&&!ateSel&&!deSel, metaMes=metaDoMes(ms,S.recs);
   $('ubarSub').innerHTML=mesesTxt(ms).replace(/^./,c=>c.toUpperCase())+(ate?' · produção até <b>'+dataBR(ate)+'</b>':' · sem produção no período')+' · realizado <b>'+n0(S.ups)+'</b> de '+n0(S.meta)+' UPS (<b>'+pct(S.pct)+'</b>)';
   // classes
   const tt=S.teams.length||1;
@@ -6001,15 +6005,17 @@ function renderUPS(){
     return '<div class="stk"><span class="stk-n">'+s+'</span><div class="stk-b">'+['A','B','C','D'].filter(k=>c[k]).map(k=>'<i style="flex:'+c[k]+';background:'+CL_COR[k]+'" title="'+s+' · classe '+k+': '+c[k]+' de '+n+' equipes">'+(c[k]/n>=0.06?pct(c[k]/n):'')+'</i>').join('')+'</div></div>'}).join('')
     +'<div class="stk-ax"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div><div class="stk-leg" style="margin-left:62px">'+['A','B','C','D'].map(k=>'<span><i style="background:'+CL_COR[k]+'"></i>'+k+'</span>').join('')+'</div>';
   // UPS por mês (base × mês)
-  const meses=[...new Set(UR.linhas.filter(l=>l.meta>0).map(l=>l.mes))].sort();
-  const tsel=msSel('u-tipo'),csel=msSel('u-coord'),rsel=msSel('u-rec'),bsel=msSel('u-base');
-  const LM=UR.linhas.filter(l=>(!tsel||tsel.has(tipoDe(l.rec,l.data)))&&(!csel||csel.has(l.coord))&&(!rsel||rsel.has(l.rec))&&(!S.recs||S.recs.has(l.rec)));
+  /* UPS por mês: com 2 ou mais meses escolhidos mostra só esses; com 1 mês mostra todos para comparar e destaca o escolhido. Do dia / Até o dia valem também aqui */
+  let meses=[...new Set(UR.linhas.filter(l=>l.meta>0).map(l=>l.mes))].sort();if(ms.length>1&&ms.length<meses.length)meses=meses.filter(x=>ms.includes(x));
+  const tsel=msSel('u-tipo'),csel=msSel('u-coord'),rsel=msSel('u-rec'),bsel=msSel('u-base'),msSet=new Set(meses);
+  const LM=UR.linhas.filter(l=>msSet.has(l.mes)&&(!tsel||tsel.has(tipoDe(l.rec,l.data)))&&(!csel||csel.has(l.coord))&&(!rsel||rsel.has(l.rec))&&(!S.recs||S.recs.has(l.rec))&&(!ateSel||!ms.includes(l.mes)||l.data<=ateSel)&&(!deSel||!ms.includes(l.mes)||l.data>=deSel));
   const ab=upsMesAB(LM,bsel);
   const vM=k=>{const x=ab[k];return x?x.p:null};
   const totB=s=>vM('*|'+s);
-  const cel=(p,k)=>{const x=ab[k];return '<td class="mc '+mcCls(p)+'"'+(x&&x.n?' title="A: '+x.A+' · B: '+x.B+' · C: '+x.C+' · D: '+x.D+' · total: '+x.n+' equipes"':'')+'>'+pct(p)+'</td>'};
+  const umEsc=ms.length===1?ms[0]:null;
+  const cel=(p,k)=>{const x=ab[k];return '<td class="mc '+mcCls(p)+(umEsc&&k.startsWith(umEsc+'|')?' mc-sel':'')+'"'+(x&&x.n?' title="A: '+x.A+' · B: '+x.B+' · C: '+x.C+' · D: '+x.D+' · total: '+x.n+' equipes"':'')+'>'+pct(p)+'</td>'};
   const sgs=bsel?SIGLAS.filter(x=>bsel.has(x)):SIGLAS;
-  $('upsMes').innerHTML='<thead><tr><th>Sigla</th>'+meses.map(mm=>'<th>'+MESES[+mm.slice(5)-1].slice(0,3).toLowerCase()+'/'+mm.slice(2,4)+'</th>').join('')+'<th>Total</th></tr></thead><tbody>'
+  $('upsMes').innerHTML='<thead><tr><th>Sigla</th>'+meses.map(mm=>'<th'+(mm===umEsc?' class="mc-selh"':'')+'>'+MESES[+mm.slice(5)-1].slice(0,3).toLowerCase()+'/'+mm.slice(2,4)+'</th>').join('')+'<th>Total</th></tr></thead><tbody>'
     +sgs.map(s=>'<tr><td><b>'+s+'</b></td>'+meses.map(mm=>cel(vM(mm+'|'+s),mm+'|'+s)).join('')+cel(totB(s),'*|'+s)+'</tr>').join('')
     +'<tr class="tot"><td>Total</td>'+meses.map(mm=>cel(vM(mm+'|TOTAL'),mm+'|TOTAL')).join('')+cel(totB('TOTAL'),'*|TOTAL')+'</tr></tbody>';
   // ritmo
@@ -6341,7 +6347,7 @@ document.querySelectorAll('[data-limu]').forEach(b=>b.onclick=()=>{cobModoU=b.da
 $('b-cobTodasU').onclick=()=>{const gs=(UR&&UR.cob?UR.cob.grupos:[]).filter(g=>g.itens.length);if(!gs.length){toast('Nenhuma equipe para cobrar.');return}copiar(gs.map(textoCobUps).join('\n\n────────\n\n'),'Cobranças copiadas.')};
 $('u-busca').addEventListener('input',()=>renderUPS());
 document.querySelectorAll('th.sortu').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;ordemU=ordemU.k===k?{k,dir:-ordemU.dir}:{k,dir:['pct','rec','sigla','tipo','classe'].includes(k)?1:-1};renderUPS()}));
-['u-mes','u-base','u-tipo','u-coord','u-rec','u-ate'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='u-mes'){$('u-ate').value='';preencherAteUps()}$(id).classList.toggle('on',!!$(id).value&&id!=='u-mes');renderUPS();renderInicio()}));
+['u-mes','u-base','u-tipo','u-coord','u-rec','u-de','u-ate'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='u-mes'){$('u-ate').value='';$('u-de').value='';preencherAteUps()}if((id==='u-de'||id==='u-ate')&&$('u-de').value&&$('u-ate').value&&$('u-de').value>$('u-ate').value){const o=id==='u-de'?'u-ate':'u-de';$(o).value='';$(o).classList.remove('on')}$(id).classList.toggle('on',!!$(id).value&&id!=='u-mes');renderUPS();renderInicio()}));
 
 /* ================= INÍCIO DAS ATIVIDADES (réplica do Power BI "Início de Turno") ================= */
 let ICFG=null,IHIST=null,iniDocs=[],iniLocais={},IR=null,IIDX={};
