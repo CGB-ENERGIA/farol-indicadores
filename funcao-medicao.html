@@ -2182,6 +2182,32 @@ body.em-hub .wrap main > .patm{margin:22px 24px 0}
 @media (max-width:820px){.amb-tx{display:none}.amb-chip{padding:4px}.amb-chev{display:none}}
 /* ---------- Devolvidos ao Lab 3C ---------- */
 .dv-abas{display:flex;flex-wrap:wrap;gap:8px}
+/* devolvidos · blocos e gráficos com as datas do Lab 3C (14/12/2026) */
+[data-b="5"]{--bc:#B92454}
+.dv-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+@media (max-width:1000px){.dv-2{grid-template-columns:1fr}}
+.dv-ind>.ind-c[data-b],.dv-2>.ind-c[data-b],.dv-2[data-b]>.ind-c,.dv-1[data-b]>.ind-c{border-top:4px solid var(--bc);background-image:linear-gradient(180deg,color-mix(in srgb,var(--bc) 7%,transparent) 0,transparent 140px)}
+.dv-ind .pblk{margin:18px 0 0}
+.dvks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+@media (max-width:760px){.dvks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dvk{background:var(--sunken);border-radius:12px;padding:10px 12px;display:grid;gap:2px;align-content:start}
+.dvk b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+.dvk span{font-size:12px;color:var(--muted);line-height:1.3}
+.dvc{display:flex;gap:8px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}
+.dvc-c{flex:1 0 50px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.dvc-c b{font-size:12px;font-variant-numeric:tabular-nums}
+.dvc-b{width:100%;height:180px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--sunken);border-radius:8px;overflow:hidden}
+.dvc-b span{display:block;width:100%;flex:none;transition:height .5s ease}
+.dvc-b span:first-child{border-radius:7px 7px 0 0}
+.dvc-c small{color:var(--muted);font-size:12px;white-space:nowrap}
+.dvc-c em{font-style:normal;font-size:11.5px;font-weight:700}
+.dvh{display:grid;gap:7px}
+.dvh-r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 52px 72px;gap:10px;align-items:center;font-size:12.5px}
+.dvh-k{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dvh-r>b{text-align:right;font-variant-numeric:tabular-nums}
+.dvh-r>em{font-style:normal;font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.dvh-r>em.mal{color:var(--s-f);font-weight:700}
+@media (max-width:560px){.dvh-r{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.dvh-r>em{display:none}}
 .dv-abas .btn b{margin-left:6px;font-variant-numeric:tabular-nums}
 .dv-k{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .dv-tw{max-height:70vh;overflow:auto}
@@ -4653,6 +4679,11 @@ const DV_COLS_V = ["DEVOLUÇÃO", "CAIXA", "COD_MATERIAL", "MEDIDOR", "DEPÓSITO
 const DV_DATAS_V = [7, 8, 9, 10, 11, 12, 13, 15];
 const DVF = { sub: "tri", q: "", dev: "", set: "", sit: "", pend: false, apcl: false, shown: 100 };
 let DV = null;
+/* datas do Lab 3C (planilha MED.DATAS GERAL, inserida em Bases): [medidor, motivo, dias baixa×Lab, empresa, situação do prazo, grupo de tensão, recebimento Lab 3C, depósito atual, depósito anterior, material, nota, baixa do serviço] */
+let DVD = null;
+const dvdMapa = () => DVD ? (DVD._m || (DVD._m = new Map(DVD.rows.map(r => [String(r[0]), r])))) : null;
+const DVD_H = ["Medidor", "Motivo", "Dias baixa x Lab 3C", "Empresa de devolução", "Situação do prazo", "Grupo de tensão", "Recebimento no Lab 3C", "Depósito atual", "Depósito anterior", "Material", "Nota", "Data da baixa do serviço"];
+const dvBlk = (n, id, t, p) => `<div data-b="${n}" class="pblk" id="${id}"><span class="pblk-n">${n}</span><div><h2>${t}</h2><p>${p}</p></div></div>`;
 function dvPrepara() {
   if (DV) return DV;
   const G = JSON.parse(JSON.stringify(DV0.ger)), VER = DV0.ver.map(r => r.slice());
@@ -4687,6 +4718,19 @@ function dvPrepara() {
     G.n = N0 + K;
     DVF.addT = K; DVF.addV = addV.length;
   } catch (e) { console.error("Devolvidos · ligação com os retirados:", e); }
+  /* datas do Lab 3C (planilha MED.DATAS GERAL): só completa o que está vazio na base */
+  try {
+    const MD = dvdMapa();
+    if (MD) {
+      const n = G.n, dec = c => { if (c.v) return c.v.slice(); const out = new Array(n).fill(null); if (c.e) return out; let p = 0; for (let k = 0; k < c.x.length; k += 2) for (let q = 0; q < c.x[k + 1]; q++) out[p++] = c.u[c.x[k]]; return out; };
+      const lig = dec(G.c.find(c => c.n === "MEDIDOR")).map(m => MD.get(String(m)) || null);
+      const pv = (nm, f, t) => { const c = G.c.find(x => x.n === nm); if (!c) return; const v = dec(c); lig.forEach((x, i) => { if (x && (v[i] == null || v[i] === "") && f(x) != null) v[i] = f(x); }); delete c.u; delete c.x; delete c.e; c.v = v; if (t) c.t = t; };
+      pv("RECEB. LAB-3C VIA SISTEMA", x => x[6], "d"); pv("BAIXA X LAB3C - DIAS", x => x[2]); pv("SITUAÇÃO PRAZO", x => x[4]); pv("DATA - BAIXA DO SERVIÇO", x => x[11], "d");
+      const d2i = d => d == null ? null : new Date(d * 864e5).toISOString().slice(0, 10);
+      VER.forEach(r => { const x = MD.get(String(r[3])); if (!x) return; if (r[13] == null && x[6] != null) r[13] = d2i(x[6]); if (r[15] == null && x[11] != null) r[15] = d2i(x[11]); });
+      DVF.dvdN = lig.filter(Boolean).length;
+    }
+  } catch (e) { console.error("Devolvidos · datas do Lab 3C:", e); }
   /* colunas em vetores + coluna DEPÓSITO (L3C1 / L3C2 pelo palete) */
   const N = G.n, C = G.c;
   C.forEach(c => { if (c.x) { const a = new Uint16Array(N); let p = 0; for (let k = 0; k < c.x.length; k += 2) { a.fill(c.x[k], p, p + c.x[k + 1]); p += c.x[k + 1]; } c.a = a; } });
@@ -4743,7 +4787,7 @@ function renderDevol() {
     card("Devoluções", "Nº de devolução", fmt(devs.size), "nd", "No recorte", [["Medidores no recorte", fmt(L.length)]]),
     card("Pendente de envio", "Sem envio/transporte", fmt(env), env ? "par" : "ate", env ? "Enviar ao Lab 3C" : "Nenhum", []),
     card("Pendente de devolução ao Almoxarifado", "Toque para filtrar a lista", fmt(pn), pn ? "nao" : "ate", DVF.pend ? "Filtro ligado" : pn ? "Cobrar devolução" : "Nenhum", [], ` role="button" tabindex="0" data-dvpend style="cursor:pointer${DVF.pend ? ";outline:2px solid var(--accent)" : ""}"`)
-  ].concat(ver ? [card("APCL · prioridade", "Aferição a pedido do cliente", fmt(pri), pri ? "nao" : "ate", "Prioridade", [])] : []).join("");
+  ].concat(ver ? [card("APCL · prioridade", "Aferição a pedido do cliente", fmt(pri), pri ? "nao" : "ate", "Prioridade", [])] : (() => { const cR = DV.col("RECEB. LAB-3C VIA SISTEMA"); let rc = 0; L.forEach(r => { if (typeof DV.val(cR, r) === "number") rc++; }); return [card("Recebidos no Lab 3C", "Com data de recebimento", fmt(rc), DVD ? "ate" : "nd", DVD ? "Datas de " + esc(DVD.at) : "Falta a planilha de datas", [["Dos medidores no recorte", L.length ? (rc / L.length * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" : "–"]])]; })()).join("");
   const sel = (k, lbl, opts, todos) => `<label class="gi-sel"><span>${lbl}</span><select data-dvf="${k}"><option value="">${todos}</option>${opts.map(v => `<option${DVF[k] === String(v) ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
   const fil = `<div class="gi-fil">
       <label class="gi-sel gi-q"><span>Buscar</span><input type="search" data-dvf="q" value="${esc(DVF.q)}" placeholder="Medidor, devolução, ${ver ? "caixa, material, base" : "palete, setor"} ou observação"></label>
@@ -4755,10 +4799,12 @@ function renderDevol() {
     : r => `<tr>${DV.C.map(c => { const t = dvTxtT(c, r); return `<td>${t === "" ? "–" : esc(t)}</td>`; }).join("")}</tr>`;
   const tot = ver ? DV.VER.length : DV.N;
   el.innerHTML = `<div class="vgh alm-h"><div class="vgh-top"><div class="ubar-l"><div><span class="ubar-tag">Função Medição · Lab 3C</span><h2>Medidores devolvidos</h2>
-      <span class="vgh-ate">Arquivo <b>${esc(DV0.arq)}</b> de <b>${esc(DV0.at)}</b> · ${fmt(DV.N)} em triagem · ${fmt(DV.VER.length)} em verificação${DVF.addT || DVF.addV ? ` · inclui ${fmt((DVF.addT || 0) + (DVF.addV || 0))} retirados ainda sem devolução` : ""}</span></div></div></div></div>
+      <span class="vgh-ate">Arquivo <b>${esc(DV0.arq)}</b> de <b>${esc(DV0.at)}</b>${DVD ? ` · datas do Lab 3C de <b>${esc(DVD.at)}</b>` : ""} · ${fmt(DV.N)} em triagem · ${fmt(DV.VER.length)} em verificação${DVF.addT || DVF.addV ? ` · inclui ${fmt((DVF.addT || 0) + (DVF.addV || 0))} retirados ainda sem devolução` : ""}</span></div></div></div></div>
     <div class="dv-abas" role="group" aria-label="Seções do Lab 3C"><button type="button" class="btn${ver ? "" : " primary"}" data-dvsub="tri" aria-pressed="${!ver}">Medidores em triagem <b>${fmt(DV.N)}</b></button><button type="button" class="btn${ver ? " primary" : ""}" data-dvsub="ver" aria-pressed="${ver}">Medidores em verificação <b>${fmt(DV.VER.length)}</b></button></div>
+    ${ver ? "" : `<nav class="pblk-nav" aria-label="Blocos dos devolvidos">${[[1, "Como está o prazo"], [2, "Quem cobrar"], [3, "Tempo até o Lab 3C"], [4, "Evolução"], [5, "Lista de medidores"]].map(([n, t]) => `<a href="#dv-b${n}" data-b="${n}" data-pblk="dv-b${n}"><b>${n}</b>${t}</a>`).join("")}</nav>${dvBlk(1, "dv-b1", "Como está o prazo", "Envios, pendências e a situação do prazo de 60 dias da triagem.")}`}
     <div class="k6 dv-k">${cards}</div>
     <div id="dv-ind-slot"></div>
+    ${ver ? "" : dvBlk(5, "dv-b5", "Lista de medidores", "Todos os medidores da triagem, com busca, filtros e exportação.")}
     <div class="panel">${fil}
       <div class="phd"><h3>${ver ? "Medidores em verificação" : "Medidores em triagem"}</h3><small>${fmt(L.length)} de ${fmt(tot)} medidores</small><span class="tools pr-exp">${ver ? `<button type="button" class="btn sm${DVF.apcl ? " primary" : ""}" data-dvapcl aria-pressed="${DVF.apcl}">APCL · prioridade (${fmt(DV.VER.filter(dvPri).length)})</button>` : ""}<button type="button" class="btn sm primary" data-dvexp><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Exportar Excel</button></span></div>
       <div class="tw dv-tw"><table class="utab dv-t"><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${V.map(linha).join("") || `<tr><td colspan="${cab.length}" class="muted">Nenhum medidor encontrado.</td></tr>`}</tbody></table></div>
@@ -4866,7 +4912,50 @@ function dvIndicadores(sub) {
     `<small>Multa potencial: ${brl(pot)}${perMeter ? " (" + nf(risk.length) + (risk.length === 1 ? " medidor)" : " medidores)") : " (" + nf(nDevs) + (nDevs === 1 ? " devolução)" : " devoluções)")}</small></div>` +
     `<button type="button" class="btn" data-exp="1"${risk.length ? "" : " disabled"}>Exportar medidores em risco</button></div><span class="muted alr-msg"></span>` +
     `<p class="ind-note">Contagem de dias da data de baixa até hoje.${semS ? " " + nf(semS) + " medidores sem data de baixa não entram no alerta." : ""}</p></div>`;
-  el.innerHTML = alertCard + pie + mcard + dcard;
+  /* ===== visão com as datas do Lab 3C (planilha MED.DATAS GERAL) · triagem ===== */
+  let extraFx = null;
+  if (sub === "tri") {
+    const MD = dvdMapa(), EQ = new Map((typeof EQUIPES !== "undefined" ? EQUIPES : []).map(e => [String(e.d), e]));
+    const RC = recs.filter(r => r.c), dd = RC.map(r => r.e - r.s).sort((a, b) => a - b);
+    const qt = p => dd.length ? dd[Math.min(dd.length - 1, Math.floor(p * (dd.length - 1)))] : null, med = qt(.5), p90 = qt(.9), avg = dd.length ? Math.round(dd.reduce((a, b) => a + b, 0) / dd.length) : null;
+    const vz = t => `<div class="vx-vazio">${t}</div>`, semD = MD ? "" : vz("Insira a planilha <b>MED.DATAS GERAL</b> em <b>Bases → Datas do Lab 3C</b> para ver este gráfico.");
+    const leg2 = `<div class="hb-l"><span><i style="background:var(--s-d)"></i>Dentro do prazo</span><span><i style="background:var(--s-f)"></i>Fora do prazo</span></div>`;
+    /* tempo da baixa até o Lab 3C (faixas de dias) */
+    const FX = [[0, 15], [16, 30], [31, 45], [46, 60], [61, 90], [91, 180], [181, 1e9]].map(([a, b]) => ({ a, b, n: dd.filter(d => d >= a && d <= b).length })), mxF = Math.max(1, ...FX.map(x => x.n));
+    const corF = x => x.b <= 45 ? "var(--s-d)" : x.b <= 60 ? "var(--s-c)" : "var(--s-f)", fxNm = x => x.b > 1e8 ? "+180" : x.a + "–" + x.b;
+    const kp = (v, l, c) => `<div class="dvk"><b${c ? ` style="color:var(${c})"` : ""}>${v}</b><span>${l}</span></div>`;
+    const tempo = `<div class="ind-c" data-b="3"><h3>Quanto tempo o medidor leva até o Lab 3C</h3><p class="sub">Dias entre a baixa do serviço e o recebimento no Lab 3C. Verde até 45 dias, laranja de 46 a 60 (perto do limite) e vermelho acima de ${prazo} (fora do prazo).</p>` +
+      (dd.length ? `<div class="dvks">${kp(nf(med) + " dias", "metade dos medidores chega em até")}${kp(nf(avg) + " dias", "tempo médio")}${kp(nf(p90) + " dias", "9 em cada 10 chegam em até", p90 > prazo ? "--s-f" : null)}${kp(pc(okN, okN + foraN), "chegaram dentro do prazo", "--s-d")}</div>` +
+        `<div class="dvc">${FX.map(x => `<div class="dvc-c" title="${x.b > 1e8 ? "Mais de 180" : x.a + " a " + x.b} dias: ${nf(x.n)} medidores (${pc(x.n, dd.length)})"><b>${nf(x.n)}</b><div class="dvc-b"><span style="height:${(x.n / mxF * 100).toFixed(1)}%;background:${corF(x)}"></span></div><small>${fxNm(x)} dias</small><em>${pc(x.n, dd.length)}</em></div>`).join("")}</div>`
+        : (semD || vz("Nenhum medidor com data de recebimento."))) + `</div>`;
+    /* recebimentos por mês (dentro × fora) e dias da metade dos medidores */
+    const bmR = {}; RC.forEach(r => { const t = new Date(r.e * 864e5), k = t.getUTCFullYear() * 12 + t.getUTCMonth(), o = bmR[k] || (bmR[k] = { ok: 0, fora: 0, d: [] }); o[r.c]++; o.d.push(r.e - r.s); });
+    const ksR = Object.keys(bmR).map(Number).sort((a, b) => a - b).slice(-12), mxR = Math.max(1, ...ksR.map(k => bmR[k].ok + bmR[k].fora));
+    const mlb = k => MES[k % 12] + "/" + String(Math.floor(k / 12)).slice(2), mdn = a => { const x = a.slice().sort((u, v) => u - v); return x[Math.floor((x.length - 1) / 2)]; };
+    const recMes = `<div class="ind-c"><h3>Recebimentos no Lab 3C por mês</h3><p class="sub">Medidores recebidos no Lab 3C em cada mês (últimos 12 meses), por situação do prazo. Embaixo: em quantos dias chegou a metade dos medidores do mês.</p>` +
+      (ksR.length ? leg2 + `<div class="dvc">${ksR.map(k => { const o = bmR[k], t = o.ok + o.fora; return `<div class="dvc-c" title="${mlb(k)}: ${nf(t)} recebidos · ${nf(o.ok)} dentro · ${nf(o.fora)} fora do prazo"><b>${nf(t)}</b><div class="dvc-b"><span style="height:${(o.fora / mxR * 100).toFixed(1)}%;background:var(--s-f)"></span><span style="height:${(o.ok / mxR * 100).toFixed(1)}%;background:var(--s-d)"></span></div><small>${mlb(k)}</small><em>${nf(mdn(o.d))} d</em></div>`; }).join("")}</div>`
+        : (semD || vz("Nenhum medidor com data de recebimento."))) + `</div>`;
+    /* barras por empresa e por equipe */
+    const grp = f => { const m = {}; RC.forEach(r => { const x = MD && MD.get(String(r.m)), k = f(x, r); if (k == null) return; const o = m[k] || (m[k] = { k, ok: 0, fora: 0 }); o[r.c]++; }); return Object.values(m); };
+    const hbar = (Lh, nm) => { const mx = Math.max(1, ...Lh.map(o => o.ok + o.fora)); return Lh.map(o => { const t = o.ok + o.fora; return `<div class="dvh-r" title="${esc(nm(o))}: ${nf(t)} recebidos · ${nf(o.ok)} dentro · ${nf(o.fora)} fora do prazo (${pc(o.fora, t)})"><span class="dvh-k">${esc(nm(o))}</span><div class="hb-t"><span style="width:${(o.ok / mx * 100).toFixed(2)}%;background:var(--s-d)"></span><span style="width:${(o.fora / mx * 100).toFixed(2)}%;background:var(--s-f)"></span></div><b>${nf(t)}</b><em${o.fora ? ' class="mal"' : ""}>${pc(o.fora, t)} fora</em></div>`; }).join(""); };
+    const MAT = grp(x => x && x[9] ? x[9] : null).sort((a, b) => b.fora - a.fora || (b.ok + b.fora) - (a.ok + a.fora)).slice(0, 10);
+    const MN = {}; try { for (const t of ["novos", "retirados"]) for (const r of (SETS[t] || [])) if (r.matCod && r.material && !MN[r.matCod]) MN[String(r.matCod)] = r.material; } catch (e) {}
+    const matNm = o => MN[o.k] ? title(MN[o.k]) + " · " + o.k : "Material " + o.k;
+    const emp = `<div class="ind-c" data-b="2"><h3>Prazo por tipo de medidor</h3><p class="sub">Medidores recebidos no Lab 3C por material, com quanto chegou fora do prazo de ${prazo} dias. Ordem: mais medidores fora do prazo.</p>` + (MAT.length ? leg2 + `<div class="dvh">${hbar(MAT, matNm)}</div>` : (semD || vz("Sem material informado."))) + `</div>`;
+    const EQF = grp((x, r) => r.b == null || String(r.b).trim() === "" ? "Sem setor" : String(r.b)).sort((a, b) => b.fora - a.fora || (b.ok + b.fora) - (a.ok + a.fora));
+    const eqNm = o => o.k;
+    const foraT = RC.filter(r => r.c === "fora").length;
+    const eqc = `<div class="ind-c" data-b="2"><h3>Setores com mais medidores fora do prazo</h3><p class="sub">Setor que devolveu o medidor (coluna SETOR da devolução). Ordem: mais medidores que chegaram ao Lab 3C depois de ${prazo} dias.</p>` +
+      (EQF.length ? leg2 + `<div class="dvh">${hbar(EQF, eqNm)}</div><div class="mf-act"><button type="button" class="btn" data-dvfx="1">Exportar medidores fora do prazo (${nf(foraT)})</button></div><span class="muted dvfx-msg"></span>` : (semD || vz("Nenhum medidor fora do prazo."))) + `</div>`;
+    extraFx = () => {
+      const rows = RC.filter(r => r.c === "fora").map(r => { const x = MD && MD.get(String(r.m)), e = x && EQ.get(String(x[8])); return [r.dev == null ? "Sem devolução" : r.dev, r.m, r.b || "", x ? x[9] : "", x ? x[10] : "", x ? x[7] : "", dstr(r.s), dstr(r.e), r.e - r.s, r.e - r.s - prazo]; }).sort((a, b) => b[8] - a[8]);
+      salvaXlsx(["Devolução", "Medidor", "Setor", "Material", "Nota", "Depósito no Lab 3C", "Data da baixa", "Recebimento no Lab 3C", "Dias até o Lab 3C", "Dias além do prazo"], rows, "medidores-fora-do-prazo-triagem-" + hoje() + ".xlsx", "Fora do prazo", ".dvfx-msg");
+    };
+    el.innerHTML = `<div class="dv-2" data-b="1">${alertCard}${pie}</div>` +
+      dvBlk(2, "dv-b2", "Quem cobrar", "Setores e tipos de medidor que mais chegaram fora do prazo ao Lab 3C.") + `<div class="dv-2">${eqc}${emp}</div>` +
+      dvBlk(3, "dv-b3", "Tempo até o Lab 3C", "Quantos dias o medidor leva da baixa do serviço até o recebimento no Lab 3C.") + tempo +
+      dvBlk(4, "dv-b4", "Evolução", "Envios e recebimentos mês a mês e a situação de cada devolução.") + `<div class="dv-2" data-b="4">${mcard}${recMes}</div><div class="dv-1" data-b="4">${dcard}</div>`;
+  } else el.innerHTML = alertCard + pie + mcard + dcard;
   const say = (sel, t) => { const m = el.querySelector(sel); if (m) { m.textContent = t; setTimeout(() => { m.textContent = ""; }, 4500); } };
   async function salvaXlsx(head, data, nomeArq, aba, sel) {
     try { await loadXLSX(); const T = [head].concat(data), ws = XLSX.utils.aoa_to_sheet(T); ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: T.length - 1, c: head.length - 1 } }) };
@@ -4904,6 +4993,7 @@ function dvIndicadores(sub) {
   refreshScope();
   el.onclick = e => {
     if (e.target.closest("[data-exp]")) { exportRisk(); return; }
+    if (e.target.closest("[data-dvfx]")) { if (extraFx) extraFx(); return; }
     if (e.target.closest("[data-xdev]")) { exportMeters(); return; }
     if (e.target.closest("[data-clr]")) { selDevs = {}; redrawBars(); return; }
     const rw = e.target.closest("[data-dev]"); if (rw) { const dn = rw.getAttribute("data-dev"); if (selDevs[dn]) delete selDevs[dn]; else selDevs[dn] = 1; redrawBars(); return; }
@@ -6842,6 +6932,36 @@ async function bdImportaDev(f) {
   } catch (er) { bdMsg("devol", "Erro ao importar: " + (er.message || er)); }
 }
 
+/* planilha MED.DATAS GERAL: data de recebimento no Lab 3C de cada medidor devolvido (uma linha por medidor) */
+async function bdImportaDatas(f) {
+  const k = "devdatas"; bdMsg(k, "Lendo " + f.name + "…");
+  try {
+    await loadXLSX();
+    const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true });
+    const nz = v => String(v == null ? "" : v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+    let A = null, hi = -1;
+    for (const sn of wb.SheetNames) { const T = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null }); const i = T.findIndex(r => r && r.some(x => nz(x) === "MEDIDOR_RETIRADO") && r.some(x => /^RECEB/.test(nz(x)))); if (i >= 0) { A = T; hi = i; break; } }
+    if (!A) throw new Error("não encontrei as colunas MEDIDOR_RETIRADO e RECEB. LAB-3C VIA SISTEMA");
+    const H = A[hi].map(nz), ix = (...ns) => { for (const n of ns) { const i = H.indexOf(n); if (i >= 0) return i; } return H.findIndex(h => ns.some(n => h.startsWith(n))); };
+    const iM = ix("MEDIDOR_RETIRADO"), iMo = ix("MOTIVO_DEVOLVIDO"), iDi = ix("BAIXA X LAB3C - DIAS"), iEm = ix("EMPRESA_DEVOLUCAO"), iSi = ix("SITUACAO PRAZO"), iGt = ix("GRUPO_TENSAO"), iRe = ix("RECEB. LAB-3C VIA SISTEMA", "RECEB"), iDa = ix("DEPOSITO ATUAL"), iDb = ix("DEPOS_ANTES"), iMa = ix("MATERIAL"), iNo = ix("NOTA"), iBx = ix("DATA - BAIXA DO SERVICO", "DATA - BAIXA");
+    const dia = v => { if (v instanceof Date && !isNaN(v)) return Math.floor(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate()) / 864e5); if (typeof v === "number" && v > 30000 && v < 80000) return Math.round(v - 25569); const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v || "")); return m ? Math.floor(Date.UTC(+m[3], +m[2] - 1, +m[1]) / 864e5) : null; };
+    const g = (r, i) => i < 0 ? null : r[i], tx = v => v == null || String(v).trim() === "" ? null : String(v).trim(), nu = v => { const x = typeof v === "number" ? v : parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(x) ? x : null; };
+    const vis = new Set(), rows = [];
+    for (const r of A.slice(hi + 1)) {
+      if (!r) continue; let m = g(r, iM); if (m == null || m === "") continue;
+      m = typeof m === "number" ? String(Math.round(m)) : String(m).trim(); if (!m || vis.has(m)) continue; vis.add(m);
+      rows.push([m, tx(g(r, iMo)), nu(g(r, iDi)), tx(g(r, iEm)), tx(g(r, iSi)), tx(g(r, iGt)), dia(g(r, iRe)), tx(g(r, iDa)), tx(g(r, iDb)), tx(g(r, iMa)), tx(g(r, iNo)), dia(g(r, iBx))]);
+    }
+    if (!rows.length) throw new Error("nenhum medidor na planilha");
+    const at = f.lastModified ? new Date(f.lastModified).toLocaleDateString("pt-BR") : bdHoje();
+    dvdAplica({ at, arq: f.name, rows });
+    let txt = `${fmt(rows.length)} medidores com data do Lab 3C · ${fmt(DVF.dvdN || 0)} ligados aos devolvidos.`;
+    txt += await bdSalvaTxt("devdatas", rows, { at, arq: f.name, n: rows.length });
+    bdMsg(k, txt);
+  } catch (er) { bdMsg(k, "Erro ao importar: " + (er.message || er)); }
+}
+function dvdAplica(d) { DVD = d; DV = null; delete DV_IND.tri; delete DV_IND.ver; try { dvPrepara(); } catch (e) {} if (curId === "bases") renderBases(); else mostrarPagina(true); }
+
 /* ao abrir: usa a base salva no banco quando ela é mais nova que a do site */
 (async () => {
   let db = null;
@@ -6871,6 +6991,11 @@ async function bdImportaDev(f) {
       if (mud) { DV0.at = m.data().at || DV0.at; DV0.arq = m.data().arq || DV0.arq; mostrarPagina(true); }
     }
   } catch (e) {}
+  /* datas do Lab 3C (planilha MED.DATAS GERAL) */
+  try {
+    const m = await db.doc("bases/devdatas").get();
+    if (m.exists && m.data().partes) { const md = m.data(); let s = ""; for (let i = 0; i < md.partes; i++) s += (await db.doc(`bases/devdatas-${i}`).get()).data().s; dvdAplica({ at: md.at, arq: md.arq, por: md.por || "", rows: JSON.parse(s) }); }
+  } catch (e) { console.error("Datas do Lab 3C:", e); }
 })();
 
 /* exportar */
@@ -6880,7 +7005,7 @@ async function bdXlsx(nome, aba, T) {
     const ws = XLSX.utils.aoa_to_sheet(T); ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: T.length - 1, c: T[0].length - 1 } }) };
     ws["!cols"] = T[0].map((h, i) => ({ wch: Math.min(40, Math.max(String(h).length, ...T.slice(1, 200).map(r => String(r[i] ?? "").length)) + 2) }));
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, aba);
-    if (await salvarArquivo(nome + "_" + new Date().toISOString().slice(0, 10) + ".xlsx", new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })])) === "ok") toast(`${fmt(T.length - 1)} linhas exportadas em Excel.`);
+    if (await salvarArquivo(nome + "_" + new Date().toISOString().slice(0, 10) + ".xlsx", new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array", compression: true })])) === "ok") toast(`${fmt(T.length - 1)} linhas exportadas em Excel.`);
   } catch (e) { toast("Não foi possível gerar o Excel aqui."); }
 }
 const BD_EXP = {
@@ -6890,10 +7015,11 @@ const BD_EXP = {
     .concat(SETS.retirados.map(r => [r.serie, r.dep, r.base, r.proc, r.equipe, r.sup, r.coord, r.material, ST[r.st], r.dias, r.faixa, r.motivo, r.servico, r.nota, r.exec, r.stUser, r.tipoEst, r.antes]))),
   presos: () => exportPresos(),
   devol: () => { DVF.sub = "tri"; dvPrepara(); return dvExporta(); },
+  devdatas: () => DVD ? bdXlsx("datas-lab3c", "MED.DATAS GERAL", [DVD_H].concat(DVD.rows.map(r => r.map((v, i) => (i === 6 || i === 11) && typeof v === "number" ? dvFdt(v) : v ?? "")))) : toast("Nenhuma planilha de datas do Lab 3C carregada."),
   equipes: () => bdXlsx("base-de-equipes", "BASE DE EQUIPE ATUAL", [["Depósito", "Denominação depósito", "PROCESSO", "CHAPA CGB", "Equipe", "C.CUSTO", "SEÇÃO", "SUPERVISOR", "COORDENADOR", "GERENTE", "SITUAÇÃO"]]
     .concat(EQUIPES.map(e => [e.d, e.dn, e.p, e.c, e.eq, e.cc, e.sec, e.sup, e.coord, e.ger, e.sit])))
 };
-const BD_IMP = { novos: f => bdImportaMed("novos", f), retirados: f => bdImportaMed("retirados", f), presos: async f => { bdMsg("presos", "Lendo " + f.name + "…"); await importPresos(f); bdMsg("presos", $("pr-msg").textContent); }, devol: bdImportaDev, equipes: async f => { bdMsg("equipes", "Lendo " + f.name + "…"); await importEquipes(f); bdMsg("equipes", $("eq-msg").textContent); } };
+const BD_IMP = { novos: f => bdImportaMed("novos", f), retirados: f => bdImportaMed("retirados", f), presos: async f => { bdMsg("presos", "Lendo " + f.name + "…"); await importPresos(f); bdMsg("presos", $("pr-msg").textContent); }, devol: bdImportaDev, devdatas: bdImportaDatas, equipes: async f => { bdMsg("equipes", "Lendo " + f.name + "…"); await importEquipes(f); bdMsg("equipes", $("eq-msg").textContent); } };
 
 
 /* tela */
@@ -6908,6 +7034,7 @@ function renderBases() {
     { k: "retirados", cor: "#E8871E", ic: "retirados", nm: "Medidores retirados", arq: "MEDIDORES RETIRADOS", aba: "aba RETIRADOS", n: SETS.retirados.length, u: "medidores", at: UPD.retirados, ex: (BDI.retirados.arq ? "Arquivo " + BDI.retirados.arq : "") },
     { k: "presos", cor: "#B92454", ic: "nota", nm: "Presos em nota", arq: "Relatório de presos em notas", aba: "1ª aba", n: PRESOS.length, u: "notas", at: pd.length ? pd.at(-1).split("-").reverse().join("/") : "", ex: pd.length ? `Período ${pd[0].split("-").reverse().join("/")} a ${pd.at(-1).split("-").reverse().join("/")}` : "" },
     { k: "devol", cor: "#7B4BD6", ic: "retirados", nm: "Devolvidos ao Lab 3C", arq: "MED. DEV. NN - GERAL", aba: "aba MED.DEV.NN GERAL", n: dvN, u: "em triagem", at: DV0.at, ex: `Último lote: ${esc(lotes.at(-1) || "—")} · arquivo ${esc(DV0.arq)}` },
+    { k: "devdatas", cor: "#1F7A9E", ic: "lista", nm: "Datas do Lab 3C", arq: "MED.DATAS GERAL", aba: "1ª aba", n: DVD ? DVD.rows.length : 0, u: "medidores com data", at: DVD ? DVD.at : "", ex: DVD ? `Recebimento no Lab 3C · ${fmt(DVF.dvdN || 0)} ligados aos devolvidos · arquivo ${esc(DVD.arq)}` : "Data de recebimento no Lab 3C de cada medidor devolvido: completa a tela de devolvidos" },
     { k: "equipes", cor: "#12A38A", ic: "lista", nm: "Depósitos e equipes", arq: "BASE DE EQUIPE ATUAL", aba: "aba BASE DE EQUIPE ATUAL", n: EQUIPES.length, u: "depósitos", at: equipesAt, ex: "Liga cada depósito à equipe, supervisor e coordenador" }
   ];
   el.innerHTML = B.map(b => {
