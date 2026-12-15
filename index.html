@@ -3525,7 +3525,7 @@ function pintarConta(){
   w.hidden=false;$('b-perfil').hidden=true;
   const vis=adm&&modoEquipe;$('userTxt').innerHTML=s.usuario.replace(/</g,'&lt;')+(vis?' <span class="vis">Visão equipe</span>':'');$('b-user').classList.toggle('eqp',vis);document.body.classList.toggle('modo-eqp',vis);
   const it=(a,ic,t,x)=>'<button type="button" role="menuitem" data-ua="'+a+'"><svg class="ico" viewBox="0 0 24 24">'+USR_ICO[ic]+'</svg><span'+(x?' class="usr-amb"':'')+'>'+t+'</span>'+(a==='usu'?'<span class="badge" id="fw-bdg2" hidden></span>':'')+'</button>';
-  m.innerHTML='<div class="usr-id"><b>'+s.nome.replace(/</g,'&lt;')+'</b><small>'+s.nivel_rotulo+(adm?'':' · só visualização')+'</small></div>'+
+  m.innerHTML='<div class="usr-id"><b>'+s.nome.replace(/</g,'&lt;')+'</b><small>'+s.nivel_rotulo+(adm||s.pode_campo?'':' · só visualização')+'</small></div>'+
     (s.gerencia_usuarios?it('usu','usu','Gestão de usuários'):'')+
     (adm?it('amb','amb',modoEquipe?'Trocar de ambiente<small>Agora: visão equipe → voltar para Administrador</small>':'Trocar de ambiente<small>Agora: Administrador → ver como equipe</small>',1):'')+
     (s.gerencia_usuarios||adm?'<hr>':'')+it('senha','senha','Trocar minha senha')+it('sair','sair','Sair');

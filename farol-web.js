@@ -533,7 +533,7 @@
       };
       corpo.querySelector('[data-salvar]').onclick = function (ev) { ev.target.disabled = true; salvarEq().then(function () { aviso(''); desenharEquipes(); }).catch(function (e) { aviso(e.message); ev.target.disabled = false; }); };
     }
-    function optNiveis(sel) { return niveis.map(function (n) { return '<option value="' + n.nivel + '"' + (n.nivel === sel ? ' selected' : '') + '>' + esc(n.rotulo) + (n.editar ? ' (edita)' : n.enviar ? '' : ' (só visualiza)') + '</option>'; }).join(''); }
+    function optNiveis(sel) { return niveis.map(function (n) { return '<option value="' + n.nivel + '"' + (n.nivel === sel ? ' selected' : '') + '>' + esc(n.rotulo) + (n.editar ? ' (edita)' : n.enviar || n.campo ? '' : ' (só visualiza)') + '</option>'; }).join(''); }
 
     function desenhar() {
       var pend = dados.filter(function (u) { return u.status === 'PENDENTE'; }), rec = dados.filter(function (u) { return u.status === 'RECUSADO'; });
