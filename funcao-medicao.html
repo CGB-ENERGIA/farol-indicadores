@@ -2756,6 +2756,8 @@ html[data-tema="escuro"] .fc-pt{stroke:#1b1416}
 .bd-c .btn.primary{background:var(--bc)!important;background-image:none!important;border-color:var(--bc)!important;color:#fff!important}
 .bd-msg{font-size:.78rem;color:var(--fg,#223);min-height:1em;overflow-wrap:anywhere}
 .bd-msg:empty{display:none}
+.bd-tudo{grid-column:1/-1}.pr-dep{display:block;font-size:.72rem;font-weight:500;color:var(--muted,#667);white-space:normal;min-width:130px}
+.prv-b{font:inherit;text-align:left;color:inherit;cursor:pointer}.prv-b.on{outline:2px solid var(--fmc-c);outline-offset:1px}.prv-b:focus-visible{outline:3px solid var(--fmc-c);outline-offset:2px}
 .bd-como ol{margin:6px 0 8px;padding-left:20px;line-height:1.6}
 [data-tema="escuro"] .bd-ok,.dark .bd-ok{background:#123d2e;color:#7fe0b6}
 [data-tema="escuro"] .bd-at,[data-tema="escuro"] .bd-ag{background:#3d2a10;color:#ffc27a}
@@ -2912,16 +2914,17 @@ body.fm-capt #aviso-manut{display:none!important}
       <p class="psub">Aqui entram as planilhas que alimentam o site. Toque em <b>Inserir planilha</b> na base certa: o site lê, confere e atualiza todas as telas. <b>Exportar Excel</b> baixa a base que está no site agora.</p></div>
     <div class="bd-grid" id="bd-lista"></div>
     <input type="file" id="bd-file" accept=".xlsx,.xls" hidden>
+    <input type="file" id="bd-varios" accept=".xlsx,.xls,.xlsb" multiple hidden>
     <div class="panel bd-obsp"><div class="phd bd-obsh"><div><span class="vx-tag">Conferência</span><h3>Observações para corrigir</h3></div><span class="bd-pill" id="bd-obs-n"></span></div>
       <p class="psub">Problemas encontrados nas planilhas. Corrija na origem (sistema ou base de equipes) e insira a planilha de novo: a lista se atualiza sozinha. Toque no título para abrir ou fechar.</p>
       <div class="bd-obs" id="bd-obs"></div></div>
     <div class="panel"><div class="phd"><span class="vx-tag">Linha de atualização</span><h3>Quão recentes estão as bases</h3></div><p class="psub">Verde = até 7 dias, laranja = até 30, vermelho = mais de 30.</p><div class="vx" id="bd-frescor"></div></div>
     <div class="panel bd-como"><div class="phd"><span class="vx-tag">Como enviar</span><h3>Passo a passo</h3></div>
-      <ol><li>Baixe a planilha do sistema com o nome de sempre (por exemplo <b>MEDIDORES NOVOS</b>, aba NOVOS).</li><li>A <b>IQ09</b> (SAP) é a foto mais atual do estoque e sempre vale: mande como aba <b>IQ09</b> dentro da planilha de novos ou de retirados, ou num arquivo separado no mesmo cartão. Dela vêm o depósito atual e a situação; medidor <b>instalado</b> sai da conta.</li>
+      <ol><li>Para atualizar tudo, use <b>Enviar ANÁLISE e IQ09</b>: escolha a ANÁLISE de novos e a de retirados juntas.</li><li>A <b>IQ09</b> (SAP) é a foto mais atual do estoque e sempre vale: mande como aba <b>IQ09</b> dentro da planilha de novos ou de retirados, ou num arquivo separado no mesmo cartão. Dela vêm o depósito atual e a situação; medidor <b>instalado</b> sai da conta, e se ainda tiver depósito ligado aparece em Presos em nota.</li>
       <li>Toque em <b>Inserir planilha</b> no cartão da base e escolha o arquivo.</li>
       <li>Confira a mensagem embaixo do cartão: quantos entraram e quantos ficaram de fora (depósito fora da base de equipes ou sem faixa de prazo).</li>
       <li>Se aparecer <b>Salvo para todos</b>, todo mundo já vê a base nova. Se aparecer <b>vale só nesta tela</b>, a pessoa não tem permissão de edição do site.</li></ol>
-      <p class="psub">Depósitos e equipes: quando a base de depósitos atualizada chegar, insira no último cartão. Até lá, o site usa a base de 13/11/2026.</p></div>
+      <p class="psub">Depósitos e equipes: a base fica guardada no site e vale em toda atualização. Só insira de novo quando mudar equipe, supervisor ou depósito.</p></div>
     <div hidden><div id="frescor"></div><p id="eq-info"></p><small id="eq-msg"></small><input type="file" id="eq-file" hidden></div>
   </section>
   <section class="pag" data-view="gi-painel" hidden><div id="gi-painel"></div></section>
@@ -3019,12 +3022,13 @@ body.fm-capt #aviso-manut{display:none!important}
         <label class="search"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="pr-q" type="search" placeholder="Buscar por OS, cidade, equipe, medidor ou tratativa" aria-label="Buscar nota"></label>
         <button class="btn" type="button" id="pr-filtros">Filtros <span class="badge" id="pr-fn" hidden>0</span></button>
         <button class="btn" type="button" id="pr-copy">Copiar para o Excel</button>
-        <button class="btn primary" type="button" id="pr-imp" title="Atualiza a lista com a planilha exportada do relatório de presos">Importar planilha XLSX</button>
+        <button class="btn primary" type="button" id="pr-imp" title="Relatório de Produção do SIGA (aba Banco) ou modelo de tratativa">Inserir produção do SIGA</button>
         <input type="file" id="pr-file" accept=".xlsx,.xls" hidden>
       </div>
       <div class="pr-foot"><div class="ativos" id="pr-chips"></div><small class="pr-msg" id="pr-msg"></small><small class="muted" id="pr-per"></small></div>
     </div>
     <div class="clcards" id="pr-k"></div>
+    <div class="panel" id="pr-conf"></div>
     <div class="grid3">
       <div class="panel"><div class="phd"><span class="vx-tag">Colunas</span><h3>Notas por base</h3></div><p class="psub">Quantas notas com medidor preso cada base tem. Toque numa coluna para filtrar.</p><div id="pr-base"></div></div>
       <div class="panel"><div class="phd"><span class="vx-tag">Ranking</span><h3>Top 10 cidades</h3></div><p class="psub">Cidades com mais notas pendentes de baixa.</p><div id="pr-city"></div></div>
@@ -5416,6 +5420,34 @@ const UPD = { novos: DATA.atualNovos, retirados: DATA.atualRet };
 const zs = s => String(s || "").replace(/^MA\.ND\./i, "").replace(/^0+/, "").trim();
 let PRESOS = PRESOS0.map(p => ({ ...p })), presosAt = "";
 const NOVOS_BY = new Map(SETS.novos.map(r => [zs(r.serie), r]));
+/* Presos em nota (regra do usuário, 15/12/2026) = medidor INSTALADO que na IQ09 (SAP) ainda está ligado a um depósito: DISP, ESTO ou INST com depósito.
+   Instalado sem depósito ou fora da IQ09 = já regularizado: não é cobrado. Com depósito mas status que não conhecemos = fica para conferir.
+   Base: prefixo cadastrado na Central (config/prefixos). Eletricista, supervisor e coordenador: depósito do medidor na base de equipes. */
+let PR_REL = PRESOS, IQN = null, SIGA = null, PRCAD = null, PRV = null;
+const PR_USU = new Set(["DISP", "ESTO", "INST"]), PR_AB = { BACABAL: "BCB", "ITAPECURU MIRIM": "ITM", "SANTA INES": "STI", "PRESIDENTE DUTRA": "PDT", "BARRA DO CORDA": "PDT", PEDREIRAS: "PDS" };
+const prPf = v => { const t = String(v || "").toUpperCase(), m = /MA-[A-Z]{3}-[A-Z]\d{3}[A-Z]/.exec(t.replace(/\s+/g, "")); return m ? m[0] : t.trim(); };
+const prTp = os => /^AUX/i.test(os) ? "Auxiliar NR" : /^INC/i.test(os) ? "Incidente (INC)" : "Ordem de serviço";
+const prIq = (iq, at) => { const rows = []; iq.forEach((q, k) => rows.push([k, q.dep, q.sis, q.stu])); return { at, rows, m: new Map(rows.map(r => [r[0], r])) }; };
+function prCalc() {
+  if (!IQN) { PRESOS = PR_REL; PRV = null; linkPresos(); return; }
+  const E = new Map(EQUIPES.map(e => [TN(e.d), e])), por = new Map(), V = { tot: 0, ok: [], instDep: [], outro: [], dup: [], pref: [], base: [] }, P = [];
+  const poe = o => { const k = zs(o.ins); if (!k) return; const a = por.get(k) || [], j = a.findIndex(x => x.os === o.os); if (j < 0) a.push(o); else { const n = { ...a[j] }; for (const x in o) if (o[x] !== "" && o[x] != null) n[x] = o[x]; a[j] = n; } por.set(k, a); };
+  PR_REL.forEach(p => poe({ ...p, rc: prPf(p.rc) }));
+  (SIGA ? SIGA.rows : []).forEach(r => poe({ d: r[0], rc: r[1], sa: r[2], c: r[3], os: r[4], ret: r[5], ins: r[6] }));
+  const compl = (o, q) => {
+    const e = q && E.get(TN(q[1])), cp = PRCAD && PRCAD[o.rc], bp = cp && cp.b ? PR_AB[eqBase(cp.b)] || eqBase(cp.b) : "", be = e && PR_AB[eqBase(e.sec)];
+    const r = { ...o, b: bp || o.b || "", su: e && e.sup ? title(e.sup) : o.su || "", co: e && e.coord ? title(e.coord) : o.co || "", c: title(o.c || ""), tp: o.tp || prTp(o.os), ret: o.ret || "", rt: o.ret ? "Sim" : "Não", ob: o.ob || "", dep: q ? q[1] : "", eq: e ? String(e.eq || "").trim() : "", ss: q ? q[2] : "", us: q ? q[3] : "" };
+    if (PRCAD && o.rc && !bp) r._sp = 1; if (bp && be && bp !== be) r._bd = be; return r; };
+  por.forEach((a, k) => {
+    a.sort((x, y) => x.d < y.d ? 1 : x.d > y.d ? -1 : 0); V.tot++;
+    const q = IQN.m.get(k), r = compl(a[0], q); if (a.length > 1) V.dup.push([r, a.map(x => x.os).join(", ")]); if (r._sp) V.pref.push(r);
+    if (!q || (q[3] === "INST" && !q[1])) { V.ok.push(r); return; }
+    if (!q[1] || !PR_USU.has(q[3])) { V.outro.push(r); return; }
+    P.push(r); if (q[3] === "INST") V.instDep.push(r); if (r._bd) V.base.push(r);
+  });
+  IQN.rows.forEach(q => { if (q[3] === "INST" && q[1] && !por.has(q[0])) { const r = compl({ d: "", rc: "", sa: "", c: "", os: "Sem nota " + q[0], ret: "", ins: q[0], tp: "Sem nota no SIGA enviado" }, q), e = E.get(TN(q[1])); r.b = (e && PR_AB[eqBase(e.sec)]) || ""; P.push(r); V.instDep.push(r); V.tot++; } });
+  PRESOS = P; PRV = V; linkPresos();
+}
 function linkPresos() {
   const m = new Map(PRESOS.map(p => [zs(p.ins), p]));
   (PREVSET.novos || []).forEach(r => { r.emNota = m.get(zs(r.serie)) || null; });
@@ -5716,7 +5748,7 @@ function renderGuide() {
         <p style="margin-top:6px">Contados a partir da execução da nota (ou da última movimentação quando o medidor passou por extravio). Fonte: consulta do Snowflake dos retirados.</p></div>
       <div><h4>Medidores presos em nota</h4>
         <p>Notas concluídas em que o medidor foi instalado, mas o processo não foi baixado. Quando o medidor instalado ainda aparece no estoque de novos, ele recebe a etiqueta <b>Instalado em nota</b> e fica <b>fora da contagem e da cobrança</b> dos novos. Use o aviso nos filtros para incluí-los de novo.</p>
-        <p>A lista de presos é atualizada pelo botão <b>Importar planilha XLSX</b> na página “Presos em notas”.</p></div>
+        <p>A lista sai do cruzamento da <b>produção do SIGA</b> com a <b>IQ09</b>: é preso e cobrado o medidor instalado que no SAP <b>ainda está ligado a um depósito</b> (DISP, ESTO ou INST com depósito). Instalado sem depósito já está regularizado e não é cobrado.</p></div>
       <div><h4>Tratativas</h4>
         <p>No detalhe de cada medidor e na planilha de presos há um campo de tratativa. Pelo link publicado, o que for escrito fica salvo para todos que abrem o painel. Aberto como arquivo no computador, vale só naquela tela.</p></div>
       <div><h4>Tratamento dos dados nesta atualização</h4>
@@ -6110,10 +6142,10 @@ function markTratList() { if (pag().view === "lista") { const keep = state.shown
     if (pag().view === "presos") renderPresos(); else if (pag().view === "lista") renderList();
   }, () => {});
   DB.doc("equipes/atual").onSnapshot(s => {
-    try { if (s.exists && s.data().json) { EQUIPES = JSON.parse(s.data().json); equipesAt = s.data().at || ""; applyEquipes(); mostrarPagina(true); } } catch (e) {}
+    try { if (s.exists && s.data().json) { EQUIPES = JSON.parse(s.data().json); equipesAt = s.data().at || ""; applyEquipes(); prCalc(); mostrarPagina(true); } } catch (e) {}
   }, () => {});
   DB.doc("presos/atual").onSnapshot(s => {
-    try { if (s.exists && s.data().json) { PRESOS = JSON.parse(s.data().json); presosAt = s.data().at || ""; linkPresos(); mostrarPagina(true); } } catch (e) {}
+    try { if (s.exists && s.data().json) { PR_REL = JSON.parse(s.data().json); presosAt = s.data().at || ""; prCalc(); mostrarPagina(true); } } catch (e) {}
   }, () => {});
 })();
 
@@ -6129,13 +6161,13 @@ function presosRows(skip) {
     (!PF.from || r.d >= PF.from) && (!PF.to || r.d <= PF.to) &&
     (!PF.est || (PF.est === "sim" ? NOVOS_BY.has(zs(r.ins)) : !NOVOS_BY.has(zs(r.ins)))) &&
     (!PF.trat || (PF.trat === "com" ? pTrat(r) : !pTrat(r))) &&
-    (!q || [r.os, r.c, r.rc, r.su, r.ins, r.ret, r.b, pTrat(r)].join(" ").toUpperCase().includes(q)));
+    (!q || [r.os, r.c, r.rc, r.su, r.ins, r.ret, r.b, r.dep, r.eq, pTrat(r)].join(" ").toUpperCase().includes(q)));
 }
 /* exportação da planilha de acompanhamento (respeita os filtros) */
 function presosTabela() {
-  const H = ["Base", "Cidade", "Equipe", "Supervisor", "Data", "Dias", "Ordem de serviço", "Tipo", "Medidor retirado", "Medidor instalado", "No estoque de novos?", "Situação no estoque", "Depósito no estoque", "Dias no estoque", "Tratativa"];
+  const H = ["Base", "Cidade", "Equipe", "Supervisor", "Data", "Dias", "Ordem de serviço", "Tipo", "Medidor retirado", "Medidor instalado", "No estoque de novos?", "Situação no estoque", "Depósito no estoque", "Dias no estoque", "Tratativa", "Status da atividade", "Status SAP (IQ09)", "Depósito na IQ09", "Eletricista"];
   const L = presosRows().slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0)).map(r => { const n = NOVOS_BY.get(zs(r.ins));
-    return [r.b, title(r.c), r.rc, title(r.su), isoBr(r.d), diasDe(r.d) ?? "", r.os, r.tp, r.ret || "Não retirado", r.ins, n ? "Sim" : "Não", n ? ST[n.st] : "", n ? n.dep : "", n ? n.dias ?? "" : "", pTrat(r)]; });
+    return [r.b, title(r.c), r.rc, title(r.su), isoBr(r.d), diasDe(r.d) ?? "", r.os, r.tp, r.ret || "Não retirado", r.ins, n ? "Sim" : "Não", n ? ST[n.st] : "", n ? n.dep : "", n ? n.dias ?? "" : "", pTrat(r), r.sa || "", r.us ? r.ss + " " + r.us : "", r.dep || "", r.eq || ""]; });
   return [H, ...L];
 }
 async function salvarArquivo(nome, data) {
@@ -6194,7 +6226,7 @@ function renderPresos() {
     `<label><span>De</span><input type="date" data-pfs="from" value="${PF.from}"></label><label><span>Até</span><input type="date" data-pfs="to" value="${PF.to}"></label>
      <label><span>No estoque de novos</span><select data-pfs="est"><option value="">Todos</option><option value="sim"${PF.est === "sim" ? " selected" : ""}>Sim, ainda no estoque</option><option value="nao"${PF.est === "nao" ? " selected" : ""}>Não</option></select></label>
      <label><span>Tratativa</span><select data-pfs="trat"><option value="">Todas</option><option value="com"${PF.trat === "com" ? " selected" : ""}>Com tratativa</option><option value="sem"${PF.trat === "sem" ? " selected" : ""}>Sem tratativa</option></select></label>`;
-  renderPresosKpis();
+  renderPresosKpis(); renderPrv();
   // base (colunas)
   const eb = cntBy(l, "b"), mb = Math.max(1, ...eb.map(x => x[1]));
   $("pr-base").innerHTML = eb.length ? `<div class="vb">${eb.map(([v, n]) => `<button type="button" class="vb-c${PF.b === v ? " on" : ""}" data-pf="b" data-v="${esc(v)}"><b>${fmt(n)}</b><i style="height:${n / mb * 100}%;background:${PBC[v] || "#8a7f82"}"></i><span>${esc(v)}</span><small>${pct(n, l.length, 0)}</small></button>`).join("")}</div>` : `<div class="empty">Sem notas.</div>`;
@@ -6215,7 +6247,7 @@ function renderPresos() {
   $("pr-tb").innerHTML = t.slice(PF.pg * PS, PF.pg * PS + PS).map(r => {
     const n = NOVOS_BY.get(zs(r.ins)), dd = diasDe(r.d);
     return `<tr><td><span class="btag" style="background:${PBC[r.b] || "#8a7f82"}">${esc(r.b)}</span></td><td>${esc(title(r.c))}</td><td>${esc(r.rc)}</td><td>${esc(title(r.su))}</td><td>${isoBr(r.d)}</td><td class="r"><span class="dd ${dd > 30 ? "mal" : dd > 15 ? "at" : "ok"}">${dd ?? "–"}</span></td>
-      <td class="name">${esc(r.os)}<small>${esc(r.tp)}</small></td><td>${r.ret ? esc(r.ret) : `<span class="nr">Não retirado</span>`}</td><td class="serial">${esc(r.ins)}</td>
+      <td class="name">${esc(r.os)}<small>${esc(r.tp)}</small></td><td>${r.ret ? esc(r.ret) : `<span class="nr">Não retirado</span>`}</td><td class="serial">${esc(r.ins)}${r.dep ? `<small class="pr-dep" title="${esc(title(r.eq || ""))}">${esc([r.dep, title(r.eq || "").split(" ").slice(0, 2).join(" "), r.ss + " " + r.us].filter(Boolean).join(" · "))}</small>` : ""}</td>
       <td>${n ? `<span class="pill st-${n.st}" title="${esc(n.dep)} · ${n.dias} dias">${ST[n.st]}</span>` : `<span class="muted">Não</span>`}</td>
       <td><input class="pr-ob" data-trat="presos" data-k="${esc(r.os)}" value="${esc(pTrat(r))}" placeholder="Adicionar…" aria-label="Tratativa da nota ${esc(r.os)}" list="pr-quick"></td></tr>`;
   }).join("") || `<tr><td colspan="11"><div class="empty">Nenhuma nota com esses filtros.</div></td></tr>`;
@@ -6228,7 +6260,7 @@ function renderPresos() {
   if ($("ubar-tabs")) $("ubar-tabs").hidden = true;
   if ($("ubar-views")) $("ubar-views").hidden = true;
   $("ubar-ic").innerHTML = ico("nota");
-  $("ubar-s").innerHTML = `<b>${fmt(all.length)}</b> notas concluídas com medidor ainda preso · ${$("pr-per").textContent}`;
+  $("ubar-s").innerHTML = `<b>${fmt(all.length)}</b> notas com medidor ainda preso · ${$("pr-per").textContent}`;
   $("odo").querySelector("small").textContent = "notas no recorte";
 }
 document.addEventListener("change", e => {
@@ -6252,29 +6284,53 @@ document.addEventListener("click", e => {
 });
 
 /* importar planilha XLSX do relatório de presos */
-const PSYN = { b: ["base"], co: ["coordenador", "coord"], su: ["supervisor", "sup"], rc: ["equipes", "equipe", "recurso", "recursos"], d: ["data", "dataconclusao", "dataexecucao"], c: ["cidade", "cidades", "municipio", "localidade"], os: ["ordemdeservico", "ordem", "os", "nota", "numeroos"], tp: ["tipodeordem", "tipo", "tipoordem"], ret: ["medidorretirado", "retirado", "medidorremovido"], ins: ["medidorinstalado", "instalado"], ob: ["observacoes", "observacao", "obs"] };
+const PSYN = { sa: ["statusdaatividade"], b: ["base", "bases"], co: ["coordenador", "coord"], su: ["supervisor", "sup"], rc: ["equipes", "equipe", "recurso", "recursos"], d: ["data", "dataconclusao", "dataexecucao"], c: ["cidade", "cidades", "municipio", "localidade"], os: ["ordemdeservico", "ordem", "os", "nota", "numeroos"], tp: ["tipodeordem", "tipo", "tipoordem"], ret: ["medidorretirado", "retirado", "medidorremovido"], ins: ["medidorinstalado", "instalado"], ob: ["observacoes", "observacao", "obs"] };
 const nzk = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const isoD = v => { if (v instanceof Date && !isNaN(v)) return new Date(v.getTime() - v.getTimezoneOffset() * 60000).toISOString().slice(0, 10); if (typeof v === "number" && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10); const s = String(v).trim(); let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : ""; };
 function loadXLSX() { return window.XLSX ? Promise.resolve() : new Promise((ok, err) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = () => err(new Error("não consegui carregar o leitor de Excel (precisa de internet)")); document.head.appendChild(s); }); }
+/* produção do SIGA (Relatório de Produção, aba Banco) ou modelo de tratativa (aba BASES).
+   A planilha nova COMPLEMENTA: a mesma nota é atualizada, nota nova entra e as de meses anteriores continuam guardadas (180 dias, ou mais se ainda pendentes). */
+async function prImporta(A) {
+  const aba = A.ab.siga || A.primeira, raw = A.le(aba, false); if (!raw.length) throw new Error("a planilha está vazia");
+  const keys = Object.keys(raw[0]), map = {};
+  Object.entries(PSYN).forEach(([fld, syn]) => { for (const x of syn) { const k = keys.find(k => nzk(k) === x); if (k) { map[fld] = k; break; } } });
+  const miss = ["rc", "d", "ins"].filter(x => !map[x]); if (miss.length) throw new Error("não encontrei a coluna " + miss.map(x => ({ rc: "Recurso", d: "Data", ins: "Medidor instalado" })[x]).join(", "));
+  const M = new Map((SIGA ? SIGA.rows : []).map(r => [r[4] + "|" + zs(r[6]), r])), g = (r, k) => map[k] === undefined ? "" : bdTx(r[map[k]]), novas = new Set(), rel = []; let semD = 0;
+  raw.forEach(r => {
+    const ins = g(r, "ins"); if (!zs(ins)) return; const d = isoD(r[map.d]); if (!d) { semD++; return; }
+    const o = [d, prPf(g(r, "rc")), g(r, "sa"), g(r, "c"), g(r, "os"), g(r, "ret"), ins], k = o[4] + "|" + zs(ins); M.set(k, o); novas.add(k);
+    if (map.co && map.su) rel.push({ d, b: g(r, "b"), co: title(g(r, "co")), su: title(g(r, "su")), rc: o[1], c: o[3], os: o[4], tp: prTp(o[4]), ret: o[5], ins, ob: g(r, "ob"), rt: o[5] ? "Sim" : "Não", sa: o[2] });
+  });
+  if (!novas.size) throw new Error("nenhuma linha com data e medidor instalado");
+  const corte = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10), pend = r => { const q = IQN && IQN.m.get(zs(r[6])); return q && !(q[3] === "INST" && !q[1]); };
+  const rows = [...M.values()].filter(r => r[0] >= corte || pend(r)), at = bdFdata(A.f), ant = PRESOS.length;
+  SIGA = { at, arq: A.f.name, rows };
+  if (rel.length) { const R0 = new Map(PR_REL.map(p => [p.os + "|" + zs(p.ins), p])); rel.forEach(p => { const k = p.os + "|" + zs(p.ins), o = R0.get(k); R0.set(k, { ...p, ob: p.ob || (o && o.ob) || "" }); }); PR_REL = [...R0.values()]; presosAt = new Date().toISOString(); }
+  prCalc(); mostrarPagina(true); if (curId === "bases") renderBases();
+  let txt = `${fmt(raw.length)} atividades lidas (aba ${aba}), ${fmt(novas.size)} com medidor instalado.` + (PRV ? ` Cruzadas com a IQ09: ${fmt(PRESOS.length)} presos em nota (antes ${fmt(ant)})${PRV.instDep.length ? `, sendo ${fmt(PRV.instDep.length)} INST ainda com depósito` : ""}, ${fmt(PRV.ok.length)} já regularizados (não cobrados)${PRV.outro.length ? `, ${fmt(PRV.outro.length)} para conferir` : ""}.` : " Falta a IQ09: envie a ANÁLISE de novos com a aba IQ09 para o site separar os presos.") + (semD ? ` ${fmt(semD)} sem data ignoradas.` : "") + (PRV && PRV.pref.length ? ` ${fmt(PRV.pref.length)} com prefixo sem cadastro.` : "");
+  txt += await bdSalvaTxt("siga", rows, { at, arq: A.f.name, n: rows.length });
+  if (rel.length && DB) { try { await DB.doc("presos/atual").set({ json: JSON.stringify(PR_REL), at: presosAt }); } catch (e) {} }
+  if (/Salvo para todos/.test(txt)) bdResumoFarol();
+  return txt;
+}
 async function importPresos(f) {
   const m = $("pr-msg"); m.textContent = "Lendo " + f.name + "…";
-  try {
-    await loadXLSX();
-    const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true }), raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "", raw: true });
-    if (!raw.length) throw new Error("a planilha está vazia");
-    const keys = Object.keys(raw[0]), map = {};
-    Object.entries(PSYN).forEach(([fld, syn]) => { for (const s of syn) { const k = keys.find(k => nzk(k) === s); if (k) { map[fld] = k; break; } } });
-    const miss = ["b", "d", "ins"].filter(x => !map[x]); if (miss.length) throw new Error("não encontrei a coluna " + miss.map(x => ({ b: "Base", d: "Data", ins: "Medidor instalado" })[x]).join(", ") + " na primeira aba");
-    const out = []; let skip = 0;
-    raw.forEach(r => { const d = isoD(r[map.d]); if (!d) { skip++; return; } const o = { d }; ["b", "co", "su", "rc", "c", "os", "tp", "ret", "ins", "ob"].forEach(k => o[k] = map[k] === undefined ? "" : String(r[map[k]] ?? "").trim()); o.rt = o.ret ? "Sim" : "Não"; out.push(o); });
-    if (!out.length) throw new Error("nenhuma linha com data válida");
-    PRESOS = out; presosAt = new Date().toISOString(); linkPresos(); mostrarPagina(true);
-    let txt = `${fmt(out.length)} notas importadas.` + (skip ? ` ${skip} linha(s) sem data ignorada(s).` : "");
-    if (DB) { try { await DB.doc("presos/atual").set({ json: JSON.stringify(out), at: presosAt }); txt += " Salvo para todos."; } catch (er) { txt += " Sem permissão para salvar para os demais: vale só nesta tela."; } }
-    else txt += " Vale só nesta tela (abra pelo link publicado para salvar para todos).";
-    $("pr-msg").textContent = txt;
-  } catch (er) { $("pr-msg").textContent = "Erro ao importar: " + (er.message || er); }
+  try { const t = await prImporta(await bdAbre(f)); $("pr-msg").textContent = t; } catch (er) { $("pr-msg").textContent = "Erro ao importar: " + (er.message || er); }
 }
+/* painel "Conferência SIGA × SAP": para onde foi cada medidor instalado */
+let PRVSEL = "instDep";
+const PRVG = { instDep: ["Status INST ainda com depósito", "Instalados no SAP, mas ainda ligados ao depósito de um eletricista: entram na cobrança"], outro: ["Para conferir", "Com status desconhecido ou sem depósito no SAP, mas não instalados: não entram na cobrança"], ok: ["Já regularizados", "Instalados e sem depósito ligado no SAP: não são cobrados"] };
+const prvTabela = k => [["Medidor instalado", "Status SAP", "Depósito", "Eletricista", "Supervisor", "Coordenador", "Base", "Equipe (prefixo)", "Data", "Ordem de serviço", "Status da atividade", "Cidade", "Medidor retirado"]].concat(PRV[k].map(r => [r.ins, (r.ss + " " + r.us).trim() || "–", r.dep || "–", title(r.eq || "") || "–", r.su || "–", r.co || "–", r.b || "–", r.rc || "–", isoBr(r.d), r.os || "–", r.sa || "–", r.c || "–", r.ret || "–"]));
+function renderPrv() {
+  const el = $("pr-conf"); if (!el) return;
+  if (!PRV) { el.innerHTML = `<div class="phd"><span class="vx-tag">Conferência</span><h3>SIGA × SAP (IQ09)</h3></div><p class="psub">Esta lista ainda é a do relatório anterior. Envie a ANÁLISE de novos (com a IQ09) e a produção do SIGA na <a href="#bases">Base de dados</a> para o site separar sozinho os medidores presos.</p>`; return; }
+  const T = prvTabela(PRVSEL), n = T.length - 1;
+  el.innerHTML = `<div class="phd"><span class="vx-tag">Conferência</span><h3>SIGA × SAP (IQ09)</h3><small>${SIGA ? "SIGA de " + esc(SIGA.at) : "SIGA ainda não enviado: só o relatório anterior"} · IQ09 de ${esc(IQN.at)}</small></div>
+    <p class="psub">Dos <b>${fmt(PRV.tot)}</b> medidores instalados em nota, <b>${fmt(PRESOS.length)}</b> ainda estão ligados a um depósito no SAP e são cobrados. Toque para ver cada grupo.</p>
+    <div class="fmc-ks">${Object.entries(PRVG).map(([k, g], i) => `<button type="button" class="fmc-k fmc-${"abc"[i]} prv-b${k === PRVSEL ? " on" : ""}" data-prv="${k}" aria-pressed="${k === PRVSEL}"><small>${g[0]}</small><b>${fmt(PRV[k].length)}</b><span>${g[1]}</span></button>`).join("")}</div>
+    ${n ? `<div class="tw"><table class="utab"><thead><tr>${T[0].map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${T.slice(1, 13).map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><div class="bd-of"><button type="button" class="btn sm" data-prvx="1">Exportar Excel (${fmt(n)})</button>${n > 12 ? `<small class="muted">Mostrando 12 de ${fmt(n)}.</small>` : ""}</div>` : `<div class="empty">${PRVSEL === "instDep" ? "Nenhum medidor com status INST continua ligado a um depósito." : "Nada nesta lista."}</div>`}`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-prv]"); if (b) { PRVSEL = b.dataset.prv; renderPrv(); } if (e.target.closest("[data-prvx]")) bdXlsx("conferencia-siga-sap_" + PRVSEL.toLowerCase(), "Conferencia", prvTabela(PRVSEL)); });
 
 /* ---------- equipes fora de campo (página Supervisores e equipes) ---------- */
 function renderFora(list) {
@@ -6321,7 +6377,7 @@ async function importEquipes(f) {
     const out = [...mapa.values()];
     const antes = new Map(EQUIPES.map(e => [TN(e.d), e])), novosDep = out.filter(e => !antes.has(e.d)).length;
     const mud = out.filter(e => { const a = antes.get(e.d); return a && ["sup", "coord", "p", "sec", "eq"].some(f => TN(a[f]) !== TN(e[f])); }).length;
-    EQUIPES = out; equipesAt = new Date().toLocaleDateString("pt-BR"); applyEquipes(); mostrarPagina(true);
+    EQUIPES = out; equipesAt = new Date().toLocaleDateString("pt-BR"); applyEquipes(); prCalc(); mostrarPagina(true);
     const semCad = ["novos", "retirados"].reduce((a, t) => a + SETS[t].filter(r => !r.eqInfo).length, 0);
     let txt = `${fmt(out.length)} depósitos na base: ${fmt(mapa.size - soD - mant)} da aba “${(abE || "").trim()}”` + (abD ? `, ${fmt(soD)} só na aba “${abD.trim()}”` : "") + (mant ? `, ${fmt(mant)} mantidos da base anterior` : "") + `. ${fmt(novosDep)} depósitos novos e ${fmt(mud)} com supervisor, coordenador, equipe, processo ou base atualizados.`
       + (dup.size ? ` ${fmt(dup.size)} depósitos repetidos entraram uma vez só.` : "") + ` ${semCad ? fmt(semCad) + " medidores ainda sem depósito cadastrado (em Cadastro fora do padrão)." : "Todos os medidores ligados a um depósito."}`;
@@ -6798,10 +6854,22 @@ const bdDt = v => {
 };
 const bdNum = v => { const n = parseInt(v, 10); return isNaN(n) ? null : n; };
 const bdHoje = () => new Date().toLocaleDateString("pt-BR");
-function bdAba(wb, nome, coluna) {
-  const n = wb.SheetNames.find(s => nzk(s) === nzk(nome)) || wb.SheetNames.find(s => (XLSX.utils.sheet_to_json(wb.Sheets[s], { header: 1, range: 0 })[0] || []).some(h => nzk(h) === nzk(coluna)));
-  if (!n) throw new Error(`não encontrei a aba “${nome}” (precisa da coluna ${coluna})`);
-  return XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: "", raw: true });
+/* nomes que a mesma coluna tem na planilha ANÁLISE (o Power BI usa o primeiro) */
+const BD_ALT = { TIPO_ESTOQUE: ["TIPO DE ESTOQUE"], TEMPO: ["TEMPO HOJE", "QTD DE DIAS RETIRADO"], "'RETIRADOS_SWF'[DEPOS]": ["'RETIRADOS'[DEPOS]"] };
+/* célula de fórmula que não achou nada vem como 0 ou #N/D: é vazio, não é dado */
+const bdFx = v => { const t = bdTx(v); return t === "0" || /^#(N\/[AD]|REF|VALOR|VALUE|NOME|NAME)/i.test(t) ? "" : t; };
+const bdColA = (r, nome) => { for (const n of [nome].concat(BD_ALT[nome] || [])) { const v = bdCol(r, n); if (bdFx(v) !== "") return v; } return ""; };
+/* abre a planilha lendo só as abas que interessam (as planilhas de ANÁLISE têm mais de 20 MB) e reconhece cada uma pelas colunas */
+async function bdAbre(f) {
+  await loadXLSX();
+  const buf = await f.arrayBuffer(), h = XLSX.read(buf, { type: "array", sheetRows: 2 }), cab = {};
+  h.SheetNames.forEach(n => cab[n] = (XLSX.utils.sheet_to_json(h.Sheets[n], { header: 1, range: 0, defval: "" })[0] || []).map(nzk));
+  const acha = (nomes, cols) => { const ok = h.SheetNames.filter(n => cols.every(c => cab[n].includes(nzk(c))) && !/DEVOL/.test(TN(n)));
+    for (const q of nomes) { const a = ok.find(n => nzk(n) === nzk(q)); if (a) return a; } return ok[0] || null; };
+  const ab = { novos: acha(["NOVOS", "ANALISE"], ["NUMERO_SERIE", "TEMPO_INTERVALO_RECEB"]), retirados: acha(["RETIRADOS", "ANALISE"], ["MEDIDOR_RETIRADO", "DATA_EXECUCAO", "PRAZO"]),
+    iq: acha(["IQ09"], ["Nº de série", "Depósito"]), siga: acha(["Banco", "BASES"], ["Recurso", "Data", "Medidor Instalado"]) };
+  const le = (n, datas) => XLSX.utils.sheet_to_json(XLSX.read(buf, { type: "array", cellDates: datas, sheets: [n] }).Sheets[n], { defval: "", raw: true });
+  return { f, ab, primeira: h.SheetNames[0], le, iq: ab.iq ? bdIqMapa(le(ab.iq, true)) : null };
 }
 const bdCol = (r, nome) => { if (nome in r) return r[nome]; const k = Object.keys(r).find(k => nzk(k) === nzk(nome)); return k ? r[k] : ""; };
 
@@ -6811,52 +6879,59 @@ function bdMedLinhas(t, raw) {
   for (const r of raw) {
     const s = bdTx(bdCol(r, t === "novos" ? "NUMERO_SERIE" : "MEDIDOR_RETIRADO")); if (!s) continue;
     c.tot++; if (vis.has(s)) { c.dup++; c.dupL.push([s]); continue; } vis.add(s);
-    const dep = bdTx(t === "novos" ? bdCol(r, "DEPOSITO_ATUAL") : (bdCol(r, "'RETIRADOS_SWF'[DEPOS]") || bdCol(r, "DEPOSITO")));
+    const dep = bdFx(bdCol(r, "DEPOSITO_ATUAL")) || (t === "novos" ? "" : bdFx(bdColA(r, "'RETIRADOS_SWF'[DEPOS]")) || bdFx(bdCol(r, "DEPOSITO")));
     const st0 = t === "novos" ? BD_ST[TN(bdCol(r, "TEMPO_INTERVALO_RECEB"))] : "D";
     if (!st0) { c.nm++; c.semFaixa.push([s, dep, bdTx(bdCol(r, "DESC_DEPOSITO_ATUAL")), bdTx(bdCol(r, "TEMPO_RECEBIMENTO"))]); continue; }
     /* depósito fora da base de Depósitos: o medidor continua no site com os dados do Power BI e fica em "Cadastro fora do padrão" */
     const e0 = E.get(TN(dep)); if (!e0) { c.sem++; c.semDep.push([s, dep, bdTx(bdCol(r, t === "novos" ? "DESC_DEPOSITO_ATUAL" : "DESC_DEPOSITO")), bdTx(bdCol(r, "BASE"))]); }
-    const e = e0 || { sup: bdTx(bdCol(r, "SUPERVISOR")) || "SEM CADASTRO", coord: bdTx(bdCol(r, "COORDENADOR")) || "SEM CADASTRO" };
-    const base = eqBase(e.sec || bdCol(r, "BASE")) || "SEM BASE", proc = eqProc(e.p) || bdTx(bdCol(r, "PROCESSO")) || "SEM PROCESSO", equipe = bdTx(e.eq) || bdTx(bdCol(r, "EQUIPE")) || bdTx(bdCol(r, t === "novos" ? "DESC_DEPOSITO_ATUAL" : "DESC_DEPOSITO"));
-    const tipoEst = bdTx(bdCol(r, "TIPO_ESTOQUE")).replace(/^0+/, "") || "1";
+    const e = e0 || { sup: bdFx(bdCol(r, "SUPERVISOR")) || "SEM CADASTRO", coord: bdFx(bdCol(r, "COORDENADOR")) || "SEM CADASTRO" };
+    const base = eqBase(e.sec || bdFx(bdCol(r, "BASE"))) || "SEM BASE", proc = eqProc(e.p) || bdFx(bdCol(r, "PROCESSO")) || "SEM PROCESSO", equipe = bdTx(e.eq) || bdFx(bdCol(r, "EQUIPE")) || bdTx(bdCol(r, t === "novos" ? "DESC_DEPOSITO_ATUAL" : "DESC_DEPOSITO"));
+    const tipoEst = bdTx(bdColA(r, "TIPO_ESTOQUE")).replace(/^0+/, "");
     if (t === "novos") {
       const st = st0;
       const dias = bdNum(bdCol(r, "TEMPO_RECEBIMENTO")), ult = bdNum(bdCol(r, "TEMPO_ULT_MOV_HOJE"));
       out.push({ serie: s, dep, base, proc, st, dias: dias ?? ult ?? 0, prazo: bdNum(bdCol(r, "PRAZO_RECEBIMENTO")) || 0, equipe, sup: bdTx(e.sup), coord: bdTx(e.coord),
         material: bdTx(bdCol(r, "DESC_MATERIAL")), motivo: bdTx(bdCol(r, "MOTIVO_MOV")), saida: bdDt(bdCol(r, "DATA_SAIDA_AMARA")), receb: bdDt(bdCol(r, "DATA_RECEBIMENTO")),
-        ultmov: ult || 0, notif: bdTx(bdCol(r, "JA_NOTIFICADO")) || "NÃO", stUser: bdTx(bdCol(r, "STATUS_USUARIO")), tipoEst, matCod: bdTx(bdCol(r, "MATERIAL")), dnotif: bdDt(bdCol(r, "DATA_NOTIFICADO")) });
+        ultmov: ult || 0, notif: bdTx(bdCol(r, "JA_NOTIFICADO")) || "NÃO", stUser: bdFx(bdCol(r, "STATUS_USUARIO")), tipoEst, matCod: bdTx(bdCol(r, "MATERIAL")), dnotif: bdDt(bdCol(r, "DATA_NOTIFICADO")) });
     } else {
-      const st = BD_ST[TN(bdCol(r, "PRAZO"))] || "D";
-      out.push({ serie: s, dep, base, proc, st, dias: bdNum(bdCol(r, "TEMPO")) || 0, faixa: BD_FX[st], equipe, sup: bdTx(e.sup), coord: bdTx(e.coord),
+      const pz = bdTx(bdCol(r, "PRAZO")), nv = bdTx(bdCol(r, "NOVO STATUS")), st = BD_ST[TN(pz)] || BD_ST[TN(nv)] || "D", dias = bdNum(bdColA(r, "TEMPO")) || 0;
+      /* vale a coluna PRAZO (decisão de 15/12/2026); NOVO STATUS só entra se ela vier vazia */
+      out.push({ serie: s, dep, base, proc, st, dias, faixa: BD_FX[st], equipe, sup: bdTx(e.sup), coord: bdTx(e.coord),
         material: bdTx(bdCol(r, "DESC_MATERIAL")), motivo: bdTx(bdCol(r, "DESC_MOTIV_RETIRADA")), servico: bdTx(bdCol(r, "TEXTO_BREVE")).toUpperCase(),
-        nota: bdTx(bdCol(r, "NOTA")).replace(/^0+/, ""), exec: bdDt(bdCol(r, "DATA_EXECUCAO")), stUser: bdTx(bdCol(r, "STATUS_USUARIO")), tipoEst, antes: bdTx(bdCol(r, "ANTES_DEPOSITO")) });
+        nota: bdTx(bdCol(r, "NOTA")).replace(/^0+/, ""), exec: bdDt(bdCol(r, "DATA_EXECUCAO")), stUser: bdFx(bdCol(r, "STATUS_USUARIO")), tipoEst, antes: bdTx(bdCol(r, "ANTES_DEPOSITO")) });
     }
   }
   return { out, c };
 }
-/* ---------- IQ09 (SAP): foto mais atual do estoque; sempre vale sobre o Power BI (11/12/2026) ----------
+/* ---------- IQ09 (SAP): foto mais atual do estoque; sempre vale sobre a planilha (11/12/2026) ----------
    Pode vir como aba IQ09 dentro da planilha de novos/retirados ou num arquivo separado, inserido no cartão de novos ou de retirados.
-   Depósito, status e tipo de estoque vêm da IQ09; instalado (INST) ou sem depósito sai da conta; quem não está mais nela também sai. */
-function bdIqMapa(wb) {
-  const ab = wb.SheetNames.find(n => { const h = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, range: 0 })[0] || []; return h.some(x => nzk(x) === nzk("Nº de série")) && h.some(x => nzk(x) === nzk("Depósito")); });
-  if (!ab) return null;
-  const m = new Map(), iso = v => v instanceof Date && !isNaN(v) ? v.toISOString().slice(0, 10) : bdTx(v);
-  XLSX.utils.sheet_to_json(wb.Sheets[ab], { defval: "", raw: true }).forEach(q => {
-    const k = zs(bdCol(q, "Nº de série")); if (!k) return; const mod = iso(bdCol(q, "Modificado em"));
-    if (m.has(k) && m.get(k).mod >= mod) return;
-    m.set(k, { dep: bdTx(bdCol(q, "Depósito")), stu: bdTx(bdCol(q, "Status usuário")), tipo: bdTx(bdCol(q, "Tipo de estoque")).replace(/^0+/, "") || "1", mod });
+   Depósito, status e tipo de estoque vêm da IQ09; instalado (INST) sai da conta, e se ainda tiver depósito ligado vai para uma lista própria; quem não está mais nela também sai. */
+/* status do usuário (o que a ANÁLISE usa) × status do sistema: algumas exportações da IQ09 vêm com os dois títulos trocados.
+   Quem decide é o conteúdo da coluna, não o título. */
+const BD_USU = new Set(["DISP", "ESTO", "INST", "TRIA", "DEFE", "VERI", "RECA", "CAMP"]);
+function bdIqMapa(raw) {
+  const m = new Map(), iso = v => v instanceof Date && !isNaN(v) ? v.toISOString().slice(0, 10) : bdTx(v); let certo = 0, inv = 0; m.dup = [];
+  raw.forEach(q => {
+    const k = zs(bdCol(q, "Nº de série")); if (!k) return;
+    const mod = iso(bdCol(q, "Modificado em")), stu = TN(bdCol(q, "Status usuário")), sis = TN(bdCol(q, "Status sistema"));
+    if (BD_USU.has(stu) && !BD_USU.has(sis)) certo++; else if (BD_USU.has(sis) && !BD_USU.has(stu)) inv++;
+    if (m.has(k)) { m.dup.push([k]); if (m.get(k).mod >= mod) return; }
+    m.set(k, { dep: bdFx(bdCol(q, "Depósito")), stu, sis, tipo: bdTx(bdCol(q, "Tipo de estoque")).replace(/^0+/, ""), mod });
   });
+  if (inv > certo) { m.troca = true; m.forEach(q => { [q.stu, q.sis] = [q.sis, q.stu]; }); }
   return m.size ? m : null;
 }
 function bdPlano(t, r) { const o = {}; BD_C[t].forEach(k => o[k] = r._o && k in r._o ? r._o[k] : r[k]); return o; }
 function bdIqAplica(t, objs, iq) {
-  const E = new Map(EQUIPES.map(e => [TN(e.d), e])), tp = t === "novos" ? "Novo" : "Retirado", c = { dep: [], inst: [], fora: [], semDep: [] }, out = [];
+  const E = new Map(EQUIPES.map(e => [TN(e.d), e])), tp = t === "novos" ? "Novo" : "Retirado", c = { dep: [], inst: [], instDep: [], semDepIq: [], nova: [], fora: [], semDep: [] }, out = [];
   const cobre = objs.length && objs.filter(o => iq.has(zs(o.serie))).length >= objs.length * 0.5;
   for (const o0 of objs) {
     const q = iq.get(zs(o0.serie));
     if (!q) { if (cobre) { c.fora.push([tp, o0.serie, o0.dep]); continue; } out.push(o0); continue; }
-    if (TN(q.stu) === "INST" || !q.dep) { c.inst.push([tp, o0.serie, o0.dep, q.stu || "sem depósito"]); continue; }
-    const o = { ...o0, stUser: q.stu || o0.stUser, tipoEst: q.tipo };
+    /* instalado: sai da cobrança de prazo, mas com depósito ainda ligado não está regularizado (lista própria, abaixo) */
+    if (q.stu === "INST") { if (!q.dep) c.inst.push([tp, o0.serie, o0.dep, "INST, sem depósito"]); continue; }
+    const o = { ...o0, stUser: q.stu || o0.stUser, tipoEst: q.tipo || o0.tipoEst };
+    if (!q.dep) { c.semDepIq.push([tp, o0.serie, o0.dep, q.sis, q.stu]); out.push(o); continue; }
     if (TN(q.dep) !== TN(o0.dep)) {
       c.dep.push([tp, o0.serie, o0.dep, q.dep, q.mod]);
       const e = E.get(TN(q.dep));
@@ -6865,6 +6940,11 @@ function bdIqAplica(t, objs, iq) {
     }
     out.push(o);
   }
+  const ja = new Set(objs.map(o => zs(o.serie)));
+  iq.forEach((q, k) => {
+    if (q.stu === "INST") { if (q.dep) { const e = E.get(TN(q.dep)) || {}; c.instDep.push([tp, k, q.dep, bdTx(e.eq), bdTx(e.sup), bdTx(e.coord)]); } }
+    else if (cobre && !ja.has(k)) c.nova.push([tp, k, q.dep, q.sis, q.stu]);
+  });
   return { out, c };
 }
 /* troca a base no site inteiro */
@@ -6894,30 +6974,65 @@ async function bdSalvaTxt(chave, valor, meta) {
   try { meta.por = await bdQuem(); await bdSalva(chave, valor, meta); return " Salvo para todos."; }
   catch (e) { return " Sem permissão para salvar para os demais: vale só nesta tela."; }
 }
-async function bdImportaMed(t, f) {
-  const k = t; bdMsg(k, "Lendo " + f.name + "…");
-  try {
-    await loadXLSX();
-    const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true });
-    const iq = bdIqMapa(wb);
-    let raw = null; try { raw = bdAba(wb, t === "novos" ? "NOVOS" : "RETIRADOS", t === "novos" ? "NUMERO_SERIE" : "MEDIDOR_RETIRADO"); } catch (e0) { if (!iq) throw e0; }
-    let out, c;
-    if (raw) ({ out, c } = bdMedLinhas(t, raw));
-    else { out = SETS[t].map(r => bdPlano(t, r)); c = { sem: 0, nm: 0, dup: 0, tot: out.length, semDep: BD_OBS[t].semDep || [], semFaixa: BD_OBS[t].semFaixa || [], dupL: BD_OBS[t].dup || [] }; }
-    let ic = null, antes = out.length;
-    if (iq) { const x = bdIqAplica(t, out, iq); out = x.out; ic = x.c; c.semDep = c.semDep.concat(x.c.semDep); c.sem += x.c.semDep.length; }
-    if (!out.length) throw new Error("nenhum medidor com depósito da base de equipes");
-    const at = f.lastModified ? new Date(f.lastModified).toLocaleDateString("pt-BR") : bdHoje(), info = { at, arq: f.name + (iq ? (raw ? " (com IQ09)" : " (IQ09)") : "") };
-    bdAplicaMed(t, out, info);
-    BD_OBS[t] = { semDep: c.semDep, semFaixa: c.semFaixa, dup: c.dupL, iqDep: ic ? ic.dep : [], iqInst: ic ? ic.inst : [], iqFora: ic ? ic.fora : [] };
-    if (curId === "bases") renderBases();
-    let txt = (raw ? "" : "Só a IQ09: aplicada na base que já estava no site. ") + `${fmt(out.length)} medidores carregados.`
-      + (ic ? ` IQ09 (SAP): ${fmt(ic.dep.length)} mudaram de depósito, ${fmt(ic.inst.length)} instalados e ${fmt(ic.fora.length)} fora do estoque saíram da conta.` : (raw ? " Sem aba IQ09: valeu só o Power BI (mande a IQ09 junto ou em seguida)." : "")) + (c.sem ? ` ${fmt(c.sem)} sem depósito na base de equipes ficaram de fora.` : "") + (c.nm ? ` ${fmt(c.nm)} sem faixa de prazo (NÃO MAPEADO) ficaram de fora.` : "") + (c.dup ? ` ${fmt(c.dup)} repetidos.` : "");
-    txt += await bdSalvaTxt(t, out.map(o => BD_C[t].map(x => o[x] ?? "")), { at, arq: f.name, n: out.length, obs: BD_OBS[t] });
-    if (/Salvo para todos/.test(txt)) bdResumoFarol();
-    bdMsg(k, txt);
-  } catch (er) { bdMsg(k, "Erro ao importar: " + (er.message || er)); }
+const bdFdata = f => f.lastModified ? new Date(f.lastModified).toLocaleDateString("pt-BR") : bdHoje();
+/* ANÁLISE e/ou IQ09 já abertas → base do site. Com ANÁLISE, a base é substituída; só com IQ09, a base que está no site é atualizada. */
+async function bdGravaMed(t, A, iq) {
+  const raw = A && A.ab[t] ? A.le(A.ab[t], true) : null, f = (A || iq.A).f; let out, c;
+  if (raw) ({ out, c } = bdMedLinhas(t, raw));
+  else { out = SETS[t].map(r => bdPlano(t, r)); c = { sem: 0, nm: 0, dup: 0, tot: out.length, semDep: BD_OBS[t].semDep || [], semFaixa: BD_OBS[t].semFaixa || [], dupL: BD_OBS[t].dup || [] }; }
+  let ic = null;
+  if (iq) { const x = bdIqAplica(t, out, iq); out = x.out; ic = x.c; c.semDep = c.semDep.concat(x.c.semDep); c.sem += x.c.semDep.length; }
+  if (!out.length) throw new Error("nenhum medidor encontrado na planilha");
+  const at = bdFdata(f), info = { at, arq: f.name + (iq ? (raw ? " (com IQ09)" : " (IQ09)") : "") };
+  if (t === "novos" && iq) IQN = prIq(iq, at);
+  bdAplicaMed(t, out, info);
+  BD_OBS[t] = { semDep: c.semDep, semFaixa: c.semFaixa, dup: c.dupL.concat(iq ? iq.dup : []), iqDep: ic ? ic.dep : [], iqInst: ic ? ic.inst : [], iqInstDep: ic ? ic.instDep : [], iqSemDep: ic ? ic.semDepIq : [], iqNova: ic ? ic.nova : [], iqFora: ic ? ic.fora : [] };
+  if (t === "novos") { prCalc(); mostrarPagina(true); }
+  if (curId === "bases") renderBases();
+  let txt = (raw ? "" : "Só a IQ09: aplicada na base que já estava no site. ") + `${fmt(out.length)} medidores carregados.`
+    + (ic ? ` IQ09 (SAP): ${fmt(ic.dep.length)} mudaram de depósito, ${fmt(ic.inst.length + ic.instDep.length)} instalados${ic.instDep.length ? ` (${fmt(ic.instDep.length)} ainda com depósito)` : ""} e ${fmt(ic.fora.length)} fora do estoque saíram da conta.` : (raw ? " Sem aba IQ09: valeu só a planilha (mande a IQ09 junto ou em seguida)." : ""))
+    + (iq && iq.troca ? " Na IQ09 os títulos Status usuário e Status sistema vieram trocados: o site corrigiu pelo conteúdo." : "")
+    + (ic && ic.nova.length ? ` ${fmt(ic.nova.length)} estão na IQ09 e não na planilha (veja na Conferência).` : "")
+    + (c.sem ? ` ${fmt(c.sem)} com depósito sem cadastro: continuam no site, marcados na Conferência.` : "") + (c.nm ? ` ${fmt(c.nm)} sem faixa de prazo (NÃO MAPEADO) ficaram de fora.` : "") + (c.dup ? ` ${fmt(c.dup)} repetidos contados uma vez.` : "");
+  txt += await bdSalvaTxt(t, out.map(o => BD_C[t].map(x => o[x] ?? "")), { at, arq: info.arq, n: out.length, obs: BD_OBS[t] });
+  if (t === "novos" && iq && DB) await bdSalvaTxt("iqnovos", IQN.rows, { at, arq: f.name, n: IQN.rows.length });
+  if (/Salvo para todos/.test(txt)) bdResumoFarol();
+  return txt;
 }
+async function bdImportaMed(t, f) {
+  bdMsg(t, "Lendo " + f.name + "…");
+  try {
+    const A = await bdAbre(f), o = t === "novos" ? "retirados" : "novos";
+    if (!A.ab[t]) {
+      if (A.ab[o]) throw new Error(`esta planilha é de medidores ${o}: use o cartão certo ou o botão “Enviar ANÁLISE e IQ09”`);
+      if (!A.iq) throw new Error(`não encontrei neste arquivo a lista de medidores ${t} (colunas ${t === "novos" ? "NUMERO_SERIE e TEMPO_INTERVALO_RECEB" : "MEDIDOR_RETIRADO, DATA_EXECUCAO e PRAZO"}) nem a IQ09`);
+    }
+    if (A.iq) A.iq.A = A;
+    bdMsg(t, await bdGravaMed(t, A.ab[t] ? A : null, A.iq));
+  } catch (er) { bdMsg(t, "Erro ao importar: " + (er.message || er)); }
+}
+/* envio único: ANÁLISE (novos e/ou retirados), IQ09 e produção do SIGA, em qualquer ordem; o site reconhece cada arquivo pelas colunas */
+async function bdImportaTudo(fs) {
+  const k = "tudo", L = [], msg = x => bdMsg(k, L.concat(x || []).join(" · ")), nm = { novos: "Medidores novos", retirados: "Medidores retirados" };
+  try {
+    const As = []; for (const f of fs) { msg("Lendo " + f.name + "…"); await new Promise(r => setTimeout(r, 30)); try { As.push(await bdAbre(f)); } catch (e) { L.push(`${f.name}: não consegui abrir (${e.message || e})`); } }
+    const so = As.find(A => A.iq && !A.ab.novos && !A.ab.retirados); if (so) so.iq.A = so;
+    let usou = false;
+    for (const t of ["novos", "retirados"]) {
+      const tem = As.filter(A => A.ab[t]), A = tem.at(-1); if (tem.length > 1) L.push(`${nm[t]}: ${tem.length} planilhas enviadas, usei a última (${A.f.name})`);
+      const sv = so && bdIqServe(t, so.iq, A); if (sv) usou = true;
+      if (A || sv) { msg(nm[t] + ": cruzando…"); L.push(`${nm[t]}: ` + await bdGravaMed(t, A || null, sv ? so.iq : A.iq)); }
+    }
+    if (so && !usou) L.push(`${so.f.name}: a IQ09 tem menos da metade dos medidores da lista, por isso não foi aplicada`);
+    for (const A of As) {
+      if (A.ab.siga) { msg("Produção do SIGA: lendo…"); L.push("Presos em nota: " + await prImporta(A)); }
+      else if (!A.ab.novos && !A.ab.retirados && !A.iq) L.push(`${A.f.name}: não reconheci esta planilha (nada foi alterado)`);
+    }
+    msg();
+  } catch (er) { msg("Erro ao importar: " + (er.message || er)); }
+}
+/* IQ09 avulsa só vale para a lista que ela cobre (pelo menos metade dos medidores) */
+function bdIqServe(t, iq, A) { const L = A ? A.le(A.ab[t], false).map(r => bdCol(r, t === "novos" ? "NUMERO_SERIE" : "MEDIDOR_RETIRADO")).filter(Boolean) : SETS[t].map(r => r.serie); return L.length > 0 && L.filter(x => iq.has(zs(x))).length >= L.length * 0.5; }
 
 /* lote de devolução (planilha MED. DEV. NN - GERAL) → triagem do Lab 3C (mesmas regras do dev_lote.py) */
 const BD_DEV = { lotes: [] };
@@ -7008,6 +7123,13 @@ function dvdAplica(d) { DVD = d; DV = null; delete DV_IND.tri; delete DV_IND.ver
       if (meta.obs) BD_OBS[t] = meta.obs;
     } catch (e) {}
   }
+  /* presos em nota: IQ09 e produção do SIGA guardadas */
+  try {
+    for (const k of ["iqnovos", "siga"]) { const m = await db.doc("bases/" + k).get(); if (!m.exists || !m.data().partes) continue;
+      const md = m.data(); let s = ""; for (let i = 0; i < md.partes; i++) s += (await db.doc(`bases/${k}-${i}`).get()).data().s; const rows = JSON.parse(s);
+      if (k === "siga") SIGA = { at: md.at, arq: md.arq, rows }; else IQN = { at: md.at, rows, m: new Map(rows.map(r => [r[0], r])) }; }
+    if (IQN) { prCalc(); mostrarPagina(true); }
+  } catch (e) { console.error("Presos em nota:", e); }
   try {
     const m = await db.doc("bases/devol").get();
     if (m.exists) {
@@ -7061,14 +7183,19 @@ function renderBases() {
   const pd = PRESOS.map(r => r.d).filter(Boolean).sort();
   const dvN = DV0.ger.n, lotes = (DV0.ger.c.find(c => c.n === "DEV").u || []);
   const B = [
-    { k: "novos", cor: "#2F6FDB", ic: "box", nm: "Medidores novos", arq: "MEDIDORES NOVOS", aba: "aba NOVOS", n: SETS.novos.length, u: "medidores", at: UPD.novos, ex: (BDI.novos.arq ? "Arquivo " + BDI.novos.arq : "") },
-    { k: "retirados", cor: "#E8871E", ic: "retirados", nm: "Medidores retirados", arq: "MEDIDORES RETIRADOS", aba: "aba RETIRADOS", n: SETS.retirados.length, u: "medidores", at: UPD.retirados, ex: (BDI.retirados.arq ? "Arquivo " + BDI.retirados.arq : "") },
-    { k: "presos", cor: "#B92454", ic: "nota", nm: "Presos em nota", arq: "Relatório de presos em notas", aba: "1ª aba", n: PRESOS.length, u: "notas", at: pd.length ? pd.at(-1).split("-").reverse().join("/") : "", ex: pd.length ? `Período ${pd[0].split("-").reverse().join("/")} a ${pd.at(-1).split("-").reverse().join("/")}` : "" },
+    { k: "novos", cor: "#2F6FDB", ic: "box", nm: "Medidores novos", arq: "ANÁLISE DE MEDIDORES NOVOS", aba: "ou MEDIDORES NOVOS do Power BI", n: SETS.novos.length, u: "medidores", at: UPD.novos, ex: (BDI.novos.arq ? "Arquivo " + BDI.novos.arq : "") },
+    { k: "retirados", cor: "#E8871E", ic: "retirados", nm: "Medidores retirados", arq: "ANÁLISE DE MEDIDORES RETIRADOS", aba: "ou MEDIDORES RETIRADOS do Power BI", n: SETS.retirados.length, u: "medidores", at: UPD.retirados, ex: (BDI.retirados.arq ? "Arquivo " + BDI.retirados.arq : "") },
+    { k: "presos", cor: "#B92454", ic: "nota", nm: "Presos em nota", arq: "Produção do SIGA", aba: "aba Banco, ou modelo de tratativa", n: PRESOS.length, u: "notas", at: pd.length ? pd.at(-1).split("-").reverse().join("/") : "", ex: pd.length ? `Período ${pd[0].split("-").reverse().join("/")} a ${pd.at(-1).split("-").reverse().join("/")}` : "" },
     { k: "devol", cor: "#7B4BD6", ic: "retirados", nm: "Devolvidos ao Lab 3C", arq: "MED. DEV. NN - GERAL", aba: "aba MED.DEV.NN GERAL", n: dvN, u: "em triagem", at: DV0.at, ex: `Último lote: ${esc(lotes.at(-1) || "—")} · arquivo ${esc(DV0.arq)}` },
     { k: "devdatas", cor: "#1F7A9E", ic: "lista", nm: "Datas do Lab 3C", arq: "MED.DATAS GERAL", aba: "1ª aba", n: DVD ? DVD.rows.length : 0, u: "medidores com data", at: DVD ? DVD.at : "", ex: DVD ? `Recebimento no Lab 3C · ${fmt(DVF.dvdN || 0)} ligados aos devolvidos · arquivo ${esc(DVD.arq)}` : "Data de recebimento no Lab 3C de cada medidor devolvido: completa a tela de devolvidos" },
-    { k: "equipes", cor: "#12A38A", ic: "lista", nm: "Depósitos e equipes", arq: "BASE DE EQUIPE ATUAL", aba: "abas BASE DE EQUIPE ATUAL e DEPOSITO", n: EQUIPES.length, u: "depósitos", at: equipesAt, ex: "Liga cada depósito à equipe, supervisor e coordenador" }
+    { k: "equipes", cor: "#12A38A", ic: "lista", nm: "Depósitos e equipes", arq: "BASE DE EQUIPE ATUAL", aba: "abas BASE DE EQUIPE ATUAL e DEPOSITO", n: EQUIPES.length, u: "depósitos", at: equipesAt, ex: "Liga cada depósito à equipe, supervisor e coordenador. Só envie quando mudar equipe ou depósito." }
   ];
-  el.innerHTML = B.map(b => {
+  el.innerHTML = `<article class="bd-c bd-tudo" style="--bc:#B92454">
+      <div class="bd-h"><span class="bd-ic">${ico("box")}</span><div><h3>Atualização rápida</h3><p>Envie a <b>ANÁLISE</b> de novos e a de retirados, com a <b>IQ09</b> dentro ou em arquivo separado. Pode escolher vários arquivos de uma vez, inclusive a produção do <b>SIGA</b>.</p></div></div>
+      <p class="bd-ex">O site reconhece cada arquivo, cruza com a base de equipes que já está guardada e atualiza status, tipo de estoque e depósito. Não precisa mandar a BASE DE EQUIPE ATUAL.</p>
+      <div class="bd-b"><button class="btn primary" type="button" data-bdtudo="1">Enviar ANÁLISE e IQ09</button></div>
+      <small class="bd-msg" data-bdmsg="tudo" role="status">${esc(BD_MSG.tudo || "")}</small>
+    </article>` + B.map(b => {
     const id = bdIdade(b.at), aguard = b.k === "equipes" && (id.c === "ve" || equipesAt === EQUIPES_AT);
     return `<article class="bd-c" style="--bc:${b.cor}">
       <div class="bd-h"><span class="bd-ic">${ico(b.ic)}</span><div><h3>${esc(b.nm)}</h3><p>Planilha <b>${esc(b.arq)}</b> · ${esc(b.aba)}</p></div>
@@ -7086,7 +7213,9 @@ document.addEventListener("click", e => {
   const i = e.target.closest("[data-bdimp]"), x = e.target.closest("[data-bdexp]");
   if (i) { const f = $("bd-file"); f.dataset.k = i.dataset.bdimp; f.accept = ".xlsx,.xls"; f.click(); }
   if (x) BD_EXP[x.dataset.bdexp]();
+  if (e.target.closest("[data-bdtudo]")) $("bd-varios").click();
 });
+document.addEventListener("change", e => { if (e.target.id !== "bd-varios") return; const fs = [...e.target.files]; e.target.value = ""; if (fs.length) bdImportaTudo(fs); });
 document.addEventListener("change", e => {
   if (e.target.id !== "bd-file") return;
   const f = e.target.files[0], k = e.target.dataset.k; e.target.value = "";
@@ -7119,7 +7248,15 @@ function bdObsLista() {
   L.push({ k: "ext", t: "i", tit: "Retirados que vieram de depósito de extraviados", sub: "Depósito anterior EXTRAVIADO: confira se o medidor foi localizado.", cols: ["Medidor", "Depósito", "Equipe", "Depósito anterior"], rows: SETS.retirados.filter(r => r.fl.includes("extrav")).map(r => [r.serie, r.dep, r.equipe, r.antes]) });
   const iqL = k => (BD_OBS.novos[k] || []).concat(BD_OBS.retirados[k] || []);
   L.push({ k: "iqd", t: "i", tit: "Mudaram de depósito pela IQ09 (SAP)", sub: "A IQ09 é mais atual que o Power BI: o site já usa o depósito da IQ09. Confira se a equipe certa está com o medidor.", cols: ["Tipo", "Medidor", "Depósito no Power BI", "Depósito na IQ09", "Modificado em"], rows: iqL("iqDep") });
-  L.push({ k: "iqi", t: "i", tit: "Saíram da conta: instalados na IQ09", sub: "Medidor instalado não é cobrado: a IQ09 mostra INST ou sem depósito.", cols: ["Tipo", "Medidor", "Depósito no Power BI", "Situação na IQ09"], rows: iqL("iqInst") });
+  L.push({ k: "iqi", t: "i", tit: "Saíram da conta: instalados na IQ09", sub: "Medidor instalado e sem depósito ligado: já regularizado no SAP.", cols: ["Tipo", "Medidor", "Depósito no Power BI", "Situação na IQ09"], rows: iqL("iqInst") });
+  L.push({ k: "iqid", t: "a", tit: "Instalados que ainda têm depósito ligado", sub: "A IQ09 mostra INST, mas o medidor continua no depósito de um eletricista: não está regularizado.", cols: ["Tipo", "Medidor", "Depósito", "Equipe", "Supervisor", "Coordenador"], rows: iqL("iqInstDep") });
+  L.push({ k: "iqsd", t: "a", tit: "Sem depósito na IQ09 e não instalados", sub: "Continuam no site com o depósito da planilha. Confira no SAP onde está o medidor.", cols: ["Tipo", "Medidor", "Depósito na planilha", "Status sistema", "Status usuário"], rows: iqL("iqSemDep") });
+  L.push({ k: "iqn", t: "a", tit: "Estão na IQ09, mas não na ANÁLISE", sub: "O SAP mostra o medidor em estoque e a planilha não tem a linha dele: não entra na conta até ser incluído na ANÁLISE.", cols: ["Tipo", "Medidor", "Depósito", "Status sistema", "Status usuário"], rows: iqL("iqNova") });
+  if (PRV) {
+    L.push({ k: "prp", t: "a", tit: "Notas do SIGA com prefixo sem cadastro", sub: "O prefixo não está em Cadastros da Central, por isso a nota fica sem base.", cols: ["Medidor", "Prefixo", "Ordem de serviço", "Data"], rows: PRV.pref.map(r => [r.ins, r.rc, r.os, isoBr(r.d)]) });
+    L.push({ k: "prb", t: "a", tit: "Presos com base diferente entre o prefixo e o depósito", sub: "A equipe que instalou é de uma base e o depósito do medidor é de outra: confira a transferência.", cols: ["Medidor", "Prefixo", "Base do prefixo", "Depósito", "Base do depósito", "Eletricista"], rows: PRV.base.map(r => [r.ins, r.rc, r.b, r.dep, r._bd, r.eq]) });
+    L.push({ k: "prd", t: "a", tit: "Mesmo medidor instalado em mais de uma nota", sub: "O site conta uma vez só, pela nota mais recente.", cols: ["Medidor", "Notas", "Prefixo da mais recente", "Data"], rows: PRV.dup.map(([r, o]) => [r.ins, o, r.rc, isoBr(r.d)]) });
+  }
   L.push({ k: "iqf", t: "i", tit: "Saíram da conta: não estão mais no estoque do SAP", sub: "Estavam no Power BI, mas não aparecem na IQ09 (já saíram do estoque).", cols: ["Tipo", "Medidor", "Depósito no Power BI"], rows: iqL("iqFora") });
   L.push({ k: "dup", t: "i", tit: "Medidores repetidos nas planilhas", sub: "A mesma série aparece mais de uma vez: o site usa a primeira.", cols: ["Medidor"], rows: (BD_OBS.novos.dup || []).concat(BD_OBS.retirados.dup || []) });
   return L;
@@ -7199,7 +7336,8 @@ async function fcSiga() {
   FMC.sigaAt = j.importado_em || ""; FMC.sigaN = (j.linhas || []).length; return m;
 }
 async function fcCarrega() {
-  const [h, s, p] = await Promise.allSettled([fcJ("/api/doc?c=hierarquia&id=equipes"), fcSiga(), fcProd()]);
+  const [h, s, p, px] = await Promise.allSettled([fcJ("/api/doc?c=hierarquia&id=equipes"), fcSiga(), fcProd(), fcJ("/api/doc?c=config&id=prefixos")]);
+  if (px.status === "fulfilled" && px.value && px.value.existe && px.value.dados) { PRCAD = {}; const it = px.value.dados.itens || {}; for (const k in it) if (it[k]) PRCAD[fcK(k)] = it[k]; prCalc(); } else FMC.falhas.push("prefixos");
   if (h.status === "fulfilled" && h.value && h.value.existe && h.value.dados) { FMC.hier = {}; const it = h.value.dados.itens || {}; for (const k in it) FMC.hier[fcK(k)] = it[k]; } else FMC.falhas.push("hierarquia");
   if (s.status === "fulfilled" && s.value) FMC.siga = s.value; else FMC.falhas.push("SIGA");
   if (p.status === "fulfilled" && p.value) FMC.prod = p.value; else FMC.falhas.push("produção");
