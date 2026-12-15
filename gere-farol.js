@@ -183,7 +183,14 @@
     const c = p.o === 'M' ? { m: p.m, g: GR_DE[p.m] || 'IND' } : classifica(p.t), cs = si && si.t && p.o !== 'S' ? classifica(si.t) : null;
     return { o: p.o, t: p.t || '', m: c.m, g: c.g, k: p.k || '', man, siga: si ? si.t || '(sem motivo)' : '', div: cs && p.o === 'P' && cs.m !== c.m && c.g !== 'PROD' ? cs.m : '', ini: si ? si.i : null };
   }
+  /* trocar de tela, filtro ou ordem não muda os dados: a conta de cada equipe em cada dia é reaproveitada. Envio, lançamento, período novo ou cadastro novo refazem tudo */
+  let BASE = null, reusa = false;
   function calcula() {
+    const ch = F.de + '|' + F.ate, q = X.cadastro();
+    if (!(reusa && BASE && BASE.ch === ch && BASE.dias === DIAS && BASE.just === JUST && BASE.eqp === EQP && BASE.cad === q.cad && BASE.cfg === q.cfgBase && BASE.hier === q.HIER)) BASE = Object.assign(linhasBase(), { ch, dias: DIAS, just: JUST, eqp: EQP, cad, cfg: cfgBase, hier: HIER });
+    return recorta(BASE);
+  }
+  function linhasBase() {
     cadastro();
     const todos = Object.keys(DIAS).sort(), ult = {}, L = [], prim = todos[0], trab = e => e && (e[3] || e[5]);
     const nomes = new Set(); for (const d of todos) for (const r in DIAS[d].eq) if (trab(DIAS[d].eq[r])) nomes.add(r);
@@ -206,6 +213,9 @@
         L.push({ r: q.r, b: q.b, sup: q.sup, coo: q.coo, d, fs, serv, pi, chk: e ? e[6] : null, e, cid: e ? e[8] : '', oc, prev, perdeu, st });
       }
     }
+    return { L, eqs, todos };
+  }
+  function recorta({ L, eqs, todos }) {
     const ds = F.dsem ? F.dsem.split(',').map(Number) : null, naSem = d => !ds || ds.includes(diaSem(d));
     const ok = x => (!F.base || x.b === F.base) && (!F.eq || x.r === F.eq) && (!F.sup || x.sup === F.sup) && (!F.coo || x.coo === F.coo) && naSem(x.d);
     const T0 = L.filter(ok), mots = [...new Set(T0.filter(x => x.perdeu).map(x => x.oc.m))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [Lf, T] = filtraTela(T0);
@@ -363,7 +373,7 @@
       return '<tr class="gr"><th scope="rowgroup"><button type="button" data-ge="dobra" data-v="' + esc(b) + '" aria-expanded="' + ab + '">' + svg('<path d="M6 9l6 6 6-6"/>') + '<span>' + esc(titulo(b)) + '<small>' + esc(titulo(l[0].sup)) + '</small></span></button></th>' + ds.map(d => { const p = pctg(conta(dia[d] || [])); return '<td class="' + (d === DIA ? 'dia ' : '') + tom(p) + '"' + (p == null ? '' : ' ' + det('bd|' + b + '|' + d)) + '>' + (p == null ? '' : '<em>' + p + '%</em><s><u style="height:' + p + '%"></u></s>') + '</td>'; }).join('') + fim(c, media(c.hs), 1) + '</tr>' + (ab ? l.map(linha).join('') : '');
     }).join('');
     return '<div class="ge-tf">' + modos + '<div class="ge-lt"><span class="ok">até 08:30</span><span class="a2">fora do horário</span><span class="fal">falta</span><span class="ind">indisponível</span><span class="pla">PLA / folga</span><span class="nao">não iniciou</span><b class="ge-ml"><sup class="ge-mn">M</sup> horário de serviço manual</b></div>' + legP(80, 50, '% no horário') + '</div>' +
-      (T.length ? '<div class="tw ge-mw"><table class="bk-t ge-tb" style="min-width:' + (296 + ds.length * 46) + 'px"><thead><tr>' + th('r', 'Equipe', 'q1') + ds.map(d => '<th class="' + (d === DIA ? 'dia' : '') + (diaSem(d) === 0 ? ' dom' : '') + '">' + (R.dias.includes(d) ? '<button type="button" data-ge="dia" data-v="' + d + '" aria-label="Ver o resumo de ' + dSem(d) + '"><b>' + dd(d) + '</b>' + SEM[diaSem(d)] + '</button>' : '<span><b>' + dd(d) + '</b>' + SEM[diaSem(d)] + '</span>') + '</th>').join('') + th('p', 'No horário', 'kp') + th('m', 'Média', 'km') + '</tr></thead><tbody>' + corpo + '</tbody></table></div>' : '<div class="empty">Nenhuma equipe prevista com os filtros atuais.</div>') +
+      (T.length ? '<div class="tw ge-mw' + (T.length * 32 + Object.keys(g).length * 56 > 900 && !fechadas.size ? ' alta' : '') + '"><table class="bk-t ge-tb" style="min-width:' + (296 + ds.length * 46) + 'px"><thead><tr>' + th('r', 'Equipe', 'q1') + ds.map(d => '<th class="' + (d === DIA ? 'dia' : '') + (diaSem(d) === 0 ? ' dom' : '') + '">' + (R.dias.includes(d) ? '<button type="button" data-ge="dia" data-v="' + d + '" aria-label="Ver o resumo de ' + dSem(d) + '"><b>' + dd(d) + '</b>' + SEM[diaSem(d)] + '</button>' : '<span><b>' + dd(d) + '</b>' + SEM[diaSem(d)] + '</span>') + '</th>').join('') + th('p', 'No horário', 'kp') + th('m', 'Média', 'km') + '</tr></thead><tbody>' + corpo + '</tbody></table></div>' : '<div class="empty">Nenhuma equipe prevista com os filtros atuais.</div>') +
       (R.dias.length && F.de < ds[0] ? '<p class="ge-nt">A tabela mostra os últimos ' + ds.length + ' dias do período.' + (exp || foto ? '' : ' Use Expandir para ver mais.') + ' O percentual e a média são do período inteiro.</p>' : '');
   }
   function kaizen(L) {
@@ -539,7 +549,7 @@
   function linhaDoDia(X) {
     const D = X.filter(x => x.d === DIA); if (!D.length) return '<div class="empty">Nenhuma equipe com serviço neste dia.</div>';
     const [h0, h1] = faixaH(D), g = agrupa(D, x => x.b), lin = x => linhaA(x, h0, h1, 'button', curto(x.r), ordA === 'base' ? hm(x.ap.ini) + ' às ' + hm(x.ap.fim) : esc(titulo(x.b)));
-    return '<div class="ge-mw"><div class="ap-g" style="--h:' + (h1 - h0) / 60 + '">' + regua(h0, h1) + (ordA === 'base' ? Object.keys(g).sort().map(b => { const c = somaA(g[b]); return '<div class="ap-b"><b>' + esc(titulo(b)) + '</b><span>' + pl(c.n, 'equipe', 'equipes') + (c.n > 1 ? ' · média por equipe' : '') + '</span>' + fecho(c) + '</div>' + g[b].sort((x, y) => x.r.localeCompare(y.r)).map(lin).join(''); }).join('') : D.map(x => [x, somaA([x])]).sort((a, b) => ordA === 'pa' ? b[1].pa - a[1].pa : b[1].p - a[1].p).map(x => lin(x[0])).join('')) + '</div></div>';
+    return '<div class="ge-mw' + (X.length > 24 ? ' alta' : '') + '"><div class="ap-g" style="--h:' + (h1 - h0) / 60 + '">' + regua(h0, h1) + (ordA === 'base' ? Object.keys(g).sort().map(b => { const c = somaA(g[b]); return '<div class="ap-b"><b>' + esc(titulo(b)) + '</b><span>' + pl(c.n, 'equipe', 'equipes') + (c.n > 1 ? ' · média por equipe' : '') + '</span>' + fecho(c) + '</div>' + g[b].sort((x, y) => x.r.localeCompare(y.r)).map(lin).join(''); }).join('') : D.map(x => [x, somaA([x])]).sort((a, b) => ordA === 'pa' ? b[1].pa - a[1].pa : b[1].p - a[1].p).map(x => lin(x[0])).join('')) + '</div></div>';
   }
   /* em cada meia hora do dia útil, o que as equipes estavam fazendo */
   function horas(X) {
@@ -996,7 +1006,8 @@
     xk: () => modoT === 'rank' ? baixa('Ranking Kaizen', 'Ranking', [['Posição', alvoR === 'b' ? 'Base' : 'Equipe', 'Base', 'Supervisor', '% no horário', 'Horário médio', 'Saídas no horário', 'Saídas', 'Dias previstos']].concat(rankDados(R.L).T.map((x, i) => [i + 1, alvoR === 'b' ? titulo(x.k) : x.k, titulo(x.b), titulo(x.sup), Math.round(x.p * 1000) / 10, hm(x.m), x.c.ok, x.n, x.c.prev]))) : baixa('Kaizen GERE', 'Kaizen', [['Data', 'Dia da semana', 'Equipe', 'Base', 'Supervisor', 'Coordenador', 'Situação', '1ª fiscalização', 'Meta', 'Minutos de atraso', 'Checklist', 'Cidade', 'Serviços', 'Serviços manuais', 'Origem do horário', 'Ocorrência']].concat(R.L.filter(x => x.prev).map(x => [dataBR(x.d), DIAX[diaSem(x.d)], x.r, titulo(x.b), titulo(x.sup), titulo(x.coo), x.fs == null ? 'Não iniciou' : x.fs <= META ? 'No horário' : 'Atrasada', x.fs == null ? '' : hm(x.fs), hm(META), x.fs > META ? x.fs - META : '', x.chk == null ? '' : hm(x.chk), x.cid, x.serv, nMan(x), x.fs == null ? '' : fsMan(x) ? 'Manual' : 'SIGA', x.oc ? x.oc.m : '']))),
     xi: () => baixa('Indisponibilidade GERE', 'Ocorrências', [['Data', 'Dia da semana', 'Equipe', 'Base', 'Supervisor', 'Coordenador', 'Classificação', 'Motivo', 'Descrição', 'Colaborador', 'Origem', 'Serviços no dia']].concat(listaOc(R.L.filter(x => x.oc)).map(x => [dataBR(x.d), DIAX[diaSem(x.d)], x.r, titulo(x.b), titulo(x.sup), titulo(x.coo), tipoOc(x), x.oc.m, x.oc.t, x.oc.man.map(m => m.c).filter(Boolean).join(', '), ORIG[x.oc.o], x.serv])))
   };
-  [sec, fil].forEach(q => q.addEventListener('click', e => { const b = e.target.closest('[data-ge]'); if (b && !b.disabled && A[b.dataset.ge]) A[b.dataset.ge](b.dataset.v, b); }));
+  const LEVES = new Set('v dia irDia ord modo alvoR todosR critR dobra dsem tira limpa fil fd fdI fg fm mais exp alvoA listaA ordA todosA maisA conf'.split(' ')), leve = (a, f) => { reusa = LEVES.has(a); try { f(); } finally { reusa = false; } };
+  [sec, fil].forEach(q => q.addEventListener('click', e => { const b = e.target.closest('[data-ge]'); if (b && !b.disabled && A[b.dataset.ge]) leve(b.dataset.ge, () => A[b.dataset.ge](b.dataset.v, b)); }));
   fil.addEventListener('limpar', () => A.limpa());
   sec.addEventListener('toggle', e => { if (e.target.matches('.ge-cc')) ccAberto = e.target.open; }, true);
   sec.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('g[data-ge],th[data-ge],article[data-ge],.ap-m [data-ge],.ap-h [data-ge]')) { e.preventDefault(); A[e.target.dataset.ge](e.target.dataset.v, e.target); } });
@@ -1005,8 +1016,8 @@
     if (i === 'ge-marq') { const f = e.target.files[0]; e.target.value = ''; if (f) importaManual(f); }
     else if (i === 'ge-arq') { const f = e.target.files[0]; e.target.value = ''; if (f) importa(f); }
     else if (i === 'ge-de' || i === 'ge-ate') periodo(el('ge-de').value, el('ge-ate').value);
-    else if (/^gx-/.test(i)) { F[i.slice(3)] = e.target.value; limite = 20; desenha(); }
-    else if (/^ge-(base|eq|sup|coo)$/.test(i)) { F[i.slice(3)] = e.target.value; if (i !== 'ge-eq') F.eq = ''; limite = 20; desenha(); }
+    else if (/^gx-/.test(i)) { F[i.slice(3)] = e.target.value; limite = 20; leve('fil', desenha); }
+    else if (/^ge-(base|eq|sup|coo)$/.test(i)) { F[i.slice(3)] = e.target.value; if (i !== 'ge-eq') F.eq = ''; limite = 20; leve('fil', desenha); }
   }));
   sec.addEventListener('input', e => { if (e.target.id !== 'ge-q') return; busca = e.target.value; limite = 20; const p = e.target.selectionStart; el('ge-oc').innerHTML = tabelaOc(R.L.filter(x => x.oc)); const q = el('ge-q'); q.focus(); q.setSelectionRange(p, p); });
 
@@ -1078,7 +1089,7 @@ body.ge-foto :is(#gerePag,.ge-md) *{animation:none!important;transition:none!imp
 .ge-bs{display:grid;gap:4px}.ge-br{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr) 44px 84px;gap:12px;align-items:center;border:0;background:none;color:var(--fg);font:inherit;text-align:left;padding:8px;border-radius:9px;cursor:pointer}.ge-br.mo{grid-template-columns:minmax(0,160px) minmax(0,1fr) 40px 50px}.ge-br:hover{background:var(--sunken)}.ge-br>span:first-child{font-size:13px;font-weight:700}.ge-br>b{text-align:right;font-variant-numeric:tabular-nums}.ge-br small{font-size:11.5px;color:var(--muted);text-align:right}
 .ge-tr{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;background:var(--sunken)}.ge-tr i{display:block;height:100%}.ge-tr.tx{height:26px;border-radius:8px}.ge-tr.tp i{min-width:0}.ge-tr.tp em.es{color:#143d17}.ge-tr.tx i{display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;align-items:center;min-width:24px;overflow:hidden}.ge-tr.tx i::before,.ap-t i::before{content:"";width:0;height:100%}.ge-tr.tx em{display:contents;font-style:normal;font-size:11.5px;font-weight:800;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}.ge-tr.tx u,.ge-tr.tx s{text-decoration:none;font-weight:600;white-space:pre}.ge-tr.tx.tp i{min-width:0}.ge-tr.tx.tp em{display:block;padding-inline:2px;font-size:11px}.dt-o{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;margin:0;font-size:13px}.dt-o dt{color:var(--muted)}.dt-o dd{margin:0;font-weight:700;overflow-wrap:anywhere}
 .ge-sp{width:6px}.ge-tf{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}.ge-lt{display:flex;flex-wrap:wrap;gap:6px}.ge-lt span{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:8px}
-.ge-mw{max-height:min(74vh,760px);overflow:auto;border-radius:16px}#gerePag .ge-tb{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12.5px;font-variant-numeric:tabular-nums}
+.ge-mw{max-height:min(74vh,760px);overflow:auto;border-radius:16px}body:not(.ge-foto) .ge-mw.alta{height:min(74vh,760px);overflow-x:auto;overflow-y:scroll;contain:strict}body:not(.ge-foto) .ge-cheia .ge-mw.alta{height:auto;contain:none}#gerePag .ge-tb{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12.5px;font-variant-numeric:tabular-nums}
 #gerePag .ge-tb th,#gerePag .ge-tb td{padding:2px;border:0;background:var(--surface);color:var(--fg);text-align:center;max-width:none;overflow:visible;font-weight:600}
 #gerePag .ge-tb thead th{position:sticky;top:0;z-index:3;padding:4px 2px 8px;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.ge-tb thead button,.ge-tb thead span{display:block;width:100%;border:0;background:none;color:inherit;font:inherit;padding:5px 0;border-radius:10px}.ge-tb thead button{cursor:pointer}.ge-tb thead button:hover{background:var(--sunken);color:var(--fg)}.ge-tb thead b{display:block;font-size:13px;font-weight:800;color:var(--fg);line-height:1.2}.ge-tb thead .dom{opacity:.5}
 #gerePag .ge-tb tr>:first-child{position:sticky;left:0;z-index:2;width:152px;text-align:left;padding-left:8px}#gerePag .ge-tb thead tr>:first-child{z-index:4}.ge-tb thead .q1 button{text-align:left}#gerePag .ge-tb thead th.kp{width:84px}#gerePag .ge-tb thead th.km{width:60px}
