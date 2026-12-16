@@ -2840,6 +2840,41 @@ body.fm-embed .top .tbtn:not(.solid):hover{border-color:var(--accent)!important;
 body.fm-embed .top .tbtn .badge{background:var(--accent);color:#fff}
 html[data-tema="escuro"] body.fm-embed .ubar,html[data-tema="escuro"] body.fm-embed .ubar.ret{background:none!important;box-shadow:none!important}
 body.fm-capt #aviso-manut{display:none!important}
+/* ===== Função Medição com cor cheia (16/12/2026, pedido do usuário: "muito apagado, quero algo vivo") =====
+   Só aumenta a força das cores que cada bloco já tinha. As cores da situação do prazo e dos gráficos não mudaram. */
+.pblk[data-b]{border-bottom:0;padding:12px 18px;border-radius:16px;color:#fff;background:linear-gradient(100deg,color-mix(in srgb,var(--bc) 82%,#000),color-mix(in srgb,var(--bc) 48%,#000));box-shadow:0 8px 20px color-mix(in srgb,var(--bc) 28%,transparent)}
+.pblk[data-b] h2,html[data-tema="escuro"] .pblk[data-b] h2{color:#fff}.pblk[data-b] p{color:rgba(255,255,255,.92)}
+.pblk[data-b="3"]{color:#241300;background:linear-gradient(100deg,#f39a34,#E8871E)}.pblk[data-b="3"] h2,html[data-tema="escuro"] .pblk[data-b="3"] h2{color:#241300}.pblk[data-b="3"] p{color:#3a2000}
+.pblk[data-b] .pblk-n,html[data-tema="escuro"] .pblk[data-b] .pblk-n{background:#fff;color:color-mix(in srgb,var(--bc) 70%,#000);box-shadow:none}
+.pblk-nav a[data-b]{border-color:color-mix(in srgb,var(--bc) 65%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--bc) 24%,var(--surface)),color-mix(in srgb,var(--bc) 8%,var(--surface)))}
+.panel[data-b],.dv-ind>.ind-c[data-b],.dv-2>.ind-c[data-b],.dv-2[data-b]>.ind-c,.dv-1[data-b]>.ind-c{border-top-width:6px;background-image:linear-gradient(180deg,color-mix(in srgb,var(--bc) 20%,transparent) 0,transparent 190px)}
+html[data-tema="escuro"] .panel[data-b]{background-image:linear-gradient(180deg,color-mix(in srgb,var(--bc) 30%,transparent) 0,transparent 200px)}
+.panel[data-b] .phd .vx-tag,html[data-tema="escuro"] .panel[data-b] .phd .vx-tag{background:color-mix(in srgb,var(--bc) 78%,#000);color:#fff}
+.panel.saude[data-b]{background-image:linear-gradient(180deg,color-mix(in srgb,var(--s-d) 24%,transparent) 0,transparent 260px)}
+/* cartões da situação: fundo cheio na cor da própria situação */
+[data-view="painel"] .clcard[class*="k-"]{--kc:color-mix(in srgb,var(--k) 80%,#000);--kt:#fff;border-color:transparent;color:var(--kt);background:linear-gradient(140deg,var(--kc),color-mix(in srgb,var(--kc) 70%,#000));box-shadow:0 10px 22px color-mix(in srgb,var(--k) 32%,transparent)}
+[data-view="painel"] .clcard.k-a,[data-view="painel"] .clcard.k-c{--kc:var(--k);--kt:#241300;background:linear-gradient(140deg,color-mix(in srgb,var(--k) 82%,#fff),var(--k))}
+[data-view="painel"] .clcard[class*="k-"]::before,[data-view="painel"] .clcard[class*="k-"]::after{opacity:.25}
+[data-view="painel"] .clcard[class*="k-"] :is(.k,.v,.p,.p b,.k svg){color:var(--kt)}
+[data-view="painel"] .clcard[class*="k-"] .dl{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.94)}[data-view="painel"] .clcard[class*="k-"] .dl.bad{color:#a3161b}[data-view="painel"] .clcard[class*="k-"] .dl.good{color:#14652a}
+[data-view="painel"] .clcard[class*="k-"] .go{background:rgba(255,255,255,.94);color:#3a0811}
+[data-view="painel"] .clcard[class*="k-"] .p>svg{background:rgba(255,255,255,.94);border-radius:8px;padding:2px}
+/* tabela de cobrança: cabeçalho e linhas mais fortes */
+#pvt thead th:not(.st){background:linear-gradient(160deg,#7d1529,#4a0b16);color:#fff}
+#pvt tbody tr:nth-child(even)>td:not([style]){background:color-mix(in srgb,var(--bc) 6%,transparent)}#pvt td.name{box-shadow:inset 4px 0 0 var(--bc)}
+/* perfil do estoque e pontos de atenção */
+.perfil .pf{border-top-width:6px;background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 22%,var(--surface)),color-mix(in srgb,var(--pc) 4%,var(--surface)) 75%)}
+html[data-tema="escuro"] .perfil .pf{background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 34%,var(--surface)),color-mix(in srgb,var(--pc) 8%,var(--surface)) 75%)}
+.att{border-left-width:7px;background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 24%,var(--surface)),color-mix(in srgb,var(--ac) 6%,var(--surface)) 75%)}
+html[data-tema="escuro"] .att{background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 36%,var(--surface)),color-mix(in srgb,var(--ac) 10%,var(--surface)) 75%)}
+/* três quadros no Perfil (o Destino saiu em 16/12/2026): lado a lado, e o prazo do processo continua laranja */
+.perfil .pf:nth-child(3):last-child{--pc:#E8871E}
+@media (min-width:1101px){.ovw-r .pf-in .perfil:has(>.pf:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:641px) and (max-width:1100px){.perfil .pf:nth-child(3):last-child{grid-column:1/-1}}
+/* print: sem a entrada suave, que deixava a imagem desbotada */
+body.fm-capt .pag>*,body.fm-capt .pag:not([hidden])>*{animation:none!important;transition:none!important;opacity:1!important;transform:none!important}
+body.fm-capt main *{transition:none!important}
+body.fm-capt #cobranca .scroll-y{max-height:none!important;overflow:visible!important}
 </style></head><body class="fm-embed">
 <div id="fm-carga" class="fm-carga" role="status"><span class="fm-giro" aria-hidden="true"></span><b>Carregando a Função Medição…</b><small id="fm-carga-msg"></small></div>
 <header class="top"><canvas id="rede-top" aria-hidden="true"></canvas><div class="top-in">
@@ -6041,7 +6076,7 @@ function renderAge(list) {
 /* ---------- perfil do estoque: composição por atributo ---------- */
 const PAL = ["#711424", "#c9a227", "#2f6f8f", "#a5485b", "#5b8c3a", "#8a7f82"];
 const ATTRS = {
-  novos: [["tipoEst", "Tipo de estoque", "Código do SAP"], ["stUser", "Status usuário", "Status do medidor no SAP"], ["motivo", "Destino", "Para onde o medidor vai"], ["prazo", "Prazo do processo", "Dias permitidos até o recebimento"]],
+  novos: [["tipoEst", "Tipo de estoque", "Código do SAP"], ["stUser", "Status usuário", "Status do medidor no SAP"], ["prazo", "Prazo do processo", "Dias permitidos até o recebimento"]],
   retirados: [["tipoEst", "Tipo de estoque", "Código do SAP"], ["stUser", "Status usuário", "Status do medidor no SAP"], ["servico", "Serviço", "Serviço que gerou a retirada"], ["motivo", "Motivo da retirada", "Por que o medidor saiu da UC"]]
 };
 function attrLbl(k, v) {
@@ -7489,6 +7524,12 @@ function fmPrintModal(html) {
   $("fm-print-bd").innerHTML = html; $("fm-print-ft").innerHTML = ""; m.hidden = false;
 }
 let FM_PRINT = null;
+/* o gerador de imagem perde as cores dos desenhos (saíam pretos): durante o print elas ficam escritas em cada peça. Devolve a função que desfaz */
+function fmCoresSvg(raiz) {
+  const L = [...raiz.querySelectorAll("svg *")].filter(e => e.style && e.getClientRects().length).map(e => { const c = getComputedStyle(e); return [e, e.getAttribute("style"), ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity", "font-size", "font-weight", "font-family", "text-anchor"].map(p => [p, c.getPropertyValue(p)])]; });
+  L.forEach(([e, , P]) => P.forEach(([p, v]) => { if (v) e.style.setProperty(p, v); }));
+  return () => L.forEach(([e, a]) => a == null ? e.removeAttribute("style") : e.setAttribute("style", a));
+}
 async function fmPrint() {
   const sec = document.querySelector("section.pag:not([hidden])"), main = sec && sec.closest("main");
   if (!sec || !main) { toast("Abra uma tela para gerar o print."); return; }
@@ -7499,8 +7540,9 @@ async function fmPrint() {
     const h = await fmH2I();
     await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 150); });
     const pad = 24, w = main.offsetWidth, ht = main.scrollHeight, pr = ht > 5000 ? 1.25 : 2;
+    const desfaz = fmCoresSvg(main);
     const cv = await h.toCanvas(main, { pixelRatio: pr, backgroundColor: "#f4f4f4", width: w + pad * 2, height: ht + pad * 2, style: { padding: pad + "px", margin: "0", width: w + "px", boxSizing: "content-box" },
-      filter: n => !(n.id === "fm-print" || n.id === "foot" || (n.classList && (n.classList.contains("patm-x") || n.classList.contains("fmc-leit")))) }).catch(() => h.toCanvas(main, { pixelRatio: pr, backgroundColor: "#f4f4f4", skipFonts: true }));
+      filter: n => !(n.id === "fm-print" || n.id === "foot" || (n.classList && (n.classList.contains("patm-x") || n.classList.contains("fmc-leit")))) }).catch(() => h.toCanvas(main, { pixelRatio: pr, backgroundColor: "#f4f4f4", skipFonts: true })).finally(desfaz);
     const f = document.createElement("canvas"); f.width = cv.width; f.height = cv.height + 44 * pr; const c = f.getContext("2d");
     c.fillStyle = "#f4f4f4"; c.fillRect(0, 0, f.width, f.height); c.drawImage(cv, 0, 0);
     c.fillStyle = "#711424"; c.fillRect(pad * pr, cv.height + 4 * pr, f.width - pad * 2 * pr, 2 * pr);
@@ -7554,7 +7596,7 @@ async function fmPrintPartes() {
         const pad = 24, w = main.offsetWidth, ht = main.scrollHeight, pr = ht > 4000 ? 1.25 : 2;
         const op = { pixelRatio: pr, backgroundColor: "#f4f4f4", width: w + pad * 2, height: ht + pad * 2, style: { padding: pad + "px", margin: "0", width: w + "px", boxSizing: "content-box" },
           filter: n => !(n.id === "fm-print" || n.id === "foot" || (n.classList && (n.classList.contains("patm-x") || n.classList.contains("fmc-leit")))) };
-        const cv = await h.toCanvas(main, op).catch(() => h.toCanvas(main, Object.assign({}, op, { skipFonts: true })));
+        const desfaz = fmCoresSvg(main), cv = await h.toCanvas(main, op).catch(() => h.toCanvas(main, Object.assign({}, op, { skipFonts: true }))).finally(desfaz);
         const f = document.createElement("canvas"); f.width = cv.width; f.height = cv.height + 44 * pr; const c = f.getContext("2d");
         c.fillStyle = "#f4f4f4"; c.fillRect(0, 0, f.width, f.height); c.drawImage(cv, 0, 0);
         c.fillStyle = "#711424"; c.fillRect(pad * pr, cv.height + 4 * pr, f.width - pad * 2 * pr, 2 * pr);
