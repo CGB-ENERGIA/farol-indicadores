@@ -72,14 +72,14 @@
   async function trazJust() { const j = await api('doc?c=gere_faltas'); JUST = {}; for (const d of j.docs || []) JUST[d.id] = d.dados; }
   async function abrir() {
     if (carregando) return;
-    if (carregado) return desenha();
+    if (carregado) { desenha(); confere(); return; }
     carregando = true; erro = ''; desenha();
     try {
-      const h = hoje(); await trazManual();
+      const h = hoje(); VER = null; const ver = api('gere-versao?de=' + mais(h, -60)).catch(() => null); await trazManual();
       await Promise.all([trazDias(mais(h, -60), h), trazJust(), api('doc?c=fm_equipes&id=atual').then(j => { EQP = j.existe ? JSON.parse(j.dados.json || '[]') : []; }).catch(() => { EQP = []; })]);
       ULT = Object.keys(DIAS).sort().pop() || '';
       if (ULT && !F.de) { F.de = ULT.slice(0, 8) + '01'; F.ate = ULT; DIA = ULT; }
-      carregado = true;
+      VER = await ver; carregado = true;
     } catch (e) { erro = e.message; }
     carregando = false; desenha();
   }
@@ -152,7 +152,46 @@
   }
   /* a mesma planilha também pode ir pela tela Enviar relatórios */
   window.FAROL_MANUAIS = { ler: leManual, salvar: salvaManual, resumo: resumoManual };
-  const barraManual = () => foto ? '' : '<div class="ge-ac ge-mb">' + (podeEditar() ? '<button type="button" class="btn" data-ge="impMan" title="Planilha do formulário SERVIÇOS MANUAIS, baixada em Excel. Pode enviar inteira: não duplica">' + svg(IC.up) + 'Enviar serviços manuais</button><input type="file" id="ge-marq" accept=".xlsx,.xlsm,.xls" hidden>' : '') + '<span class="ge-nt" id="ge-mmsg" role="status">' + (MANI && MANI.ate ? 'Serviços manuais até <b>' + dSem(MANI.ate) + '</b>, enviados em ' + new Date(MANI.em).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Serviços manuais ainda não enviados.') + '</span></div>';
+  /* ---------- SIGA do dia: envio pela própria tela e atualização sozinha ---------- */
+  const horaDe = t => new Date(t).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const sigaAte = () => ULT && DIAS[ULT] ? 'SIGA até <b>' + dSem(ULT) + '</b>' + (DIAS[ULT].em ? ', enviado em ' + horaDe(DIAS[ULT].em) : '') + '. A tela se atualiza sozinha.' : '';
+  async function enviaSiga(arq) {
+    const msg = t => { if (el('ge-smsg')) el('ge-smsg').textContent = t; }, bt = sec.querySelector('[data-ge="impSiga"]'); msg('Lendo “' + arq.name + '”…'); if (bt) bt.disabled = true; enviando = true; await new Promise(r => setTimeout(r, 60));
+    try {
+      if (typeof XLSX === 'undefined') throw new Error('o leitor de Excel ainda está carregando. Tente de novo em instantes.');
+      if (/COI|OBRAS|MA-MAN|-MAN/i.test(arq.name)) throw new Error('este arquivo não é da fiscalização. Escolha o relatório FIS.');
+      const b = await X.lerFis(arq), d = hoje(), L = b && b.dias[d]; if (!b) throw new Error('não encontrei as colunas do SIGA neste arquivo.');
+      if (!L) { const o = Object.keys(b.dias).sort(); throw new Error('o arquivo não tem atividades de hoje (' + dSem(d) + ')' + (o.length ? '. Ele é de ' + dSem(o[0]) + (o.length > 1 ? ' a ' + dSem(o[o.length - 1]) : '') : '') + '.'); }
+      msg('Salvando ' + pl(L.length, 'atividade', 'atividades') + '…'); await api('gere-siga', { body: { data: d, arquivo: arq.name, cols: b.cols, linhas: L } });
+      enviando = false; await confere(true); toast('SIGA de hoje atualizado: ' + pl(L.length, 'atividade', 'atividades') + '.');
+    } catch (e) { msg('Não foi possível enviar: ' + e.message); if (bt) bt.disabled = false; }
+    enviando = false;
+  }
+  /* a cada 30 s pergunta o que mudou e baixa só aqueles dias. Espera se a pessoa está com uma janela aberta ou digitando, e para depois de 15 min sem uso */
+  let VER = null, enviando = false, conferindo = false, usoEm = Date.now();
+  const deVer = () => LIDO.map(x => x[0]).sort()[0] || mais(hoje(), -60);
+  async function confere(forca) {
+    if (!carregado || carregando || conferindo || enviando || sec.hidden || foto) return;
+    const at = document.activeElement; if (!forca && (document.hidden || Date.now() - usoEm > 9e5 || !dlg.hidden || !el('modalPrint').hidden || at && at.matches('input,select,textarea') && (sec.contains(at) || fil.contains(at)))) return;
+    conferindo = true;
+    try {
+      const n = await api('gere-versao?de=' + deVer()), v = VER; if (!v) { VER = n; if (!forca) return; }
+      const a = v || { dias: {} }, ds = Object.keys(n.dias).filter(d => n.dias[d] !== a.dias[d] && (a.dias[d] || !DIAS[d] || forca && d === hoje())), some = Object.keys(a.dias).filter(d => !n.dias[d] && d >= deVer()), man = v && n.manual !== a.manual, fal = v && n.faltas !== a.faltas;
+      if (!ds.length && !some.length && !man && !fal) { VER = Object.assign(n, { dias: Object.assign({}, a.dias, n.dias) }); return; }
+      if (fal) await trazJust();
+      if (man) { const L = LIDO; DIAS = {}; LIDO = []; await trazManual(); for (const x of L) await trazDias(x[0], x[1] < hoje() ? x[1] : hoje(), true); }
+      else { some.forEach(d => { delete DIAS[d]; }); ds.sort(); for (let i = 0; i < ds.length;) { let k = i; while (k + 1 < ds.length && ds[k + 1] === mais(ds[k], 1)) k++; const r = await api('gere?de=' + ds[i] + '&ate=' + ds[k]); juntaManual(r.dias); Object.assign(DIAS, r.dias); i = k + 1; } }
+      VER = n; const ant = ULT, novo = Object.keys(DIAS).sort().pop() || ''; ULT = novo;
+      if (novo && !F.de) { F.de = novo.slice(0, 8) + '01'; F.ate = novo; DIA = novo; }
+      else if (novo > ant && F.ate === ant) { if (F.de === ant) F.de = novo; F.ate = novo; if (DIA === ant) DIA = novo; }
+      if (dlg.hidden && !foto) { const y = scrollY; desenha(); scrollTo(0, y); }
+    } catch (e) { /* sem internet: tenta de novo no próximo ciclo */ }
+    finally { conferindo = false; }
+  }
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(v => window.addEventListener(v, () => { const p = Date.now() - usoEm > 9e5; usoEm = Date.now(); if (p) confere(); }, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { usoEm = Date.now(); confere(); } });
+  setInterval(confere, 30000);
+  const barraManual = () => foto ? '' : '<div class="ge-ac ge-mb">' + (podeEditar() ? '<button type="button" class="btn primary" data-ge="impSiga" title="Relatório FIS de hoje, baixado do SIGA em Excel ou CSV. Pode enviar quantas vezes quiser: o último substitui o anterior">' + svg(IC.up) + 'Atualizar SIGA de hoje</button><input type="file" id="ge-sarq" accept=".xlsx,.xls,.csv" hidden>' : '') + '<span class="ge-nt" id="ge-smsg" role="status">' + sigaAte() + '</span></div><div class="ge-ac ge-mb">' + (podeEditar() ? '<button type="button" class="btn" data-ge="impMan" title="Planilha do formulário SERVIÇOS MANUAIS, baixada em Excel. Pode enviar inteira: não duplica">' + svg(IC.up) + 'Enviar serviços manuais</button><input type="file" id="ge-marq" accept=".xlsx,.xlsm,.xls" hidden>' : '') + '<span class="ge-nt" id="ge-mmsg" role="status">' + (MANI && MANI.ate ? 'Serviços manuais até <b>' + dSem(MANI.ate) + '</b>, enviados em ' + new Date(MANI.em).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Serviços manuais ainda não enviados.') + '</span></div>';
 
   /* ---------- cadastro único das equipes (o que já existe no site) ---------- */
   let CADK = '', BASE_COD = {}, SUP_BASE = {};
@@ -501,7 +540,7 @@
       const m = V0.map(v => [Math.max(v[0], 660), Math.min(v[1], 900)]).sort((u, v) => v[1] - v[0] - u[1] + u[0])[0];
       if (m && m[1] - m[0] >= 30) { a = corta(V0, m[0], m[1], ALM, 'A', B); pres = true; }
     }
-    const real = fim - ini - a, jor = ehFeriado(x.d, x.b) ? 0 : jornada(x.r, x.d), base = Math.max(jor, real); if (!base) return null;
+    const real = fim - ini - a, jor = x.d === hoje() || ehFeriado(x.d, x.b) ? 0 : jornada(x.r, x.d), base = Math.max(jor, real); if (!base) return null;
     if (jor > real) V0.push([fim, fim + jor - real, 1]);
     for (const y of ind) corta(V0, y[0], y[1], 1440, 'I', B);
     for (const v of V0) B.push([v[2] ? 'T' : v[1] - v[0] <= PREP ? 'D' : 'N', v[0], v[1]]);
@@ -1090,7 +1129,7 @@
     apeq: linhaEquipe, modoA: v => { modoA = v; desenha(); }, alvoL: v => { alvoL = v; desenha(); }, perL: v => { perL = v; desenha(); }, xa: () => modoA === 'rank' ? baixa('Ranking Aproveitamento', 'Ranking', [['Posição', alvoL === 'b' ? 'Base' : 'Equipe', 'Base', 'Supervisor', '% de aproveitamento', 'Produzidas por dia', 'Paradas por dia', 'Dias de equipe']].concat(rankADados(R.L).T.map((x, i) => [i + 1, alvoL === 'b' ? titulo(x.k) : x.k, titulo(x.b), titulo(x.sup), Math.round(x.c.p * 1000) / 10, dur(x.c.pr / x.c.n), dur(x.c.pa / x.c.n), x.c.n]))) : excelA(), ordA: v => { ordA = v; desenha(); }, alvoA: v => { alvoA = v; desenha(); }, listaA: v => { listaA = v; limA = 9; desenha(); }, maisA: () => { limA = Math.max(limA, exp === Q_MAI ? 60 : 0) + 24; desenha(); },
     ord: v => { ordem = { k: v, d: ordem.k === v ? -ordem.d : 1 }; desenha(); },
     fd: v => { filtroD = filtroD === v ? '' : v; limite = 20; desenha(); }, fg: v => { filtroG = v; limite = 20; desenha(); }, fm: v => { filtroG = filtroG === v ? '' : v; limite = 20; desenha(); if (filtroG) el('ge-hist').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
-    mais: () => { limite = Math.max(limite, exp === Q_HIST ? 120 : 0) + 100; desenha(); }, conf: () => { confAberto = !confAberto; desenha(); }, lanca: v => lancaDia(v || ULT), edita: formulario, importa: () => el('ge-arq').click(), impMan: () => el('ge-marq').click(),
+    mais: () => { limite = Math.max(limite, exp === Q_HIST ? 120 : 0) + 100; desenha(); }, conf: () => { confAberto = !confAberto; desenha(); }, lanca: v => lancaDia(v || ULT), edita: formulario, importa: () => el('ge-arq').click(), impMan: () => el('ge-marq').click(), impSiga: () => el('ge-sarq').click(),
     xk: () => modoT === 'rank' ? baixa('Ranking Kaizen', 'Ranking', [['Posição', alvoR === 'b' ? 'Base' : 'Equipe', 'Base', 'Supervisor', '% no horário', 'Horário médio', 'Saídas no horário', 'Saídas', 'Dias previstos']].concat(rankDados(R.L).T.map((x, i) => [i + 1, alvoR === 'b' ? titulo(x.k) : x.k, titulo(x.b), titulo(x.sup), Math.round(x.p * 1000) / 10, hm(x.m), x.c.ok, x.n, x.c.prev]))) : baixa('Kaizen GERE', 'Kaizen', [['Data', 'Dia da semana', 'Equipe', 'Base', 'Supervisor', 'Coordenador', 'Situação', '1ª fiscalização', 'Meta', 'Minutos de atraso', 'Checklist', 'Cidade', 'Serviços', 'Serviços manuais', 'Origem do horário', 'Ocorrência']].concat(R.L.filter(x => x.prev).map(x => [dataBR(x.d), DIAX[diaSem(x.d)], x.r, titulo(x.b), titulo(x.sup), titulo(x.coo), x.fs == null ? 'Não iniciou' : x.fs <= META ? 'No horário' : 'Atrasada', x.fs == null ? '' : hm(x.fs), hm(META), x.fs > META ? x.fs - META : '', x.chk == null ? '' : hm(x.chk), x.cid, x.serv, nMan(x), x.fs == null ? '' : fsMan(x) ? 'Manual' : 'SIGA', x.oc ? x.oc.m : '']))),
     xi: () => baixa('Indisponibilidade GERE', 'Ocorrências', [['Data', 'Dia da semana', 'Equipe', 'Base', 'Supervisor', 'Coordenador', 'Classificação', 'Motivo', 'Descrição', 'Colaborador', 'Origem', 'Serviços no dia']].concat(listaOc(R.L.filter(x => x.oc)).map(x => [dataBR(x.d), DIAX[diaSem(x.d)], x.r, titulo(x.b), titulo(x.sup), titulo(x.coo), tipoOc(x), x.oc.m, x.oc.t, x.oc.man.map(m => m.c).filter(Boolean).join(', '), ORIG[x.oc.o], x.serv])))
   };
@@ -1101,6 +1140,7 @@
   sec.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('g[data-ge],th[data-ge],article[data-ge],.ap-m [data-ge],.ap-h [data-ge]')) { e.preventDefault(); A[e.target.dataset.ge](e.target.dataset.v, e.target); } });
   [sec, fil].forEach(q => q.addEventListener('change', e => {
     const i = e.target.id;
+    if (i === 'ge-sarq') { const f = e.target.files[0]; e.target.value = ''; if (f) enviaSiga(f); return; }
     if (i === 'ge-marq') { const f = e.target.files[0]; e.target.value = ''; if (f) importaManual(f); }
     else if (i === 'ge-arq') { const f = e.target.files[0]; e.target.value = ''; if (f) importa(f); }
     else if (i === 'ge-de' || i === 'ge-ate') periodo(el('ge-de').value, el('ge-ate').value);
