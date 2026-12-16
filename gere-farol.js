@@ -9,7 +9,9 @@
 (function () {
   'use strict';
   const sec = document.getElementById('gerePag'), fil = document.getElementById('fGere'), X = window.FAROL_EXT; if (!sec || !fil || !X) return;
-  const { pag, esc, dataBR, toast, ehNaoCgb } = X;
+  const { pag, esc, dataBR, toast } = X;
+  /* equipes que não contam nos outros indicadores ("não CGB" em Cadastros), mas são da GERE: prefixo e a base cujo supervisor responde por ela */
+  const DA_GERE = { 'MA-BCB-J101M': 'PRESIDENTE DUTRA' }, ehNaoCgb = r => !DA_GERE[r] && X.ehNaoCgb(r);
   let cad = {}, cfgBase = null, HIER = null; // cadastros do site, relidos a cada cálculo
   const META = 510;          // 08:30, meta do controle Kaizen (a mesma folga de 30 min do "Início das atividades")
   const JANELA = 15;         // equipe prevista: trabalhou nos últimos 15 dias
@@ -207,8 +209,9 @@
   }
   /* colaboradores da fiscalização: processo FISCALIZAÇÃO, ativos, centro de custo de inspeção; cada chapa uma vez */
   function fiscais() { const v = new Set(); return (EQP || []).filter(x => { if (limpo(x.p) !== 'FISCALIZACAO' || x.sit !== 'ATIVO' || !/INSPE/.test(limpo(x.cc)) || !x.c || v.has(x.c)) return false; v.add(x.c); return true; }); }
+  const fisF = () => { const b = bate('base'), s = bate('sup'), c = bate('coo'); return fiscais().filter(x => b(limpo(x.sec)) && s(limpo(x.sup)) && c(limpo(x.coord))); };
   function equipe(r) {
-    const h = HIER && HIER.itens && HIER.itens[r], p = (cad.prefixos || {})[r], b = limpo((h && h.b) || (p && p.b) || BASE_COD[r.split('-')[1]] || r.split('-')[1]), s = SUP_BASE[b] || [];
+    const h = HIER && HIER.itens && HIER.itens[r], p = (cad.prefixos || {})[r], b = limpo((h && h.b) || (p && p.b) || BASE_COD[r.split('-')[1]] || r.split('-')[1]), s = SUP_BASE[DA_GERE[r] || b] || [];
     return { r, b, sup: limpo((h && h.sup) || s[0] || ''), coo: limpo((h && h.coo) || s[1] || '') };
   }
   const ehFeriado = (d, b) => !!((cad.feriados || {})[d] || (cfgBase && cfgBase.feriados && cfgBase.feriados[d]) || (cad.feriadosMun || {})[d + '|' + b]);
@@ -254,9 +257,11 @@
     }
     return { L, eqs, todos };
   }
+  /* cada filtro aceita mais de uma opção: em F ficam separadas por | ; nada marcado = todas */
+  const lst = k => F[k] ? F[k].split('|') : [], bate = k => { const S = new Set(lst(k)); return v => !S.size || S.has(v); };
   function recorta({ L, eqs, todos }) {
     const ds = F.dsem ? F.dsem.split(',').map(Number) : null, naSem = d => !ds || ds.includes(diaSem(d));
-    const ok = x => (!F.base || x.b === F.base) && (!F.eq || x.r === F.eq) && (!F.sup || x.sup === F.sup) && (!F.coo || x.coo === F.coo) && naSem(x.d);
+    const fb = bate('base'), fe = bate('eq'), fs = bate('sup'), fc = bate('coo'), ok = x => fb(x.b) && fe(x.r) && fs(x.sup) && fc(x.coo) && naSem(x.d);
     const T0 = L.filter(ok), mots = [...new Set(T0.filter(x => x.perdeu).map(x => x.oc.m))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [Lf, T] = filtraTela(T0);
     let dias = todos.filter(d => d >= F.de && d <= F.ate && naSem(d));
     if ((V === 'kaizen' || V === 'aprov') && F.mn || V === 'aprov' && F.ad) { const tem = new Set(Lf.map(x => x.d)); dias = dias.filter(d => tem.has(d)); }
@@ -267,22 +272,24 @@
   function filtraTela(L) {
     const fx = (p, a, b) => (p = Math.round(p * 100)) >= a ? 'v' : p >= b ? 'm' : 'r', porEq = (M, f) => { const g = agrupa(M, x => x.r); return new Set(Object.keys(g).filter(k => f(g[k]))); }, so = S => { L = L.filter(x => S.has(x.r)); };
     if (V === 'serv' || V === 'valor') return [L, L];
-    if (V !== 'indisp' && F.mn) L = L.filter(x => nMan(x) > 0 === (F.mn === 'sim'));
+    const bk = bate('kf'), bf = bate('af'), bm = bate('mn'), bt = bate('it'), bi = bate('im'), bo = bate('io');
+    if (V !== 'indisp' && F.mn) L = L.filter(x => bm(nMan(x) > 0 ? 'sim' : 'nao'));
     if (V === 'kaizen') {
-      if (F.kf) so(porEq(L, l => { const c = conta(l); return c.ini && fx(c.ok / c.ini, 80, 50) === F.kf; }));
-      if (F.ks) so(porEq(L, l => { const c = conta(l); return F.ks === 'atr' ? c.atr : F.ks === 'nao' ? c.nao : c.prev && c.ok === c.prev; }));
+      if (F.kf) so(porEq(L, l => { const c = conta(l); return c.ini && bk(fx(c.ok / c.ini, 80, 50)); }));
+      if (F.ks) so(porEq(L, l => { const c = conta(l); return lst('ks').some(k => k === 'atr' ? c.atr : k === 'nao' ? c.nao : c.prev && c.ok === c.prev); }));
     } else if (V === 'aprov') {
-      if (F.ad) { const S = new Set(prepara(L).filter(x => F.ad === 'N' ? x.ap.m.N > 60 : x.ap.m[F.ad] > 0)); L = L.filter(x => S.has(x)); }
-      if (F.af) so(porEq(L, l => { const c = somaA(prepara(l)); return c.n && fx(c.p, 60, 40) === F.af; }));
+      if (F.ad) { const S = new Set(prepara(L).filter(x => lst('ad').some(k => k === 'N' ? x.ap.m.N > 60 : x.ap.m[k] > 0))); L = L.filter(x => S.has(x)); }
+      if (F.af) so(porEq(L, l => { const c = somaA(prepara(l)); return c.n && bf(fx(c.p, 60, 40)); }));
     } else {
-      const vale = x => (!F.it || x.oc.g === F.it) && (!F.im || x.oc.m === F.im) && (!F.io || x.oc.o === F.io);
+      const vale = x => bt(x.oc.g) && bi(x.oc.m) && bo(x.oc.o);
       let M = F.it || F.im || F.io ? L.map(x => !x.oc || vale(x) ? x : Object.assign({}, x, { oc: null, perdeu: false, fora: 1 })).filter(x => x.prev || x.oc) : L;
-      if (F.is) { const S = porEq(M, l => { const n = l.filter(x => x.perdeu).length; return F.is === 'zero' ? !n && l.some(x => x.prev) : n >= +F.is; }); M = M.filter(x => S.has(x.r)); so(S); }
+      if (F.is) { const S = porEq(M, l => { const n = l.filter(x => x.perdeu).length; return lst('is').some(k => k === 'zero' ? !n && l.some(x => x.prev) : n >= +k); }); M = M.filter(x => S.has(x.r)); so(S); }
       return [M, L];
     }
     return [L, L];
   }
   const conta = L => { const o = { prev: 0, ini: 0, ok: 0, atr: 0, ind: 0, out: 0, sem: 0, falta: 0, indisp: 0, hs: [] }; for (const x of L) { if (!x.prev) continue; o.prev++; if (x.fs != null) { o.ini++; o.hs.push(x.fs); x.fs <= META ? o.ok++ : o.atr++; } else if (x.st === 'IND') o.ind++; else if (x.st === 'SEM') o.sem++; else o.out++; if (x.perdeu) x.oc.g === 'FALTA' ? o.falta++ : o.indisp++; } o.nao = o.prev - o.ini; return o; };
+  const supM = l => { const n = {}; let m = l[0].sup; for (const x of l) { n[x.sup] = (n[x.sup] || 0) + 1; if (n[x.sup] > (n[m] || 0)) m = x.sup; } return m; };
   const agrupa = (L, f) => { const m = {}; for (const x of L) (m[f(x)] = m[f(x)] || []).push(x); return m; };
 
   const naPag = () => { try { return /^gere(-sv)?$/.test(pag().id); } catch (e) { return false; } };
@@ -312,18 +319,28 @@
   const FXK = [['v', '80% ou mais no horário'], ['m', '50% a 79% no horário'], ['r', 'Abaixo de 50% no horário']], FXA = [['v', '60% ou mais'], ['m', '40% a 59%'], ['r', 'Abaixo de 40%']];
   const FILT = [['base', 'Base', titulo], ['eq', 'Equipe', x => x], ['sup', 'Supervisor', titulo], ['coo', 'Coordenador', titulo], ['dsem', 'Dia da semana', v => v === '1,2,3,4,5' ? 'segunda a sexta' : v.split(',').map(x => SEM[x]).join(', ')],
     ['kf', 'Desempenho da equipe', FXK, 'kaizen', 'Todas'], ['ks', 'Situação da equipe', [['atr', 'Com algum atraso'], ['nao', 'Com dia sem iniciar'], ['pont', 'Sempre no horário']], 'kaizen', 'Todas'],
-    ['it', 'Tipo de perda', [['FALTA', 'Falta'], ['IND', 'Indisponibilidade']], 'indisp', 'Falta e indisponibilidade'], ['im', 'Motivo', () => [...new Set(R.mots.concat(F.im || []))].map(x => [x, x]), 'indisp', 'Todos'], ['io', 'Origem do registro', [['M', 'Lançado no site'], ['P', 'Planilha de faltas'], ['S', 'SIGA']], 'indisp', 'Todas'], ['is', 'Situação da equipe', [['1', 'Com algum dia perdido'], ['2', 'Com 2 dias perdidos ou mais'], ['3', 'Com 3 dias perdidos ou mais'], ['zero', 'Sem nenhum dia perdido']], 'indisp', 'Todas'],
+    ['it', 'Tipo de perda', [['FALTA', 'Falta'], ['IND', 'Indisponibilidade']], 'indisp', 'Falta e indisponibilidade'], ['im', 'Motivo', () => [...new Set(R.mots.concat(lst('im')))].map(x => [x, x]), 'indisp', 'Todos'], ['io', 'Origem do registro', [['M', 'Lançado no site'], ['P', 'Planilha de faltas'], ['S', 'SIGA']], 'indisp', 'Todas'], ['is', 'Situação da equipe', [['1', 'Com algum dia perdido'], ['2', 'Com 2 dias perdidos ou mais'], ['3', 'Com 3 dias perdidos ou mais'], ['zero', 'Sem nenhum dia perdido']], 'indisp', 'Todas'],
     ['af', 'Desempenho da equipe', FXA, 'aprov', 'Todas'], ['ad', 'Mostrar só os dias com', [['N', 'Mais de 1h parada sem registro'], ['I', 'Parada registrada no SIGA'], ['T', 'Fim do dia sem registro'], ['C', 'Pré-inspeção acima de 1h']], 'aprov', 'Todos os dias'],
     ['mn', 'Serviço manual', [['sim', 'Só dias com serviço manual'], ['nao', 'Só dias sem serviço manual']], 'kaizen aprov', 'Todos os dias']];
-  const daTela = x => !x[3] || x[3].includes(V), opF = x => typeof x[2] === 'function' && x[3] ? x[2]() : x[2], rotF = x => x[3] ? (opF(x).find(y => y[0] === F[x[0]]) || ['', F[x[0]]])[1] : x[2](F[x[0]]), filtAt = () => FILT.filter(x => F[x[0]] && daTela(x));
+  const daTela = x => !x[3] || x[3].includes(V), opF = x => typeof x[2] === 'function' && x[3] ? x[2]() : x[2], nomF = (x, v) => x[3] ? (opF(x).find(y => y[0] === v) || ['', v])[1] : x[2](v), rotF = x => { if (x[0] === 'dsem') return x[2](F.dsem); const l = lst(x[0]).map(v => nomF(x, v)); return l.slice(0, 3).join(', ') + (l.length > 3 ? ' e mais ' + (l.length - 3) : ''); }, filtAt = () => FILT.filter(x => F[x[0]] && daTela(x));
+  /* lista de marcar: abre no lugar, sem cobrir os outros filtros; uma aberta por vez */
+  let msA = '';
+  function marca(k, t, todas, O) {
+    const l = lst(k), x = FILT.find(y => y[0] === k);
+    return '<div class="fld"><span class="ge-fr" id="gl-' + k + '">' + t + (l.length > 1 ? ' <b class="ge-msn">' + l.length + '</b>' : '') + '</span><details class="ge-ms" data-k="' + k + '"' + (msA === k ? ' open' : '') + '><summary id="gs-' + k + '" aria-labelledby="gl-' + k + ' gv-' + k + '"><span id="gv-' + k + '">' + esc(l.length ? rotF(x) : todas) + '</span></summary><div class="ge-op" role="group" aria-labelledby="gl-' + k + '">' +
+      O.map((y, i) => '<label><input type="checkbox" id="gm-' + k + '-' + i + '" data-k="' + k + '" value="' + esc(y[0]) + '"' + (l.includes(y[0]) ? ' checked' : '') + '><span>' + esc(y[1]) + '</span></label>').join('') + (l.length ? '<button type="button" class="btn sm" data-ge="tira" data-v="' + k + '">Desmarcar</button>' : '') + '</div></details></div>';
+  }
+  function pintaFil() { // redesenhar não pode fechar a lista, rolar para o topo nem tirar o cursor do lugar
+    const a = document.activeElement, id = a && fil.contains(a) ? a.id : '', q = () => fil.querySelector('.ge-ms[open] .ge-op'), y = q() ? q().scrollTop : 0;
+    fil.innerHTML = filtros(); if (q()) q().scrollTop = y; if (id && el(id)) el(id).focus({ preventScroll: true });
+  }
   function filtros() {
-    const e = R ? R.eqs : [], fb = e.filter(x => (!F.base || x.b === F.base) && (!F.sup || x.sup === F.sup) && (!F.coo || x.coo === F.coo));
+    const e = R ? R.eqs : [], pb = bate('base'), ps = bate('sup'), pc = bate('coo'), fb = e.filter(x => pb(x.b) && ps(x.sup) && pc(x.coo)), ops = (l, f) => l.map(x => [x, f ? f(x) : x]);
     const m1 = ULT.slice(0, 8) + '01', ma = mais(m1, -1), at = (a, b) => F.de === a && F.ate === b;
     return '<div class="grp">Período</div><div class="seg sm" role="group" aria-label="Período rápido">' + [['ult', 'Último dia', at(ULT, ULT)], ['sete', '7 dias', at(mais(ULT, -6), ULT)], ['mes', 'Mês atual', at(m1, ULT)], ['ant', 'Mês anterior', at(ma.slice(0, 8) + '01', ma)], ['tri', '90 dias', at(mais(ULT, -89), ULT)], ['tudo', 'Tudo', at('2026-03-02', ULT)]].map(x => '<button type="button" data-ge="per" data-v="' + x[0] + '" aria-pressed="' + x[2] + '">' + x[1] + '</button>').join('') + '</div>' +
       '<div class="fld"><label for="ge-de">De</label><input type="date" id="ge-de" min="2026-03-02" max="' + ULT + '" value="' + F.de + '"></div><div class="fld"><label for="ge-ate">Até</label><input type="date" id="ge-ate" min="2026-03-02" max="' + ULT + '" value="' + F.ate + '"></div><div class="fld"><span class="ge-fr" id="ge-dsr">Dia da semana</span><div class="seg sm ge-ds" role="group" aria-labelledby="ge-dsr">' + [1, 2, 3, 4, 5, 6, 0].map(d => '<button type="button" id="ge-ds' + d + '" data-ge="dsem" data-v="' + d + '" aria-label="' + DIAX[d] + '" aria-pressed="' + F.dsem.split(',').includes(String(d)) + '">' + SEM[d] + '</button>').join('') + '</div></div>' + (FILT.some(x => x[3] && daTela(x)) ? '<div class="grp">' + NV[V] + '</div>' : '') +
-      FILT.filter(x => x[3] && daTela(x)).map(x => '<div class="fld"><label for="gx-' + x[0] + '">' + x[1] + '</label><select id="gx-' + x[0] + '"><option value="">' + x[4] + '</option>' + opF(x).map(y => '<option value="' + esc(y[0]) + '"' + (y[0] === F[x[0]] ? ' selected' : '') + '>' + esc(y[1]) + '</option>').join('') + '</select></div>').join('') + '<div class="grp">Equipes</div>' +
-      '<div class="fld"><label for="ge-base">Base</label><select id="ge-base">' + opts(un(e, 'b'), F.base, 'Todas', titulo) + '</select></div><div class="fld"><label for="ge-eq">Equipe</label><select id="ge-eq">' + opts(fb.map(x => x.r), F.eq, 'Todas') + '</select></div>' +
-      '<div class="fld"><label for="ge-sup">Supervisor</label><select id="ge-sup">' + opts(un(e, 'sup'), F.sup, 'Todos', titulo) + '</select></div><div class="fld"><label for="ge-coo">Coordenador</label><select id="ge-coo">' + opts(un(e, 'coo'), F.coo, 'Todos', titulo) + '</select></div>';
+      FILT.filter(x => x[3] && daTela(x)).map(x => marca(x[0], x[1], x[4], opF(x))).join('') + '<div class="grp">Equipes</div>' +
+      marca('base', 'Base', 'Todas', ops(un(e, 'b'), titulo)) + marca('eq', 'Equipe', 'Todas', ops([...new Set(fb.map(x => x.r).concat(lst('eq')))].sort())) + marca('sup', 'Supervisor', 'Todos', ops(un(e, 'sup'), titulo)) + marca('coo', 'Coordenador', 'Todos', ops(un(e, 'coo'), titulo));
   }
   /* o que está filtrado continua à vista na tela, e sai com um clique */
   function ativos() {
@@ -370,7 +387,7 @@
     const D = Object.entries(agrupa(L.filter(x => x.prev), x => alvoR === 'b' ? x.b : x.r)).map(([k, l]) => {
       const c = conta(l), p = c.ini ? c.ok / c.ini : 0, S = l.filter(x => x.fs != null).sort((a, b) => a.d < b.d ? -1 : 1); let seq = 0;
       for (let i = S.length - 1; i >= 0 && S[i].fs <= META; i--) seq++;
-      return { k, l, c, p, m: media(c.hs), seq, b: l[0].b, sup: l[0].sup, n: c.ini };
+      return { k, l, c, p, m: media(c.hs), seq, b: l[0].b, sup: supM(l), n: c.ini };
     });
     const cmp = (a, b) => (critR === 'm' ? Math.round(a.m) - Math.round(b.m) || b.p - a.p : b.p - a.p || a.m - b.m) || b.n - a.n || a.k.localeCompare(b.k);
     return { T: D.filter(x => x.n && x.n >= x.c.prev / 2).sort(cmp), fora: D.filter(x => !x.n || x.n < x.c.prev / 2).sort((a, b) => a.k.localeCompare(b.k)) };
@@ -407,10 +424,10 @@
       return '<td class="' + c + '"><span ' + k + ' class="' + (q.st === 'PLA' ? 'pla' : q.st === 'IND' ? (q.oc.g === 'FALTA' ? 'fal' : 'ind') : 'nao') + '" title="' + dSem(d) + ' · ' + esc(t) + '">' + { PLA: 'PLA', IND: q.oc && q.oc.g === 'FALTA' ? 'Falta' : 'Indisp.', OUT: 'Outro', PI: 'Só PI', SEM: '–' }[q.st] + '</span></td>';
     };
     const fim = (c, m, anel) => { const p = pctg(c), t = p == null ? '–' : p + '%'; return '<td class="kp ' + tom(p) + '">' + (anel ? '<div class="ge-an" style="--p:' + (p || 0) + '"><b>' + t + '</b></div>' : '<b>' + t + '</b><i><u style="width:' + (p || 0) + '%"></u></i>') + '</td><td class="km">' + hm(m) + '</td>'; };
-    const linha = x => { const i = Object.fromEntries(x.l.map(q => [q.d, q])); return '<tr><th scope="row"><button type="button" class="ge-lk" data-ge="eq" data-v="' + x.r + '">' + curto(x.r) + '</button>' + '</th>' + ds.map(d => cel(i[d], d)).join('') + fim(x.c, x.m) + '</tr>'; };
+    const linha = (x, sb) => { const i = Object.fromEntries(x.l.map(q => [q.d, q])); return '<tr><th scope="row"><button type="button" class="ge-lk" data-ge="eq" data-v="' + x.r + '">' + curto(x.r) + '</button>' + (x.sup && x.sup !== sb ? '<small class="ge-sd" title="Supervisor desta equipe">' + esc(titulo(x.sup)) + '</small>' : '') + '</th>' + ds.map(d => cel(i[d], d)).join('') + fim(x.c, x.m) + '</tr>'; };
     const g = agrupa(T, x => x.b), corpo = Object.keys(g).sort().map(b => {
       const l = g[b], todas = l.flatMap(x => x.l), c = conta(todas), dia = agrupa(todas, x => x.d), ab = !fechadas.has(b);
-      return '<tr class="gr"><th scope="rowgroup"><button type="button" data-ge="dobra" data-v="' + esc(b) + '" aria-expanded="' + ab + '">' + svg('<path d="M6 9l6 6 6-6"/>') + '<span>' + esc(titulo(b)) + '<small>' + esc(titulo(l[0].sup)) + '</small></span></button></th>' + ds.map(d => { const p = pctg(conta(dia[d] || [])); return '<td class="' + (d === DIA ? 'dia ' : '') + tom(p) + '"' + (p == null ? '' : ' ' + det('bd|' + b + '|' + d)) + '>' + (p == null ? '' : '<em>' + p + '%</em><s><u style="height:' + p + '%"></u></s>') + '</td>'; }).join('') + fim(c, media(c.hs), 1) + '</tr>' + (ab ? l.map(linha).join('') : '');
+      return '<tr class="gr"><th scope="rowgroup"><button type="button" data-ge="dobra" data-v="' + esc(b) + '" aria-expanded="' + ab + '">' + svg('<path d="M6 9l6 6 6-6"/>') + '<span>' + esc(titulo(b)) + '<small>' + esc(titulo(supM(l))) + '</small></span></button></th>' + ds.map(d => { const p = pctg(conta(dia[d] || [])); return '<td class="' + (d === DIA ? 'dia ' : '') + tom(p) + '"' + (p == null ? '' : ' ' + det('bd|' + b + '|' + d)) + '>' + (p == null ? '' : '<em>' + p + '%</em><s><u style="height:' + p + '%"></u></s>') + '</td>'; }).join('') + fim(c, media(c.hs), 1) + '</tr>' + (ab ? l.map(x => linha(x, supM(l))).join('') : '');
     }).join('');
     return '<div class="ge-tf">' + modos + '<div class="ge-lt"><span class="ok">até 08:30</span><span class="a2">fora do horário</span><span class="fal">falta</span><span class="ind">indisponível</span><span class="pla">PLA / folga</span><span class="nao">não iniciou</span><b class="ge-ml"><sup class="ge-mn">M</sup> horário de serviço manual</b></div>' + legP(80, 50, '% no horário') + '</div>' +
       (T.length ? '<div class="tw ge-mw' + (T.length * 32 + Object.keys(g).length * 56 > 900 && !fechadas.size ? ' alta' : '') + '"><table class="bk-t ge-tb" style="min-width:' + (296 + ds.length * 46) + 'px"><thead><tr>' + th('r', 'Equipe', 'q1') + ds.map(d => '<th class="' + (d === DIA ? 'dia' : '') + (diaSem(d) === 0 ? ' dom' : '') + '">' + (R.dias.includes(d) ? '<button type="button" data-ge="dia" data-v="' + d + '" aria-label="Ver o resumo de ' + dSem(d) + '"><b>' + dd(d) + '</b>' + SEM[diaSem(d)] + '</button>' : '<span><b>' + dd(d) + '</b>' + SEM[diaSem(d)] + '</span>') + '</th>').join('') + th('p', 'No horário', 'kp') + th('m', 'Média', 'km') + '</tr></thead><tbody>' + corpo + '</tbody></table></div>' : '<div class="empty">Nenhuma equipe prevista com os filtros atuais.</div>') +
@@ -500,7 +517,7 @@
     return '<div class="dcard">' + cab('al', 'Para conferir', 'Estes casos não são somados como falta automaticamente', '<button type="button" class="btn sm" data-ge="conf" aria-expanded="' + confAberto + '">' + (confAberto ? 'Recolher' : 'Ver ' + num(n)) + '</button>') + (confAberto ? '<div class="ge-cg">' + b('Sem serviço e sem justificativa', S, x => 'prevista, sem nada no SIGA') + b('Motivo diferente entre planilha e SIGA', D, x => 'planilha: ' + esc(x.oc.m) + ' · SIGA: ' + esc(x.oc.div)) + b('Planilha diz parada, mas houve serviço', T, x => esc(x.oc.m) + ' · ' + pl(x.serv, 'serviço', 'serviços') + (nMan(x) ? ', ' + pl(nMan(x), 'manual', 'manuais') : ' no SIGA')) + '</div>' : '') + '</div>';
   }
   function indisp(L) {
-    const c = conta(L), O = L.filter(x => x.oc), parc = O.filter(x => !x.perdeu && x.serv && (x.oc.g === 'FALTA' || x.oc.g === 'IND')).length, col = fiscais().filter(x => (!F.base || limpo(x.sec) === F.base) && (!F.sup || limpo(x.sup) === F.sup) && (!F.coo || limpo(x.coord) === F.coo)).length;
+    const c = conta(L), O = L.filter(x => x.oc), parc = O.filter(x => !x.perdeu && x.serv && (x.oc.g === 'FALTA' || x.oc.g === 'IND')).length, col = fisF().length;
     const id = new Set(), comNome = O.filter(x => x.oc.man.filter(m => { if (m.c) id.add(m.ch || m.c); return m.c; }).length).length, per = c.falta + c.indisp, pla = O.filter(x => x.oc.g === 'PLA').length, cq = c.prev ? Math.round(per / c.prev * 100) : 0, cf = per ? Math.round(cq * c.falta / per) : 0, ci = cq - cf, planilha = Object.values(JUST).map(d => d.arqEm).filter(Boolean).sort().pop();
     return (podeEditar() ? '<div class="ge-ac"><button type="button" class="btn primary" data-ge="lanca">' + svg(IC.cal) + 'Lançar falta ou ocorrência</button>' + (X.ehAdm() ? '<button type="button" class="btn" data-ge="importa" title="Só para o histórico. As faltas novas são lançadas aqui no site">' + svg(IC.up) + 'Enviar planilha de faltas (histórico)</button><input type="file" id="ge-arq" accept=".xlsx,.xlsm,.xls" hidden>' : '') + '<span class="ge-nt" id="ge-msg">' + (planilha ? 'Histórico da planilha enviado em ' + new Date(planilha).toLocaleString('pt-BR') : 'Mostrando o que está no SIGA e o que foi lançado aqui.') + '</span></div>' : '') +
       '<div class="gcs i">' +
@@ -608,7 +625,7 @@
   /* ranking de aproveitamento, no mesmo desenho do ranking de pontualidade: do período ou só do dia escolhido */
   const modosA = () => '<div class="seg sm" role="group" aria-label="Organizar">' + [['base', 'Linha do dia'], ['rank', 'Ranking']].map(x => '<button type="button" data-ge="modoA" data-v="' + x[0] + '" aria-pressed="' + (modoA === x[0]) + '">' + x[1] + '</button>').join('') + '</div>';
   function rankADados(L) {
-    const bs = alvoL === 'b', so = perL === 'd', Y = so ? L.filter(x => x.d === DIA) : L, D = Object.entries(agrupa(Y, x => bs ? x.b : x.r)).map(([k, l]) => { const c = somaA(l); return { k, l, c, b: l[0].b, sup: l[0].sup, pv: l.filter(x => x.prev).length }; }).filter(x => x.c.n);
+    const bs = alvoL === 'b', so = perL === 'd', Y = so ? L.filter(x => x.d === DIA) : L, D = Object.entries(agrupa(Y, x => bs ? x.b : x.r)).map(([k, l]) => { const c = somaA(l); return { k, l, c, b: l[0].b, sup: supM(l), pv: l.filter(x => x.prev).length }; }).filter(x => x.c.n);
     const T = D.filter(x => so || x.c.n >= x.pv / 2).sort((a, b) => b.c.p - a.c.p || a.c.pa / a.c.n - b.c.pa / b.c.n || a.k.localeCompare(b.k)); return { T, fora: D.filter(x => !T.includes(x)).sort((a, b) => a.k.localeCompare(b.k)) };
   }
   function rankA(L) {
@@ -829,7 +846,7 @@
       '<p class="ge-nt">' + esc(titulo(x.b)) + (x.sup ? ' · supervisor ' + esc(titulo(x.sup)) : '') + (x.coo ? ' · coordenador ' + esc(titulo(x.coo)) : '') + (x.cid ? ' · ' + esc(titulo(x.cid)) : '') + '</p>' + ocED(x) + blocoMan(x) + (DIAS[d] ? caixaAtv(r, d, 1) : '');
   }
   function corpoCol() {
-    const C = fiscais().filter(x => (!F.base || limpo(x.sec) === F.base) && (!F.sup || limpo(x.sup) === F.sup) && (!F.coo || limpo(x.coord) === F.coo)), G = k => { const g = Object.entries(agrupa(C, x => limpo(x[k]) || 'NÃO INFORMADO')).sort((a, b) => b[1].length - a[1].length); return linhas(g.map(([n, l]) => ({ n: esc(titulo(n)), seg: [[l.length / g[0][1].length * 100, 'var(--accent)']], v: num(l.length), s: perc(l.length, C.length) }))); };
+    const C = fisF(), G = k => { const g = Object.entries(agrupa(C, x => limpo(x[k]) || 'NÃO INFORMADO')).sort((a, b) => b[1].length - a[1].length); return linhas(g.map(([n, l]) => ({ n: esc(titulo(n)), seg: [[l.length / g[0][1].length * 100, 'var(--accent)']], v: num(l.length), s: perc(l.length, C.length) }))); };
     return '<p class="dt-f">' + pl(C.length, 'pessoa ativa', 'pessoas ativas') + ' na fiscalização, pela base de equipes da Função Medição.</p>' + (C.length ? '<div class="dt-g">' + bloco('Por base', '', G('sec')) + bloco('Por supervisor', '', G('sup')) + '</div>' : '');
   }
   /* v = tipo|valor. Cada visão conta a história com os seus números */
@@ -855,7 +872,7 @@
   /* o que merece atenção, em até três frases; cada uma leva ao detalhe */
   function resumo(L) {
     const I = [], it = (rot, forte, txt, ac) => I.push((ac ? '<button type="button" ' + ac + '>' : '<div>') + '<small>' + rot + '</small><b>' + forte + '</b><span>' + txt + '</span>' + (ac ? '</button>' : '</div>'));
-    const base = b => 'data-ge="fil" data-k="base" data-v="' + esc(b) + '"', vb = !F.base && !F.eq, ve = !F.eq;
+    const base = b => 'data-ge="fil" data-k="base" data-v="' + esc(b) + '"', vb = lst('base').length !== 1 && !F.eq, ve = lst('eq').length !== 1;
     if (V === 'kaizen') {
       const B = Object.entries(agrupa(L, x => x.b)).map(([k, l]) => ({ k, c: conta(l) })).filter(x => x.c.ini).sort((a, b) => a.c.ok / a.c.ini - b.c.ok / b.c.ini), E = linhasK(L).filter(x => x.c.ini >= x.c.prev / 2).sort((a, b) => a.p - b.p || b.m - a.m), N = linhasK(L).filter(x => x.c.nao > 1).sort((a, b) => b.c.nao - a.c.nao);
       if (vb && B.length > 1) it('Base com menos saídas no horário', esc(titulo(B[0].k)), B[0].c.ok + ' de ' + B[0].c.ini + ' até 08:30 (' + Math.round(B[0].c.ok / B[0].c.ini * 100) + '%)', base(B[0].k));
@@ -885,7 +902,7 @@
   }
   function semSiga() {
     const P = Object.assign({}, cfgBase && cfgBase.prefixos, cad.prefixos), tem = new Set(R.eqs.map(x => x.r));
-    const l = !X.ehAdm() || foto || F.eq || F.sup || F.coo ? [] : Object.keys(P).filter(r => P[r] && P[r].g === 'GERE' && !tem.has(r) && !ehNaoCgb(r) && (!F.base || limpo(P[r].b) === F.base)).sort();
+    const l = !X.ehAdm() || foto || F.eq || F.sup || F.coo ? [] : Object.keys(P).filter(r => P[r] && P[r].g === 'GERE' && !tem.has(r) && !ehNaoCgb(r) && bate('base')(limpo(P[r].b))).sort();
     return l.length ? '<p class="ge-nt">' + (l.length === 1 ? 'Prefixo da GERE cadastrado no site, mas sem registro no SIGA nos dias lidos: ' : 'Prefixos da GERE cadastrados no site, mas sem registro no SIGA nos dias lidos: ') + '<b>' + l.map(esc).join(', ') + '</b>. ' + (l.length === 1 ? 'Não entra' : 'Não entram') + ' nas contas. Se não existem mais, retire em Cadastros. (Só o administrador vê este aviso.)</p>' : '';
   }
   function desenha() {
@@ -895,7 +912,7 @@
     if (erro) h += '<div class="panel"><div class="empty">' + esc(erro) + '<br><button type="button" class="btn" data-ge="denovo" style="margin-top:10px">Tentar de novo</button></div></div>';
     else if (!carregado || carregando) h += '<div class="panel"><div class="empty">Carregando o SIGA da fiscalização…</div></div>';
     else if (!ULT) h += '<div class="panel"><div class="empty">Ainda não há relatório FIS do SIGA salvo no site.</div></div>';
-    else { R = calcula(); if (!R.dias.includes(DIA)) DIA = R.dias[R.dias.length - 1] || F.ate; fil.innerHTML = filtros(); h += voltaram() + ativos() + barraManual() + (R.dias.length && R.L.length ? S2 ? (tmFalta().length ? '<div class="panel"><div class="empty" data-tm="s"><p class="ge-nt" role="status">Lendo os lançamentos do SIGA…</p></div></div>' : V === 'serv' ? servicos() : valores()) + semSiga() : resumo(R.L) + (V === 'kaizen' ? kaizen(R.L) : V === 'aprov' ? aprov(R.L) : indisp(R.L)) + semSiga() : '<div class="panel"><div class="empty">' + (filtAt().length ? 'Nada encontrado com esses filtros. Tire um deles acima ou clique em Limpar filtros.' : 'Nenhum dia com SIGA neste período.') + '</div></div>'); }
+    else { R = calcula(); if (!R.dias.includes(DIA)) DIA = R.dias[R.dias.length - 1] || F.ate; pintaFil(); h += voltaram() + ativos() + barraManual() + (R.dias.length && R.L.length ? S2 ? (tmFalta().length ? '<div class="panel"><div class="empty" data-tm="s"><p class="ge-nt" role="status">Lendo os lançamentos do SIGA…</p></div></div>' : V === 'serv' ? servicos() : valores()) + semSiga() : resumo(R.L) + (V === 'kaizen' ? kaizen(R.L) : V === 'aprov' ? aprov(R.L) : indisp(R.L)) + semSiga() : '<div class="panel"><div class="empty">' + (filtAt().length ? 'Nada encontrado com esses filtros. Tire um deles acima ou clique em Limpar filtros.' : 'Nenhum dia com SIGA neste período.') + '</div></div>'); }
     const foco = document.activeElement && (sec.contains(document.activeElement) || fil.contains(document.activeElement)) ? document.activeElement.id : '', rol = VD === V ? [...sec.querySelectorAll('.tw')].map(x => [x.scrollLeft, x.scrollTop]) : []; VD = V;
     sec.innerHTML = h;
     sec.querySelectorAll('.tw').forEach((x, i) => { x.scrollLeft = rol[i] ? rol[i][0] : x.querySelector('.utab') ? 0 : 99999; if (rol[i]) x.scrollTop = rol[i][1]; });
@@ -1359,7 +1376,7 @@
   function svCal(M) {
     const u = new Date(Date.UTC(+mesC.slice(0, 4), +mesC.slice(5), 0)).getUTCDate(), n1 = diaSem(mesC + '-01'), E = M.E.filter(x => x.d.startsWith(mesC)), g = agrupa(R.L.filter(x => x.oc && x.d.startsWith(mesC)), x => x.d), lido = new Set(R.dias), ab = r => r.replace(/^MA-|M$/g, '');
     const cel = k => {
-      const d = mesC + '-' + String(k).padStart(2, '0'), ds = diaSem(d), l = g[d] || [], F0 = l.filter(ehFalta), fer = ehFeriado(d, F.base || ''), fol = ds === 0 || fer, pla = l.filter(x => x.oc.g === 'PLA').length, mt = Object.entries(agrupa(F0, x => x.oc.m)).sort((a, b) => b[1].length - a[1].length), h = '<h6>' + String(k).padStart(2, '0') + '/' + mesC.slice(5) + '</h6>';
+      const d = mesC + '-' + String(k).padStart(2, '0'), ds = diaSem(d), l = g[d] || [], F0 = l.filter(ehFalta), fer = ehFeriado(d, '') || !!F.base && lst('base').every(b => ehFeriado(d, b)), fol = ds === 0 || fer, pla = l.filter(x => x.oc.g === 'PLA').length, mt = Object.entries(agrupa(F0, x => x.oc.m)).sort((a, b) => b[1].length - a[1].length), h = '<h6>' + String(k).padStart(2, '0') + '/' + mesC.slice(5) + '</h6>';
       if (!lido.has(d) && !fol) return '<div class="vz">' + h + '<p>' + (d > ULT ? '' : 'Fora do período') + '</p></div>';
       if (F0.length) return '<button type="button" class="fa" ' + svAc('f|d|' + d) + ' aria-label="' + dSem(d) + ': ' + pl(F0.length, 'falta', 'faltas') + '">' + h + '<strong>' + F0.length + '</strong><p>' + mt.map(([m, x]) => '<span>' + x.map(y => '<u>' + ab(y.r) + '</u>').join(' / ') + ' <b>(' + esc(m) + ')</b></span>').join('') + '</p></button>';
       return '<div class="' + (fol ? 'fo' : 'ok') + '">' + h + '<strong>' + (fol ? 'Folga' : 0) + '</strong><p>' + (fol ? fer ? 'Feriado' : '' : pla ? pl(pla, 'equipe de folga', 'equipes de folga') + ' (PLA), não conta' : 'Sem faltas') + '</p></div>';
@@ -1447,6 +1464,7 @@
   const LEVES = new Set('sCod sOrd vOrd svd alvoS todosS mesC tmv codK cobra v modoA alvoL perL dia irDia ord modo alvoR todosR critR dobra dsem tira limpa fil fd fdI fg fm mais exp alvoA listaA ordA todosA maisA conf'.split(' ')), leve = (a, f) => { reusa = LEVES.has(a); try { f(); } finally { reusa = false; } };
   [sec, fil].forEach(q => q.addEventListener('click', e => { const b = e.target.closest('[data-ge]'); if (b && !b.disabled && A[b.dataset.ge]) leve(b.dataset.ge, () => A[b.dataset.ge](b.dataset.v, b)); }));
   fil.addEventListener('limpar', () => A.limpa());
+  fil.addEventListener('toggle', e => { const d = e.target; if (!d.matches('.ge-ms') || !d.isConnected) return; if (d.open) { const nova = msA !== d.dataset.k; msA = d.dataset.k; fil.querySelectorAll('.ge-ms[open]').forEach(x => { if (x !== d) x.open = false; }); if (nova) d.parentNode.scrollIntoView({ block: 'nearest' }); } else if (msA === d.dataset.k) msA = ''; }, true);
   sec.addEventListener('toggle', e => { if (e.target.matches('.ge-cc')) ccAberto = e.target.open; }, true);
   sec.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('g[data-ge],th[data-ge],article[data-ge],.ap-m [data-ge],.ap-h [data-ge]')) { e.preventDefault(); A[e.target.dataset.ge](e.target.dataset.v, e.target); } });
   sec.addEventListener('change', e => { if (e.target.id === 'sv-sel') leve('alvoS', () => { svS = e.target.value; todosS[Q_SP] = 0; desenha(); }); });
@@ -1456,8 +1474,11 @@
     if (i === 'ge-marq') { const f = e.target.files[0]; e.target.value = ''; if (f) importaManual(f); }
     else if (i === 'ge-arq') { const f = e.target.files[0]; e.target.value = ''; if (f) importa(f); }
     else if (i === 'ge-de' || i === 'ge-ate') periodo(el('ge-de').value, el('ge-ate').value);
-    else if (/^gx-/.test(i)) { F[i.slice(3)] = e.target.value; limite = 20; leve('fil', desenha); }
-    else if (/^ge-(base|eq|sup|coo)$/.test(i)) { F[i.slice(3)] = e.target.value; if (i !== 'ge-eq') F.eq = ''; limite = 20; leve('fil', desenha); }
+    else if (/^gm-/.test(i)) {
+      const k = e.target.dataset.k; F[k] = [...fil.querySelectorAll('input[data-k="' + k + '"]:checked')].map(x => x.value).join('|'); limite = 20;
+      if (/^(base|sup|coo)$/.test(k) && F.eq) { const b = bate('base'), s = bate('sup'), c = bate('coo'), S = new Set(R.eqs.filter(x => b(x.b) && s(x.sup) && c(x.coo)).map(x => x.r)); F.eq = lst('eq').filter(r => S.has(r)).join('|'); }
+      leve('fil', desenha);
+    }
   }));
   sec.addEventListener('input', e => { if (e.target.id !== 'ge-q') return; busca = e.target.value; limite = 20; const p = e.target.selectionStart; el('ge-oc').innerHTML = tabelaOc(R.L.filter(x => x.oc)); const q = el('ge-q'); q.focus(); q.setSelectionRange(p, p); });
 
@@ -1472,6 +1493,7 @@ section[data-pag="gere"] .ubar{background:linear-gradient(90deg,transparent 0 58
 .ge-tg b{display:block;font-size:13px;font-weight:800;line-height:1.2}.ge-tg small{display:block;font-size:11px;font-weight:600;opacity:.9}#gerePag .ge-tg button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 @media (prefers-reduced-motion:reduce){.ge-tg.mv::before{animation:none}.ge-tg button{transition:none}}@media (prefers-reduced-transparency:reduce){.ge-tg{background:#5b1021;backdrop-filter:none}}
 #gerePag button:focus-visible,#gerePag [tabindex]:focus-visible,#modalGe button:focus-visible{outline:2px solid #1f86e0;outline-offset:2px}
+.ge-sd{display:block;font-size:10.5px;font-weight:600;line-height:1.2;color:var(--muted)}.ge-ms{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg)}.ge-ms summary{display:flex;align-items:center;gap:10px;min-height:38px;padding:8px 12px;border-radius:9px;font-size:14px;line-height:1.35;cursor:pointer;list-style:none}.ge-ms summary::-webkit-details-marker{display:none}.ge-ms summary span{flex:1;min-width:0;overflow-wrap:anywhere}.ge-ms summary::after{content:"";flex:none;width:7px;height:7px;margin:-4px 3px 0 0;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.ge-ms[open] summary::after{margin-top:4px;transform:rotate(225deg)}.ge-ms summary:focus-visible{outline:2px solid #1f86e0;outline-offset:2px}.ge-op{display:grid;max-height:264px;overflow:auto;padding:4px;border-top:1px solid var(--line)}.ge-fil .ge-ms .ge-op label{display:flex;align-items:center;gap:10px;min-height:36px;padding:6px 8px;border-radius:7px;font-size:13.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--fg);cursor:pointer}.ge-fil .ge-ms .ge-op label:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}.ge-fil .ge-ms .ge-op label:has(:checked){background:color-mix(in srgb,var(--accent) 16%,transparent);font-weight:700}.ge-fil .ge-ms .ge-op input{padding:0;flex:none;width:17px;height:17px;min-height:0;margin:0;accent-color:var(--accent)}.ge-op .btn{justify-self:start;margin:6px 8px}.ge-msn{display:inline-block;min-width:17px;margin-left:4px;padding:1px 5px;border-radius:99px;background:var(--accent);color:var(--surface);letter-spacing:0;text-align:center}.ge-fil .fld{scroll-margin-bottom:14px}
 .ge-fil{display:grid;gap:14px}.ge-fil[hidden]{display:none}.ge-fil .fld input,.ge-fil .fld select{width:100%;min-width:0}.ge-fil .seg{display:grid;grid-template-columns:1fr 1fr}.ge-fil .ge-ds{grid-template-columns:repeat(7,1fr)}.ge-ds button{padding-inline:2px;min-height:38px}.ge-fr{display:block;margin-bottom:6px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.ge-cx{cursor:pointer;font:inherit;font-size:12px;font-weight:700;padding-right:12px}
 .gcs{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}.gcs.k{grid-template-columns:1.05fr 1fr 1.15fr 1fr}.gcs.i{grid-template-columns:1.3fr 1fr 1fr 1fr}
 .gcs.a{grid-template-columns:1.25fr 1fr 1fr 1fr}.gc.h>p{margin:0;font-size:12.5px;line-height:1.4;color:rgba(255,255,255,.88)}.ap-n{font-size:38px}.gcs.a .gc-n strong{font-size:38px;white-space:nowrap}.ap-bt{display:flex;gap:3px;height:44px;padding:5px;border-radius:13px;background:rgba(0,0,0,.2);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28)}.ap-bt i{flex:1;border-radius:3px;background:rgba(255,255,255,.13)}.ap-bt i:first-child{border-radius:8px 3px 3px 8px}.ap-bt i:last-child{border-radius:3px 8px 8px 3px}.ap-bt .c{background:linear-gradient(180deg,#fff,#ffd5c9)}
