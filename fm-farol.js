@@ -88,18 +88,18 @@
   /* ---------- envio das planilhas: cartões na tela Atualizar com o SIGA ----------
      Quem lê, confere e grava continua sendo a própria página da Função Medição, aberta por trás. */
   const env = document.getElementById('envFm'), E = X.envio, CART = [
-    ['tudo', 'ANÁLISE e IQ09', 'Novos e retirados juntos, com a IQ09 dentro ou em arquivo separado. Pode escolher vários', ''],
-    ['novos', 'Medidores novos', 'ANÁLISE DE MEDIDORES NOVOS ou IQ09', 'fm_bases&id=novos'], ['retirados', 'Medidores retirados', 'ANÁLISE DE MEDIDORES RETIRADOS', 'fm_bases&id=retirados'],
-    ['presos', 'Presos em nota', 'Produção do SIGA, aba Banco', 'fm_bases&id=siga'], ['devol', 'Devolvidos ao Lab 3C', 'MED. DEV. NN - GERAL', 'fm_bases&id=devol'],
-    ['devdatas', 'Datas do Lab 3C', 'MED.DATAS GERAL', 'fm_bases&id=devdatas'], ['equipes', 'Depósitos e equipes', 'BASE DE EQUIPE ATUAL. O envio substitui o cadastro', 'fm_equipes&id=atual']];
+    ['novos', 'Medidores novos', 'ANÁLISE DE MEDIDORES NOVOS completa: já traz a IQ09 e os depósitos', 'fm_bases&id=novos'],
+    ['retirados', 'Medidores retirados', 'ANÁLISE DE MEDIDORES RETIRADOS completa: já traz a IQ09 e os depósitos', 'fm_bases&id=retirados'],
+    ['presos', 'Presos em nota', 'MODELO DE TRATATIVA DE MEDIDORES, aba BASES', 'fm_bases&id=siga'], ['devol', 'Devolvidos ao Lab 3C', 'MED. DEV. NN - GERAL', 'fm_bases&id=devol'],
+    ['devdatas', 'Datas do Lab 3C', 'MED.DATAS GERAL', 'fm_bases&id=devdatas']];
   const podeFm = () => { const s = (window.FAROL_CONTA && window.FAROL_CONTA.sessao) || {}; return X.ehAdm() || !!(s.pode_enviar && !s.pode_editar); };
   async function situaFm(so) {
-    for (const [k, , , u] of CART) { if (!u || so && so !== 'tudo' && so !== k) continue;
+    for (const [k, , , u] of CART) { if (so && so !== k) continue;
       fetch('/api/doc?c=' + u, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { const d = j && j.existe && j.dados; E.st(env, k, d && d.at ? 'Atualizada em ' + X.esc(d.at) + (d.arq ? ' · ' + X.esc(d.arq) : '') : ''); }).catch(() => {}); }
   }
   function pintaEnvFm() {
     if (!env || !E) return; const q = podeFm(); env.hidden = !q; if (!q) { env.innerHTML = ''; return; }
-    if (!env.firstChild) env.innerHTML = '<div class="phd"><h3>Função Medição · Medidores</h3><small>cada cartão salva na hora, para todos</small></div><div class="ba-g">' + CART.map(([k, t, a]) => E.card({ k, t, a, x: k === 'tudo' ? '.xlsx,.xls,.xlsb' : '.xlsx,.xls', m: k === 'tudo', p: 1 })).join('') + '</div>';
+    if (!env.firstChild) env.innerHTML = '<div class="phd"><h3>Função Medição · Medidores</h3><small>cada cartão salva na hora, para todos</small></div><div class="ba-g">' + CART.map(([k, t, a]) => E.card({ k, t, a, x: '.xlsx,.xls', p: 1 })).join('') + '</div>';
     situaFm();
   }
   const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -111,8 +111,8 @@
   async function enviaFm(k, fs) {
     const diz = t => E.msg(env, k, t); diz('Preparando a Função Medição…');
     try {
-      const w = await fmPronta(); if (!w.bdMsg.envio) { const o = w.bdMsg; w.bdMsg = function (q, t) { o(q, t); E.msg(env, q, String(t).replace('no alto desta página', 'em Função Medição · Base de dados').replace('o botão “Enviar ANÁLISE e IQ09”', 'o cartão “ANÁLISE e IQ09”')); w.bdUlt = [q, t, Date.now()]; }; w.bdMsg.envio = true; }
-      const i = w.document.getElementById(k === 'tudo' ? 'bd-varios' : 'bd-file'), dt = new w.DataTransfer(); fs.forEach(f => dt.items.add(new w.File([f], f.name, { type: f.type, lastModified: f.lastModified }))); /* o arquivo precisa ser recriado dentro da página: o leitor de Excel de lá não reconhece o daqui */ w.bdUlt = null; i.dataset.k = k; i.files = dt.files; i.dispatchEvent(new w.Event('change', { bubbles: true }));
+      const w = await fmPronta(); if (!w.bdMsg.envio) { const o = w.bdMsg; w.bdMsg = function (q, t) { o(q, t); E.msg(env, q, t); w.bdUlt = [q, t, Date.now()]; }; w.bdMsg.envio = true; }
+      const i = w.document.getElementById('bd-file'), dt = new w.DataTransfer(); fs.forEach(f => dt.items.add(new w.File([f], f.name, { type: f.type, lastModified: f.lastModified }))); /* o arquivo precisa ser recriado dentro da página: o leitor de Excel de lá não reconhece o daqui */ w.bdUlt = null; i.dataset.k = k; i.files = dt.files; i.dispatchEvent(new w.Event('change', { bubbles: true }));
       /* terminou: a última mensagem não é mais "lendo" nem "cruzando" */
       for (let n = 0; n < 1200; n++) { await espera(500); const u = w.bdUlt; if (u && !/(^|· )(Lendo .*|[^·]*: (cruzando|lendo))…\s*$/.test(u[1]) && Date.now() - u[2] > 1500) break; }
       situaFm(k);
@@ -121,7 +121,7 @@
   if (env && E) { E.liga(env, enviaFm); document.addEventListener('farol:envios', pintaEnvFm); }
   /* dentro da Função Medição ficam a consulta, a exportação e as correções; o envio saiu de lá */
   fr.addEventListener('load', () => { try {
-    const d = fr.contentDocument, st = d.createElement('style'); st.textContent = '[data-bdimp],.bd-tudo,#pr-imp,.bd-como{display:none!important}'; d.head.appendChild(st);
+    const d = fr.contentDocument, st = d.createElement('style'); st.textContent = '[data-bdimp],#pr-imp,.bd-como{display:none!important}'; d.head.appendChild(st);
     const p = d.querySelector('section[data-view="bases"] .bd-top .psub'); if (p) { p.innerHTML = 'Estas são as bases que estão no site agora. <b>Exportar Excel</b> baixa cada uma.' + (podeFm() ? ' Para enviar uma planilha nova, use <a href="#" data-env-ir>Atualizar com o SIGA</a>.' : ''); const a = p.querySelector('[data-env-ir]'); if (a) a.onclick = e => { e.preventDefault(); location.hash = 'atualizar'; }; }
   } catch (e) {} });
   try { X.mostrar(); } catch (e) {}
