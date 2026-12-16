@@ -2935,7 +2935,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     const tipos = h.map((x, i) => (x === 'Tipo de Atividade' ? i : -1)).filter(i => i >= 0);
     const iTipo = tipos.length > 1 ? tipos[1] : tipos[0];
     if (iRec < 0 || iData < 0 || iSt < 0 || iIni < 0 || iFim < 0) throw new Error('Colunas Recurso/Data/Status/Início/Fim não encontradas');
-    const dias = {}; let linhas = 0; const iv = {}; const bl = {};
+    const dias = {}; let linhas = 0; const iv = {}; const bl = {}, vm = [];
     for (let r = 1; r < rows.length; r++) {
       const row = rows[r]; if (!row) continue;
       const st = row[iSt]; if (!STATUS_OK.includes(st)) continue;
@@ -2954,6 +2954,9 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
       const a = dd[rec] || (dd[rec] = [null, null, null, 0, 0, null]);
       if (ini != null) a[0] = a[0] == null ? ini : Math.min(a[0], ini);
       if (fim != null) a[1] = a[1] == null ? fim : Math.max(a[1], fim);
+      /* [7] = fim do serviço que passou da meia-noite (ex.: 22:18 até 00:40 vira 1480), em até 12 h: sem isso ele sumia do fim do turno */
+      const vira = ini != null && fim != null && fim < ini && fim + 1440 - ini <= 720;
+      if (vira) vm.push([a, ini, fim + 1440]);
       /* [5] = 1º checklist de início de turno do dia: é a âncora do início da disponibilidade */
       const tipoCk = iTipo != null && iTipo >= 0 ? row[iTipo] : null;
       if (tipoCk != null && String(tipoCk).trim() === 'Checklist Início do Turno' && ini != null) a[5] = a[5] == null ? ini : Math.min(a[5], ini);
@@ -2962,7 +2965,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
       { const kb = data + '|' + rec, o = bl[kb] || (bl[kb] = { d: data, r: rec, c: [], rb: [], at: [] });
         if (tipoCk != null && String(tipoCk).trim() === 'Checklist Início do Turno' && ini != null) o.c.push(ini);
         else if (tipo === 'Retorno à base' && ini != null) o.rb.push(ini);
-        else if (ini != null) o.at.push([ini, fim != null && fim >= ini ? fim : ini]); }
+        else if (ini != null) o.at.push([ini, vira ? fim + 1440 : fim != null && fim >= ini ? fim : ini]); }
       /* almoço e indisponibilidade: apontamento real do SIGA, em todas as fontes (inclusive FIS). Ficam guardados como intervalos para não contar em dobro (apontamentos repetidos ou indisponibilidade sobreposta ao almoço) */
       const tAl = tipoCk != null ? String(tipoCk).trim() : null;
       if (ini != null && tt > 0 && (tAl === 'Intervalo para almoço' || tAl === 'Indisponibilidade')) { const k2 = data + '|' + rec, o = iv[k2] || (iv[k2] = { d: data, r: rec, a: [], i: [] }); (tAl === 'Indisponibilidade' ? o.i : o.a).push([ini, ini + tt]); }
@@ -2973,6 +2976,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     const inter = (A, B) => { let t = 0; for (const x of A) for (const y of B) t += Math.max(0, Math.min(x[1], y[1]) - Math.max(x[0], y[0])); return t; };
     for (const k in iv) { const o = iv[k], A = uni(o.a), I = uni(o.i), a = dias[o.d][o.r]; a[3] = soma(A); a[4] = Math.max(0, soma(I) - inter(A, I)); }
     for (const k in bl) { const b = blocos(bl[k]); if (b) dias[bl[k].d][bl[k].r][6] = b; }
+    for (const [a, i, f] of vm) if (i >= (a[5] != null ? a[5] : a[0])) { if (a[6] === undefined) a[6] = null; a[7] = Math.max(a[7] || 0, f); }
     return { dias, linhas };
   }
 
@@ -2997,6 +3001,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     const mx = (x, y) => (x == null ? y : y == null ? x : Math.max(x, y));
     const r = [mn(a[0], b[0]), mx(a[1], b[1]), mx(a[2], b[2]), a[3] + b[3], a[4] + b[4], mn(a[5], b[5])];
     const bk = a[6] || b[6]; if (bk) r[6] = bk; /* blocos do dia (vêm do COI) */
+    const vm = mx(a[7], b[7]); if (vm != null) { if (!bk) r[6] = null; r[7] = vm; }
     return r;
   }
 
@@ -3016,13 +3021,15 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
         const wd = weekdayIdx(data);
         /* Início = 1º checklist do dia; sem checklist (dados antigos ou equipe que não abriu), vale a regra anterior: menor início de qualquer atividade */
         const ini = a ? (a[5] != null ? a[5] : (a[0] != null ? a[0] : 0)) : 0;
-        const fimT = a ? (a[2] != null ? a[2] : (a[1] != null ? a[1] : 0)) : 0;
+        let fimT = a ? (a[2] != null ? a[2] : (a[1] != null ? a[1] : 0)) : 0;
         /* turno que passa da meia-noite: o retorno à base / última atividade cai no dia seguinte (até 1,5x a jornada, mín. 12 h); acima disso, ou fim "00:00" sem dado, o fim é inconsistente e o turno fica sem horas */
         const lim = Math.max(1080, 1.5 * ((p.j && p.j[wd]) || 480));
         const EXP = (root.DISP_EXPURGO || {})[rec + '|' + data] || null; /* expurgo do administrador: o dia da equipe não entra na conta (horários continuam visíveis) */
-        const fimR = (a && fimT > 0 && fimT < ini && fimT + 1440 - ini <= lim) ? fimT + 1440 : fimT;
-        const noite = !!(a && fimR !== fimT); /* turno que terminou no dia seguinte (ex.: 16:59 até 05:06): as horas são contadas */
-        const BK = a && Array.isArray(a[6]) && a[6].length > 1 ? a[6] : null; /* dia com mais de um bloco de trabalho: conta cada bloco */
+        /* sem retorno à base e com serviço que passou da meia-noite: o turno vai até o fim desse serviço */
+        const virou = a && a[2] == null && a[7] != null && a[7] - ini <= lim; if (virou) fimT = a[7] - 1440;
+        const fimR = virou ? a[7] : (a && fimT > 0 && fimT < ini && fimT + 1440 - ini <= lim) ? fimT + 1440 : fimT;
+        const BK = a && Array.isArray(a[6]) && a[6].length > 1 ? a[6] : null, fimB = BK ? BK[BK.length - 1][1] : 0; /* dia com mais de um bloco de trabalho: conta cada bloco */
+        const noite = !!(a && (BK ? fimB >= 1440 : fimR !== fimT)); /* turno que terminou no dia seguinte (ex.: 16:59 até 05:06): as horas são contadas */
         const disp = BK ? BK.reduce((t, q) => t + q[1] - q[0], 0) : (fimR < ini ? 0 : fimR - ini);
         let alm = a ? a[3] : 0;
         if (alm === 0 && wd < 5 && p.g === 'GOMAN') alm = 120;
@@ -3039,7 +3046,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
         const jor = p.j[wd];
         const prev = feriado === '' ? jor : ((cfg.isentoFeriado ? cfg.isentoFeriado(p) : p.e.includes('PLANTÃO')) ? jor : 0);
         if (EXP) { real = 0; dentro = null; }
-        out.push({ rec, data, mes: data.slice(0, 7), dia: DIAS[wd], base: p.b, ger: p.g, est: cfg.nomeEst ? cfg.nomeEst(p.e) : p.e, ini: a ? ini : null, fim: a ? (BK ? BK[BK.length - 1][1] : fimT) : null, blocos: BK, ti, tf, dentro, disp, alm, ind, real, prev: EXP ? 0 : (prev == null ? 0 : prev), feriado, ativo: !!a, noite, exp: EXP });
+        out.push({ rec, data, mes: data.slice(0, 7), dia: DIAS[wd], base: p.b, ger: p.g, est: cfg.nomeEst ? cfg.nomeEst(p.e) : p.e, ini: a ? ini : null, fim: a ? (BK ? fimB % 1440 : fimT) : null, blocos: BK, ti, tf, dentro, disp, alm, ind, real, prev: EXP ? 0 : (prev == null ? 0 : prev), feriado, ativo: !!a, noite, exp: EXP });
       }
     }
     return out;
