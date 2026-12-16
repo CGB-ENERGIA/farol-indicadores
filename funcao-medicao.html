@@ -5387,6 +5387,22 @@ const prepRet = r => {
 SETS.retirados.forEach(prepRet);
 /* ---------- base de equipes atual (depósito → equipe, supervisor, coordenador, situação) ---------- */
 const TN = s => String(s ?? "").trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/* Cadastro vigente × histórico (16/12/2026)
+   Quem manda em supervisor, coordenador e situação é só a aba BASE DE EQUIPE ATUAL (o: "B"). A aba DEPOSITO (o: "D") e a lista de depósitos do
+   Power BI (o: "L") dizem que o depósito existe, de quem é, a base e o processo: o responsável da aba DEPOSITO é antigo e não é usado.
+   Depósito que saiu do cadastro vai para EQ_HIST (histórico): não aparece em tela, filtro nem exportação como atual. */
+let EQ_HIST = [], EQ_LISTA = null;
+const eqCheio = v => { const t = TN(v); return t !== "" && t !== "0" && !/^#(N\/[AD]|REF|VALOR|VALUE|NOME|NAME)/.test(t); };
+const eqOrig = e => e.o || (e.sit === undefined && e.ger === undefined || !eqCheio(e.sit) && !eqCheio(e.ger) && !eqCheio(e.cc) ? "D" : "B");
+function eqVigentes(L, hist) {
+  const V = [], H = new Map((hist || []).map(e => [TN(e.d), e]));
+  for (const e0 of L) { const k = TN(e0.d); if (!k) continue; const e = { ...e0, d: k, o: eqOrig(e0) }; if (e.antiga) { delete e.antiga; if (!H.has(k)) H.set(k, e); continue; } V.push(e); }
+  /* sem responsável próprio: usa o atual do mesmo colaborador, quando ele está na BASE DE EQUIPE ATUAL com um responsável só */
+  const por = new Map(); V.forEach(e => { if (e.o !== "B" || !eqCheio(e.eq) || !eqCheio(e.sup)) return; const k = TN(e.eq), a = por.get(k), v = [e.sup, e.coord, e.sit]; por.set(k, a === undefined ? v : a && TN(a[0]) === TN(v[0]) && TN(a[1]) === TN(v[1]) ? a : null); });
+  if (V.some(e => e.o === "B")) V.forEach(e => { if (e.o === "B") return; const q = por.get(TN(e.eq)); e.sup = q ? q[0] : ""; e.coord = q ? q[1] : ""; e.sit = q ? q[2] : ""; });
+  V.forEach(e => H.delete(e.d)); EQ_HIST = [...H.values()];
+  return V;
+}
 let EQUIPES = EQUIPES0, equipesAt = EQUIPES_AT;
 const SITL = { FERIAS: "Férias", DEMITIDO: "Desligada", "AF.PREVIDENCIA": "Afastada (INSS)" };
 const sitLbl = s => SITL[s] || title(s);
@@ -5397,6 +5413,7 @@ const eqBase = v => { const b = TN(v); return EQ_BASE[b] || b; };
 const EQ_PROC = { PLANTAO: "PLANTÃO", FISCALIZACAO: "FISCALIZAÇÃO", "LIGACAO NOVA": "LIGAÇÃO NOVA", "OBRAS E MANUTENCAO": "OBRAS E MANUTENÇÃO", "CORTE E RELIGACAO": "CORTE E RELIGA", NOTIFICACAO: "NOTIFICAÇÃO" };
 const eqProc = v => { const p = TN(v); return p ? (EQ_PROC[p] || p) : ""; };
 /* a base de Depósitos manda: supervisor, coordenador, equipe, processo e base saem dela; o Power BI só vale onde ela não tem o dado */
+EQUIPES = eqVigentes(EQUIPES0);
 function applyEquipes() {
   const m = new Map(EQUIPES.map(e => [TN(e.d), e]));
   for (const t of ["novos", "retirados"]) SETS[t].forEach(r => {
@@ -5404,12 +5421,13 @@ function applyEquipes() {
     if (!("proc" in r._o)) r._o.proc = r.proc;
     const e = m.get(TN(r.dep)), o = r._o;
     r.eqInfo = e || null;
-    r.sup = e && e.sup ? TN(e.sup) : o.sup; r.coord = e && e.coord ? TN(e.coord) : o.coord; r.equipe = e && e.eq ? TN(e.eq) : o.equipe;
+    /* responsável vem só do cadastro atual: o nome que veio escrito na planilha pode ser o antigo */
+    r.sup = e && eqCheio(e.sup) ? TN(e.sup) : "SEM CADASTRO"; r.coord = e && eqCheio(e.coord) ? TN(e.coord) : "SEM CADASTRO"; r.equipe = e && e.eq ? TN(e.eq) : o.equipe;
     r.proc = e && eqProc(e.p) ? eqProc(e.p) : o.proc;
     r.base = e && e.sec && !/ESPECIAL|EXTRAVIADO|NOTIFICADO|WASION|DEBITADO/.test(TN(e.sec)) ? eqBase(e.sec) : o.base;
     r.sit = e ? (e.sit && e.sit !== "0" ? TN(e.sit) : "") : "";
     r.fl = r.fl.filter(f => f !== "cad" && f !== "fora");
-    const bad = v => v === "DEMITIDO" || v === "PLA";
+    const bad = v => v === "DEMITIDO" || v === "PLA" || v === "SEM CADASTRO";
     if (!e || r.base === "SEM BASE" || r.proc === "SEM PROCESSO" || bad(r.sup) || bad(r.coord)) r.fl.push("cad");
     if (FORA_SIT(r.sit)) r.fl.push("fora");
   });
@@ -5429,14 +5447,15 @@ const prPf = v => { const t = String(v || "").toUpperCase(), m = /MA-[A-Z]{3}-[A
 const prTp = os => /^AUX/i.test(os) ? "Auxiliar NR" : /^INC/i.test(os) ? "Incidente (INC)" : "Ordem de serviço";
 const prIq = (iq, at) => { const rows = []; iq.forEach((q, k) => rows.push([k, q.dep, q.sis, q.stu])); return { at, rows, m: new Map(rows.map(r => [r[0], r])) }; };
 function prCalc() {
-  if (!IQN) { PRESOS = PR_REL; PRV = null; linkPresos(); return; }
-  const E = new Map(EQUIPES.map(e => [TN(e.d), e])), por = new Map(), V = { tot: 0, ok: [], instDep: [], outro: [], dup: [], pref: [], base: [] }, P = [];
+  const E = new Map(EQUIPES.map(e => [TN(e.d), e]));
+  if (!IQN) { PRESOS = PR_REL.map(p => { const n = NOVOS_BY.get(zs(p.ins)), e = n && E.get(TN(n.dep)); return { ...p, su: e && eqCheio(e.sup) ? title(e.sup) : "", co: e && eqCheio(e.coord) ? title(e.coord) : "" }; }); PRV = null; linkPresos(); return; }
+  const por = new Map(), V = { tot: 0, ok: [], instDep: [], outro: [], dup: [], pref: [], base: [] }, P = [];
   const poe = o => { const k = zs(o.ins); if (!k) return; const a = por.get(k) || [], j = a.findIndex(x => x.os === o.os); if (j < 0) a.push(o); else { const n = { ...a[j] }; for (const x in o) if (o[x] !== "" && o[x] != null) n[x] = o[x]; a[j] = n; } por.set(k, a); };
   PR_REL.forEach(p => poe({ ...p, rc: prPf(p.rc) }));
   (SIGA ? SIGA.rows : []).forEach(r => poe({ d: r[0], rc: r[1], sa: r[2], c: r[3], os: r[4], ret: r[5], ins: r[6] }));
   const compl = (o, q) => {
     const e = q && E.get(TN(q[1])), cp = PRCAD && PRCAD[o.rc], bp = cp && cp.b ? PR_AB[eqBase(cp.b)] || eqBase(cp.b) : "", be = e && PR_AB[eqBase(e.sec)];
-    const r = { ...o, b: bp || o.b || "", su: e && e.sup ? title(e.sup) : o.su || "", co: e && e.coord ? title(e.coord) : o.co || "", c: title(o.c || ""), tp: o.tp || prTp(o.os), ret: o.ret || "", rt: o.ret ? "Sim" : "Não", ob: o.ob || "", dep: q ? q[1] : "", eq: e ? String(e.eq || "").trim() : "", ss: q ? q[2] : "", us: q ? q[3] : "" };
+    const r = { ...o, b: bp || o.b || "", su: e && eqCheio(e.sup) ? title(e.sup) : "", co: e && eqCheio(e.coord) ? title(e.coord) : "", c: title(o.c || ""), tp: o.tp || prTp(o.os), ret: o.ret || "", rt: o.ret ? "Sim" : "Não", ob: o.ob || "", dep: q ? q[1] : "", eq: e ? String(e.eq || "").trim() : "", ss: q ? q[2] : "", us: q ? q[3] : "" };
     if (PRCAD && o.rc && !bp) r._sp = 1; if (bp && be && bp !== be) r._bd = be; return r; };
   por.forEach((a, k) => {
     a.sort((x, y) => x.d < y.d ? 1 : x.d > y.d ? -1 : 0); V.tot++;
@@ -6141,9 +6160,6 @@ function markTratList() { if (pag().view === "lista") { const keep = state.shown
     const a = document.activeElement; if (a && a.dataset && a.dataset.trat) return;
     if (pag().view === "presos") renderPresos(); else if (pag().view === "lista") renderList();
   }, () => {});
-  DB.doc("equipes/atual").onSnapshot(s => {
-    try { if (s.exists && s.data().json) { EQUIPES = JSON.parse(s.data().json); equipesAt = s.data().at || ""; applyEquipes(); prCalc(); mostrarPagina(true); } } catch (e) {}
-  }, () => {});
   DB.doc("presos/atual").onSnapshot(s => {
     try { if (s.exists && s.data().json) { PR_REL = JSON.parse(s.data().json); presosAt = s.data().at || ""; prCalc(); mostrarPagina(true); } } catch (e) {}
   }, () => {});
@@ -6348,40 +6364,57 @@ function renderEqInfo() {
   const pd = PRESOS.map(r => r.d).filter(Boolean).sort().at(-1);
   $("frescor").innerHTML = VX.frescor([{ nm: "Medidores novos", dt: UPD.novos }, { nm: "Medidores retirados", dt: UPD.retirados }, { nm: "Presos em nota", dt: pd ? pd.split("-").reverse().join("/") : "" }, { nm: "Devolvidos (Lab 3C)", dt: DV0.at }, { nm: "Incidentes (planilha)", dt: isoBr(GI0.at) }, { nm: "Base de equipes", dt: equipesAt }]);
   const c = {}; EQUIPES.forEach(e => { const k = e.sit && e.sit !== "0" ? sitLbl(TN(e.sit)) : "Sem situação"; c[k] = (c[k] || 0) + 1; });
-  $("eq-info").innerHTML = `<b>${fmt(EQUIPES.length)}</b> depósitos na base${equipesAt ? ` · atualizada em ${esc(equipesAt)}` : ""} · ${Object.entries(c).map(([k, v]) => `${esc(k)}: ${fmt(v)}`).join(" · ")}`;
+  $("eq-info").innerHTML = `<b>${fmt(EQUIPES.length)}</b> depósitos na base${equipesAt ? ` · atualizada em ${esc(equipesAt)}` : ""} · ${Object.entries(c).map(([k, v]) => `${esc(k)}: ${fmt(v)}`).join(" · ")}${EQ_HIST.length ? ` · ${fmt(EQ_HIST.length)} no histórico` : ""}`;
+}
+let eqEm = "";
+async function eqSalva() { const em = new Date().toISOString(); await DB.doc("equipes/atual").set({ json: JSON.stringify(EQUIPES), hist: JSON.stringify(EQ_HIST), lista: EQ_LISTA ? JSON.stringify(EQ_LISTA) : "", at: equipesAt, em }); eqEm = em; await bdAvisa(em); }
+/* cadastro guardado no banco. O que foi salvo antes desta regra passa pela mesma limpeza (depósito antigo e responsável da aba DEPOSITO saem) */
+async function eqCarrega() {
+  const s = await DB.doc("equipes/atual").get(), d = s.exists ? s.data() : null; if (!d || !d.json || eqEm && d.em === eqEm) return false;
+  if (!d.em && parseD(d.at) < parseD(EQUIPES_AT)) return false;
+  EQ_LISTA = d.lista ? JSON.parse(d.lista) : null; EQUIPES = eqVigentes(JSON.parse(d.json), d.hist ? JSON.parse(d.hist) : []); equipesAt = d.at || ""; eqEm = d.em || "antigo"; return true;
 }
 async function importEquipes(f) {
   const msg = $("eq-msg"); msg.textContent = "Lendo " + f.name + "…";
   try {
     await loadXLSX();
-    const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
-    const cab = n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, range: 0 })[0] || [];
-    /* aba BASE DE EQUIPE ATUAL = base mantida pela equipe (manda); aba DEPOSITO traz os depósitos que faltam nela e completa campos vazios */
-    const abD = wb.SheetNames.find(n => nzk(n) === "deposito" || nzk(n) === "depositos") || wb.SheetNames.find(n => { const r = cab(n); return r.some(h => nzk(h) === "deposito") && r.some(h => nzk(h) === "coord"); });
-    const abE = wb.SheetNames.find(n => nzk(n) === "basedeequipeatual") || wb.SheetNames.find(n => n !== abD && (() => { const r = cab(n); return r.some(h => nzk(h) === "deposito") && r.some(h => nzk(h) === "supervisor"); })());
-    if (!abD && !abE) throw new Error("não encontrei a aba “BASE DE EQUIPE ATUAL” nem a “DEPOSITO” (precisam das colunas Depósito e SUPERVISOR)");
+    const buf = await f.arrayBuffer(), wb = XLSX.read(buf, { type: "array", sheetRows: 12 }), CAB = {};
+    /* o título das colunas pode não estar na 1ª linha (o Power BI escreve os filtros antes) */
+    wb.SheetNames.forEach(n => { const T = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: "", blankrows: true }), i = T.findIndex(r => r.some(h => nzk(h) === "deposito")); CAB[n] = { i, h: i < 0 ? [] : T[i].map(nzk) }; });
+    const cab = n => CAB[n].h;
+    /* aba BASE DE EQUIPE ATUAL manda; aba DEPOSITO e a lista de depósitos do Power BI completam os depósitos que faltam nela */
+    const abD = wb.SheetNames.find(n => cab(n).length && /^depositos?$/.test(nzk(n))) || wb.SheetNames.find(n => cab(n).includes("deposito") && cab(n).includes("coord"));
+    const abE = wb.SheetNames.find(n => nzk(n) === "basedeequipeatual" && cab(n).length) || wb.SheetNames.find(n => n !== abD && cab(n).includes("deposito") && cab(n).includes("supervisor"));
+    const abL = wb.SheetNames.find(n => n !== abD && n !== abE && cab(n).includes("deposito") && cab(n).includes("colaborador"));
+    if (!abD && !abE && !abL) throw new Error("não encontrei a aba “BASE DE EQUIPE ATUAL”, a “DEPOSITO” nem a lista de depósitos do Power BI (precisa da coluna Depósito com SUPERVISOR ou COLABORADOR)");
     const key = (r, ...syn) => { const k = Object.keys(r).find(k => syn.includes(nzk(k))); return k ? String(r[k] ?? "").trim() : ""; };
-    const lerAba = n => n ? XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: "" }) : [];
-    const B = lerAba(abE).map(r => ({ d: key(r, "deposito"), dn: key(r, "denominacaodeposito"), p: key(r, "processo"), c: key(r, "chapacgb", "chapa"), eq: key(r, "equipe"), cc: key(r, "ccusto", "centrodecusto"), sec: key(r, "secao", "base"), sup: key(r, "supervisor"), coord: key(r, "coordenador"), ger: key(r, "gerente"), sit: key(r, "situacao") })).filter(e => e.d);
-    const D = lerAba(abD).map(r => ({ d: key(r, "deposito"), dn: key(r, "denominacaodeposito"), p: key(r, "processo", "processos"), c: key(r, "id", "chapacgb", "chapa"), eq: key(r, "eletricista", "equipe"), sec: key(r, "base", "secao"), sup: key(r, "supervisor"), coord: key(r, "coord", "coordenador"), area: key(r, "area") })).filter(e => e.d);
-    if (!D.length && !B.length) throw new Error("nenhuma linha com depósito");
-    const CAMPOS = ["dn", "p", "c", "eq", "cc", "sec", "sup", "coord", "ger", "sit", "area"], vazio = v => !v || v === "0";
-    const mapa = new Map(), dup = new Set();
-    for (const e of B) { const k = TN(e.d); if (mapa.has(k)) { dup.add(k); continue; } mapa.set(k, Object.assign({}, e, { d: k })); }
-    let soD = 0; const vistoD = new Set();
-    for (const e of D) { const k = TN(e.d); if (vistoD.has(k)) { dup.add(k); continue; } vistoD.add(k); const x = mapa.get(k);
-      if (!x) { mapa.set(k, Object.assign({}, e, { d: k })); soD++; continue; }
-      for (const f of CAMPOS) if (vazio(x[f]) && !vazio(e[f])) x[f] = e[f]; }
-    /* depósito que existia e não veio no arquivo novo: fica com o cadastro anterior */
-    let mant = 0; for (const e of EQUIPES) { const k = TN(e.d); if (k && !mapa.has(k)) { mapa.set(k, Object.assign({}, e, { antiga: 1 })); mant++; } }
-    const out = [...mapa.values()];
-    const antes = new Map(EQUIPES.map(e => [TN(e.d), e])), novosDep = out.filter(e => !antes.has(e.d)).length;
-    const mud = out.filter(e => { const a = antes.get(e.d); return a && ["sup", "coord", "p", "sec", "eq"].some(f => TN(a[f]) !== TN(e[f])); }).length;
-    EQUIPES = out; equipesAt = new Date().toLocaleDateString("pt-BR"); applyEquipes(); prCalc(); mostrarPagina(true);
+    const lerAba = n => n ? XLSX.utils.sheet_to_json(XLSX.read(buf, { type: "array", sheets: [n] }).Sheets[n], { defval: "", range: CAB[n].i }) : [];
+    const B = lerAba(abE).map(r => ({ d: key(r, "deposito"), dn: key(r, "denominacaodeposito"), p: key(r, "processo"), c: key(r, "chapacgb", "chapa"), eq: key(r, "equipe", "eletricista"), cc: key(r, "ccusto", "centrodecusto"), sec: key(r, "secao", "base"), sup: key(r, "supervisor"), coord: key(r, "coordenador", "coord"), ger: key(r, "gerente"), sit: key(r, "situacao", "situacaodoscolaboradores") })).filter(e => eqCheio(e.d));
+    const D = lerAba(abD).map(r => ({ d: key(r, "deposito"), dn: key(r, "denominacaodeposito", "descricaodedep"), p: key(r, "processo", "processos"), c: key(r, "id", "chapacgb", "chapa", "idcolaborador"), eq: key(r, "eletricista", "equipe"), sec: key(r, "base", "secao"), sup: key(r, "supervisor"), coord: key(r, "coord", "coordenador"), area: key(r, "area") })).filter(e => eqCheio(e.d));
+    const Li = lerAba(abL).map(r => ({ d: key(r, "deposito"), dn: key(r, "descricaodep", "descricaodedep", "denominacaodeposito"), p: key(r, "processo", "processos"), eq: key(r, "colaborador"), sec: key(r, "base"), area: key(r, "area") })).filter(e => eqCheio(e.d));
+    if (!D.length && !B.length && !Li.length) throw new Error("nenhuma linha com depósito");
+    const at = new Date().toLocaleDateString("pt-BR"), antes = new Map(EQUIPES.map(e => [TN(e.d), e])), mapa = new Map(), dup = new Set(), poe = (e, o) => { const k = TN(e.d); if (mapa.has(k)) { dup.add(k); return; } mapa.set(k, Object.assign({}, e, { d: k, o })); };
+    if (Li.length) EQ_LISTA = { at: bdFdata(f), arq: f.name, L: Li.map(e => [TN(e.d), e.dn, e.eq, e.sec, e.p, e.area]) };
+    const lista = new Map(EQ_LISTA ? EQ_LISTA.L.map(x => [x[0], x]) : []);
+    /* arquivo com ORIGEM = exportado por este site depois de 16/12/2026: o que a pessoa preencheu nele vale */
+    const doSite = abE && cab(abE).includes("origem");
+    if (B.length) B.forEach(e => { const o = doSite && eqCheio(e.sup) ? "B" : eqOrig(e); if (o === "B" || !lista.size || lista.has(TN(e.d))) poe(e, o); });
+    else if (D.length) D.forEach(e => poe({ ...e, sit: "", ger: "", cc: "" }, "B"));
+    else antes.forEach(e => { if (e.o === "B") poe(e, "B"); }); /* só a lista de depósitos: os responsáveis continuam os da base de equipes */
+    if (B.length) { const visto = new Set(); for (const e of D) { const k = TN(e.d), x = mapa.get(k); if (visto.has(k)) { dup.add(k); continue; } visto.add(k);
+      if (x) { for (const c of ["dn", "p", "c", "eq", "sec", "area"]) if (!eqCheio(x[c]) && eqCheio(e[c])) x[c] = e[c]; continue; }
+      if (lista.size && !lista.has(k)) continue; poe(e, "D"); } }
+    /* este arquivo não trouxe a aba DEPOSITO nem existe lista de depósitos: os que só existiam lá continuam, sem responsável */
+    if (!D.length && !lista.size) antes.forEach((e, k) => { if (e.o !== "B" && !mapa.has(k)) poe(e, e.o); });
+    lista.forEach((x, k) => { const e = { d: k, dn: x[1], eq: x[2], sec: x[3], p: x[4], area: x[5], c: "" }, m = mapa.get(k); if (!m) mapa.set(k, Object.assign(e, { o: "L" })); else if (m.o !== "B") mapa.set(k, Object.assign({}, m, e, { c: m.c || "", o: "L" })); });
+    const saiu = [...antes.values()].filter(e => !mapa.has(TN(e.d))).map(e => ({ ...e, saiu: at })), out = eqVigentes([...mapa.values()], EQ_HIST.concat(saiu));
+    const novosDep = out.filter(e => !antes.has(e.d)).length, mud = out.filter(e => { const a = antes.get(e.d); return a && ["sup", "coord", "p", "sec", "eq"].some(c => TN(a[c]) !== TN(e[c])); }).length, semResp = out.filter(e => !eqCheio(e.sup)).length;
+    EQUIPES = out; equipesAt = at; applyEquipes(); prCalc(); mostrarPagina(true);
     const semCad = ["novos", "retirados"].reduce((a, t) => a + SETS[t].filter(r => !r.eqInfo).length, 0);
-    let txt = `${fmt(out.length)} depósitos na base: ${fmt(mapa.size - soD - mant)} da aba “${(abE || "").trim()}”` + (abD ? `, ${fmt(soD)} só na aba “${abD.trim()}”` : "") + (mant ? `, ${fmt(mant)} mantidos da base anterior` : "") + `. ${fmt(novosDep)} depósitos novos e ${fmt(mud)} com supervisor, coordenador, equipe, processo ou base atualizados.`
-      + (dup.size ? ` ${fmt(dup.size)} depósitos repetidos entraram uma vez só.` : "") + ` ${semCad ? fmt(semCad) + " medidores ainda sem depósito cadastrado (em Cadastro fora do padrão)." : "Todos os medidores ligados a um depósito."}`;
-    if (DB) { try { await DB.doc("equipes/atual").set({ json: JSON.stringify(out), at: equipesAt }); txt += " Salvo para todos."; } catch (er) { txt += " Sem permissão para salvar para os demais: vale só nesta tela."; } }
+    let txt = `${fmt(out.length)} depósitos atuais no cadastro. Entraram: ${fmt(novosDep)}. Saíram e foram para o histórico: ${fmt(saiu.length)}. Mudaram de supervisor, coordenador, equipe, processo ou base: ${fmt(mud)}.`
+      + (semResp ? ` Sem supervisor na BASE DE EQUIPE ATUAL: ${fmt(semResp)}. Aparecem como “Sem cadastro” (lista na Conferência).` : "")
+      + (dup.size ? ` ${fmt(dup.size)} depósitos repetidos entraram uma vez só.` : "") + ` ${semCad ? "Medidores ainda sem depósito cadastrado: " + fmt(semCad) + "." : "Todos os medidores ligados a um depósito."}`;
+    if (DB) { try { await eqSalva(); txt += " Salvo para todos."; } catch (er) { txt += " Sem permissão para salvar para os demais: vale só nesta tela."; } }
     else txt += " Vale só nesta tela (abra pelo link publicado para salvar para todos).";
     $("eq-msg").textContent = txt;
   } catch (er) { $("eq-msg").textContent = "Erro ao importar: " + (er.message || er); }
@@ -6947,6 +6980,7 @@ function bdIqAplica(t, objs, iq) {
   });
   return { out, c };
 }
+function bdAnterior(t, a) { PREV[t].date = a.date; PREVSET[t] = a.rows.map(x => ({ serie: x[0], st: x[1], base: x[2], proc: x[3], sup: x[4], coord: x[5], material: x[6] })); }
 /* troca a base no site inteiro */
 function bdAplicaMed(t, objs, info) {
   const S = SETS[t]; S.length = 0;
@@ -6958,14 +6992,18 @@ function bdAplicaMed(t, objs, info) {
   else { DV0.ret = S.map(r => [r.serie, r.exec, r.stUser, r.equipe, r.base]); DV = null; }
   mostrarPagina(true);
 }
-/* banco: a lista vai em partes de até 300 mil caracteres */
+/* banco: a lista vai em partes de até 300 mil caracteres. São dois espaços (a/b): grava no que não está em uso e só depois troca,
+   assim um envio interrompido não estraga a base que todos estão vendo */
+const BD_VIU = {}; let bdVer = "";
 async function bdSalva(chave, valor, meta) {
-  const s = JSON.stringify(valor), P = 300000, n = Math.max(1, Math.ceil(s.length / P));
-  for (let i = 0; i < n; i++) await DB.doc(`bases/${chave}-${i}`).set({ s: s.slice(i * P, (i + 1) * P) });
-  await DB.doc("bases/" + chave).set(Object.assign({}, meta, { partes: n, em: new Date().toISOString() }));
+  const s = JSON.stringify(valor), P = 300000, n = Math.max(1, Math.ceil(s.length / P)), m0 = await DB.doc("bases/" + chave).get(), sl = m0.exists && m0.data().sl === "a" ? "b" : "a";
+  for (let i = 0; i < n; i++) await DB.doc(`bases/${chave}-${sl}-${i}`).set({ s: s.slice(i * P, (i + 1) * P) });
+  const em = new Date().toISOString(); await DB.doc("bases/" + chave).set(Object.assign({}, meta, { partes: n, sl, em }));
+  BD_VIU[chave] = em; if (BDI[chave]) BDI[chave].em = em; await bdAvisa(em);
 }
+async function bdAvisa(em) { bdVer = em; try { await DB.doc("bases/versao").set({ em }); } catch (e) {} }
 async function bdLe(chave, meta) {
-  let s = ""; for (let i = 0; i < meta.partes; i++) { const d = await DB.doc(`bases/${chave}-${i}`).get(); if (!d.exists) throw new Error("parte faltando"); s += d.data().s; }
+  let s = ""; for (let i = 0; i < meta.partes; i++) { const d = await DB.doc(`bases/${chave}-${meta.sl ? meta.sl + "-" : ""}${i}`).get(); if (!d.exists) throw new Error("parte faltando"); s += d.data().s; }
   return JSON.parse(s);
 }
 const bdQuem = async () => { try { const u = await claude.use("user"); const p = u && await u.profile(); return (p && (p.name || p.displayName)) || ""; } catch (e) { return ""; } };
@@ -6983,8 +7021,9 @@ async function bdGravaMed(t, A, iq) {
   let ic = null;
   if (iq) { const x = bdIqAplica(t, out, iq); out = x.out; ic = x.c; c.semDep = c.semDep.concat(x.c.semDep); c.sem += x.c.semDep.length; }
   if (!out.length) throw new Error("nenhum medidor encontrado na planilha");
-  const at = bdFdata(f), info = { at, arq: f.name + (iq ? (raw ? " (com IQ09)" : " (IQ09)") : "") };
+  const at = bdFdata(f), velho = parseD(at) < parseD(UPD[t]) ? UPD[t] : "", ant = raw && parseD(at) > parseD(UPD[t]) ? { date: UPD[t], rows: SETS[t].map(r => [r.serie, r.st, r.base, r.proc, r.sup, r.coord, r.material]) } : null, info = { at, arq: f.name + (iq ? (raw ? " (com IQ09)" : " (IQ09)") : "") };
   if (t === "novos" && iq) IQN = prIq(iq, at);
+  if (ant) bdAnterior(t, ant);
   bdAplicaMed(t, out, info);
   BD_OBS[t] = { semDep: c.semDep, semFaixa: c.semFaixa, dup: c.dupL.concat(iq ? iq.dup : []), iqDep: ic ? ic.dep : [], iqInst: ic ? ic.inst : [], iqInstDep: ic ? ic.instDep : [], iqSemDep: ic ? ic.semDepIq : [], iqNova: ic ? ic.nova : [], iqFora: ic ? ic.fora : [] };
   if (t === "novos") { prCalc(); mostrarPagina(true); }
@@ -6994,6 +7033,8 @@ async function bdGravaMed(t, A, iq) {
     + (iq && iq.troca ? " Na IQ09 os títulos Status usuário e Status sistema vieram trocados: o site corrigiu pelo conteúdo." : "")
     + (ic && ic.nova.length ? ` ${fmt(ic.nova.length)} estão na IQ09 e não na planilha (veja na Conferência).` : "")
     + (c.sem ? ` ${fmt(c.sem)} com depósito sem cadastro: continuam no site, marcados na Conferência.` : "") + (c.nm ? ` ${fmt(c.nm)} sem faixa de prazo (NÃO MAPEADO) ficaram de fora.` : "") + (c.dup ? ` ${fmt(c.dup)} repetidos contados uma vez.` : "");
+  if (velho) txt += ` Atenção: este arquivo é de ${at}, mais antigo que a base que estava no site (${velho}).`;
+  if (ant) await bdSalvaTxt("ant-" + t, ant.rows, { at: ant.date, n: ant.rows.length });
   txt += await bdSalvaTxt(t, out.map(o => BD_C[t].map(x => o[x] ?? "")), { at, arq: info.arq, n: out.length, obs: BD_OBS[t] });
   if (t === "novos" && iq && DB) await bdSalvaTxt("iqnovos", IQN.rows, { at, arq: f.name, n: IQN.rows.length });
   if (/Salvo para todos/.test(txt)) bdResumoFarol();
@@ -7036,19 +7077,24 @@ function bdIqServe(t, iq, A) { const L = A ? A.le(A.ab[t], false).map(r => bdCol
 
 /* lote de devolução (planilha MED. DEV. NN - GERAL) → triagem do Lab 3C (mesmas regras do dev_lote.py) */
 const BD_DEV = { lotes: [] };
+/* devolve { novo, mudou, saiu }. Lote reenviado: corrige as linhas dele, inclui as novas e tira as que não estão mais na planilha (se ela cobre pelo menos metade do lote) */
 function bdDevAplica(lote, linhas) {
   const G = DV0.ger, cols = {}; G.c.forEach(c => cols[c.n] = c);
-  const ja = new Set((cols.MEDIDOR.v || []).map(String).concat(DV0.ver.map(r => String(r[3]))));
-  const novos = linhas.filter(o => !ja.has(String(o.MEDIDOR)));
-  const K = novos.length; if (!K) return 0;
-  const push = (c, val, n) => { let i = c.u.indexOf(val); if (i < 0) { c.u.push(val); i = c.u.length - 1; } const x = c.x; if (x.length && x[x.length - 2] === i) x[x.length - 1] += n; else x.push(i, n); };
+  const abre = c => { if (c.e) return new Array(G.n).fill(null); if (c.v) return c.v.slice(); const o = []; for (let k = 0; k < c.x.length; k += 2) for (let q = 0; q < c.x[k + 1]; q++) o.push(c.u[c.x[k]]); while (o.length < G.n) o.push(null); return o; };
+  const M = abre(cols.MEDIDOR).map(String), L = abre(cols.DEV), pl = new Map(linhas.map(o => [String(o.MEDIDOR), o])), meu = new Set(), fora = new Set(DV0.ver.map(r => String(r[3])));
+  M.forEach((m, i) => { if (L[i] === lote) meu.add(m); else fora.add(m); });
+  const novos = [...pl.values()].filter(o => !meu.has(String(o.MEDIDOR)) && !fora.has(String(o.MEDIDOR))), cobre = meu.size && [...meu].filter(m => pl.has(m)).length >= meu.size / 2;
+  const fica = M.map((m, i) => L[i] !== lote || pl.has(m) || !cobre), saiu = fica.filter(x => !x).length, V = {}; let mudou = 0; const tocou = new Set();
+  G.c.forEach(c => { V[c.n] = abre(c); });
+  M.forEach((m, i) => { const o = L[i] === lote && pl.get(m); if (!o) return; for (const k in o) if (V[k] && o[k] != null && o[k] !== "" && String(V[k][i] ?? "") !== String(o[k])) { V[k][i] = o[k]; tocou.add(i); } });
+  mudou = tocou.size; if (!novos.length && !saiu && !mudou) return { novo: 0, mudou: 0, saiu: 0 };
   G.c.forEach(c => {
-    const vals = novos.map(o => o[c.n] ?? null);
-    if (vals.every(v => v == null)) { if (c.e) return; if (c.v) c.v.push(...vals); else push(c, null, K); return; }
-    if (c.e) { delete c.e; c.v = new Array(G.n).fill(null); }
-    if (c.v) c.v.push(...vals); else vals.forEach(v => push(c, v, 1));
+    const v = V[c.n].filter((_, i) => fica[i]).concat(novos.map(o => o[c.n] ?? null));
+    if (c.e && v.every(x => x == null)) return;
+    if (c.x) { c.u = []; c.x = []; const ix = new Map(); v.forEach(x => { let i = ix.get(x); if (i === undefined) { i = c.u.push(x) - 1; ix.set(x, i); } const n = c.x.length; if (n && c.x[n - 2] === i) c.x[n - 1]++; else c.x.push(i, 1); }); }
+    else { delete c.e; c.v = v; }
   });
-  G.n += K; DV = null; return K;
+  G.n += novos.length - saiu; DV = null; return { novo: novos.length, mudou, saiu };
 }
 async function bdImportaDev(f) {
   bdMsg("devol", "Lendo " + f.name + "…");
@@ -7063,15 +7109,15 @@ async function bdImportaDev(f) {
     const linhas = raw.map(r => ({ DEV: lote, CAIXA: bdCol(r, "CAIXA") || null, PALETE: bdTx(bdCol(r, "PALETE")) || null, COD_MATERIAL: bdTx(bdCol(r, "MATERIAL")) || null,
       MEDIDOR: bdTx(bdCol(r, "MEDIDORES")), "STATUS_USUÁRIO": bdTx(bdCol(r, "STATUS")) || "TRIA", SETOR: bdTx(bdCol(r, "SETOR")) || null, "ENTREGA ALMOX BCB": dia(bdCol(r, "ENTREGA")) })).filter(o => o.MEDIDOR);
     const K = bdDevAplica(lote, linhas);
-    if (!K) { bdMsg("devol", `${lote}: os ${fmt(linhas.length)} medidores já estavam na triagem. Nada mudou.`); return; }
+    if (!K.novo && !K.mudou && !K.saiu) { bdMsg("devol", `${lote}: os ${fmt(linhas.length)} medidores já estavam na triagem, com os mesmos dados. Nada mudou.`); return; }
     const at = bdHoje(); DV0.at = at; DV0.arq = f.name; mostrarPagina(true);
-    let txt = `${lote}: ${fmt(K)} medidores entraram na triagem do Lab 3C.`;
+    let txt = `${lote}: ${fmt(K.novo)} medidores entraram na triagem do Lab 3C, ${fmt(K.mudou)} foram atualizados e ${fmt(K.saiu)} saíram do lote.`;
     if (DB) {
       try {
         const por = await bdQuem(); await bdSalva("dev-" + lote.replace(" ", ""), linhas, { lote, at, arq: f.name, n: linhas.length, por });
         const m = await DB.doc("bases/devol").get(), L = m.exists ? (m.data().lotes || []) : [];
         if (!L.includes(lote)) L.push(lote);
-        await DB.doc("bases/devol").set({ lotes: L, at, arq: f.name, por, em: new Date().toISOString() }); txt += " Salvo para todos.";
+        const em = new Date().toISOString(); await DB.doc("bases/devol").set({ lotes: L, at, arq: f.name, por, em }); BD_VIU.devol = em; await bdAvisa(em); bdResumoFarol(); txt += " Salvo para todos.";
       } catch (e) { txt += " Sem permissão para salvar para os demais: vale só nesta tela."; }
     } else txt += " Vale só nesta tela (abra pelo link publicado para salvar para todos).";
     bdMsg("devol", txt);
@@ -7108,47 +7154,44 @@ async function bdImportaDatas(f) {
 }
 function dvdAplica(d) { DVD = d; DV = null; delete DV_IND.tri; delete DV_IND.ver; try { dvPrepara(); } catch (e) {} if (curId === "bases") renderBases(); else mostrarPagina(true); }
 
-/* ao abrir: usa a base salva no banco quando ela é mais nova que a do site */
-(async () => {
-  let db = null;
-  try { if (window.claude && claude.use) db = await claude.use("db"); } catch (e) {}
-  if (!db) return;
+/* base salva no banco. Vale a que foi SALVA por último (meta.em). A data do arquivo só aparece na tela: um arquivo com data antiga
+   enviado hoje é a base atual, e antes ele sumia ao reabrir a página */
+const UPD0 = { ...UPD };
+async function bdCarrega() {
+  if (!DB) return false;
+  const meta = async k => { const m = await DB.doc("bases/" + k).get(), d = m.exists ? m.data() : null; return d && (d.em || "antigo") !== BD_VIU[k] ? d : null; }, viu = (k, m) => { BD_VIU[k] = m.em || "antigo"; };
+  const vale = (m, t) => BD_EM0 && m.em ? m.em > BD_EM0 : !(parseD(m.at) < parseD(UPD0[t])); let mudou = false, falha = "";
+  const tenta = async (nm, f) => { try { if (await f()) mudou = true; } catch (e) { falha = nm; console.error(nm + ":", e); } };
+  await tenta("Base de equipes", async () => { if (!await eqCarrega()) return false; applyEquipes(); return true; });
   for (const t of ["novos", "retirados"]) {
-    try {
-      const m = await db.doc("bases/" + t).get(); if (!m.exists) continue;
-      const meta = m.data(); if (!meta.partes || parseD(meta.at) < parseD(UPD[t])) continue;
-      if (parseD(meta.at) - parseD(UPD[t]) === 0 && BDI[t].em && BDI[t].em >= meta.em) continue;
-      const rows = await (async () => { let s = ""; for (let i = 0; i < meta.partes; i++) { const d = await db.doc(`bases/${t}-${i}`).get(); s += d.data().s; } return JSON.parse(s); })();
-      bdAplicaMed(t, rows.map(a => Object.fromEntries(BD_C[t].map((c, i) => [c, a[i]]))), { at: meta.at, arq: meta.arq, por: meta.por || "", em: meta.em });
-      if (meta.obs) BD_OBS[t] = meta.obs;
-    } catch (e) {}
+    await tenta("Base anterior", async () => { const m = await meta("ant-" + t); if (!m || !vale(m.em ? m : { at: "" }, t)) return false; const L = await bdLe("ant-" + t, m); bdAnterior(t, { date: m.at, rows: L }); marcaLimpa(t); viu("ant-" + t, m); return true; });
+    await tenta("Medidores " + t, async () => { const m = await meta(t); if (!m || !m.partes || !vale(m, t)) return false;
+      const rows = await bdLe(t, m); viu(t, m); bdAplicaMed(t, rows.map(a => Object.fromEntries(BD_C[t].map((c, i) => [c, a[i]]))), { at: m.at, arq: m.arq, por: m.por || "", em: m.em }); if (m.obs) BD_OBS[t] = m.obs; return true; });
   }
   /* presos em nota: IQ09 e produção do SIGA guardadas */
-  try {
-    for (const k of ["iqnovos", "siga"]) { const m = await db.doc("bases/" + k).get(); if (!m.exists || !m.data().partes) continue;
-      const md = m.data(); let s = ""; for (let i = 0; i < md.partes; i++) s += (await db.doc(`bases/${k}-${i}`).get()).data().s; const rows = JSON.parse(s);
-      if (k === "siga") SIGA = { at: md.at, arq: md.arq, rows }; else IQN = { at: md.at, rows, m: new Map(rows.map(r => [r[0], r])) }; }
-    if (IQN) { prCalc(); mostrarPagina(true); }
-  } catch (e) { console.error("Presos em nota:", e); }
-  try {
-    const m = await db.doc("bases/devol").get();
-    if (m.exists) {
-      const have = new Set((DV0.ger.c.find(c => c.n === "DEV").u || []));
-      let mud = 0;
-      for (const lote of m.data().lotes || []) {
-        if (have.has(lote)) continue;
-        const k = "dev-" + lote.replace(" ", ""), mt = await db.doc("bases/" + k).get(); if (!mt.exists) continue;
-        let s = ""; for (let i = 0; i < mt.data().partes; i++) s += (await db.doc(`bases/${k}-${i}`).get()).data().s;
-        mud += bdDevAplica(lote, JSON.parse(s));
-      }
-      if (mud) { DV0.at = m.data().at || DV0.at; DV0.arq = m.data().arq || DV0.arq; mostrarPagina(true); }
-    }
-  } catch (e) {}
+  for (const k of ["iqnovos", "siga"]) await tenta("Presos em nota", async () => { const m = await meta(k); if (!m || !m.partes) return false; const rows = await bdLe(k, m); viu(k, m); if (k === "siga") SIGA = { at: m.at, arq: m.arq, rows }; else IQN = { at: m.at, rows, m: new Map(rows.map(r => [r[0], r])) }; return true; });
+  await tenta("Devolvidos", async () => { const m = await meta("devol"); if (!m) return false; let n = 0;
+    const tem = new Set(DV0.ger.c.find(c => c.n === "DEV").u || []);
+    for (const lote of m.lotes || []) { const k = "dev-" + lote.replace(" ", ""), mt = await meta(k); if (!mt || !mt.partes || tem.has(lote) && BD_EM0 && mt.em && mt.em <= BD_EM0) continue; const x = bdDevAplica(lote, await bdLe(k, mt)); n += x.novo + x.mudou + x.saiu; viu(k, mt); }
+    viu("devol", m); if (n) { DV0.at = m.at || DV0.at; DV0.arq = m.arq || DV0.arq; } return n > 0; });
   /* datas do Lab 3C (planilha MED.DATAS GERAL) */
-  try {
-    const m = await db.doc("bases/devdatas").get();
-    if (m.exists && m.data().partes) { const md = m.data(); let s = ""; for (let i = 0; i < md.partes; i++) s += (await db.doc(`bases/devdatas-${i}`).get()).data().s; dvdAplica({ at: md.at, arq: md.arq, por: md.por || "", rows: JSON.parse(s) }); }
-  } catch (e) { console.error("Datas do Lab 3C:", e); }
+  await tenta("Datas do Lab 3C", async () => { const m = await meta("devdatas"); if (!m || !m.partes) return false; const rows = await bdLe("devdatas", m); viu("devdatas", m); dvdAplica({ at: m.at, arq: m.arq, por: m.por || "", rows }); return true; });
+  if (mudou) { prCalc(); mostrarPagina(true); if (curId === "bases") renderBases(); }
+  if (falha) throw new Error(falha); return mudou;
+}
+/* tira as marcas "entrou/piorou/melhorou" antes de comparar com outra base */
+function marcaLimpa(t) { SETS[t].forEach(r => { r.fl = r.fl.filter(f => !["novo", "pior", "melhor"].includes(f)); delete r.prevSt; delete r.mov; }); marcaMov(t); }
+/* a cada minuto (e ao voltar para a página) pergunta se alguém enviou base nova */
+let bdIndo = null;
+function bdConfere() {
+  return bdIndo || (bdIndo = (async () => { try { const v = await DB.doc("bases/versao").get(), em = v.exists ? v.data().em : ""; if (em && em !== bdVer) { const novo = await bdCarrega(); bdVer = em; if (novo) toast("A base foi atualizada: a tela já mostra os dados novos."); } return true; } catch (e) { return false; } finally { bdIndo = null; } })());
+}
+window.BD_PRONTA = (async () => {
+  try { if (!DB && window.claude && claude.use) DB = await claude.use("db"); } catch (e) {}
+  if (!DB) return;
+  try { const v = await DB.doc("bases/versao").get(); await bdCarrega(); bdVer = v.exists ? v.data().em : ""; } catch (e) { toast("Não consegui baixar toda a base atual (" + (e.message || e) + "). Recarregue a página antes de usar os números."); }
+  const pode = () => { const a = document.activeElement; return !document.hidden && innerWidth > 0 && !(a && a.matches("input,select,textarea")); };
+  setInterval(() => { if (pode()) bdConfere(); }, 60000); document.addEventListener("visibilitychange", () => { if (pode()) bdConfere(); });
 })();
 
 /* exportar */
@@ -7169,8 +7212,8 @@ const BD_EXP = {
   presos: () => exportPresos(),
   devol: () => { DVF.sub = "tri"; dvPrepara(); return dvExporta(); },
   devdatas: () => DVD ? bdXlsx("datas-lab3c", "MED.DATAS GERAL", [DVD_H].concat(DVD.rows.map(r => r.map((v, i) => (i === 6 || i === 11) && typeof v === "number" ? dvFdt(v) : v ?? "")))) : toast("Nenhuma planilha de datas do Lab 3C carregada."),
-  equipes: () => bdXlsx("base-de-equipes", "BASE DE EQUIPE ATUAL", [["Depósito", "Denominação depósito", "PROCESSO", "CHAPA CGB", "Equipe", "C.CUSTO", "SEÇÃO", "SUPERVISOR", "COORDENADOR", "GERENTE", "SITUAÇÃO"]]
-    .concat(EQUIPES.map(e => [e.d, e.dn, e.p, e.c, e.eq, e.cc, e.sec, e.sup, e.coord, e.ger, e.sit])))
+  equipes: () => bdXlsx("base-de-equipes", "BASE DE EQUIPE ATUAL", [["Depósito", "Denominação depósito", "PROCESSO", "CHAPA CGB", "Equipe", "C.CUSTO", "SEÇÃO", "SUPERVISOR", "COORDENADOR", "GERENTE", "SITUAÇÃO", "ORIGEM"]]
+    .concat(EQUIPES.map(e => [e.d, e.dn, e.p, e.c, e.eq, e.cc, e.sec, e.sup, e.coord, e.ger, e.sit, e.o === "B" ? "Base de equipes" : "Lista de depósitos"].map(v => v === undefined || v === "0" ? "" : v))))
 };
 const BD_IMP = { novos: f => bdImportaMed("novos", f), retirados: f => bdImportaMed("retirados", f), presos: async f => { bdMsg("presos", "Lendo " + f.name + "…"); await importPresos(f); bdMsg("presos", $("pr-msg").textContent); }, devol: bdImportaDev, devdatas: bdImportaDatas, equipes: async f => { bdMsg("equipes", "Lendo " + f.name + "…"); await importEquipes(f); bdMsg("equipes", $("eq-msg").textContent); } };
 
@@ -7188,7 +7231,7 @@ function renderBases() {
     { k: "presos", cor: "#B92454", ic: "nota", nm: "Presos em nota", arq: "Produção do SIGA", aba: "aba Banco, ou modelo de tratativa", n: PRESOS.length, u: "notas", at: pd.length ? pd.at(-1).split("-").reverse().join("/") : "", ex: pd.length ? `Período ${pd[0].split("-").reverse().join("/")} a ${pd.at(-1).split("-").reverse().join("/")}` : "" },
     { k: "devol", cor: "#7B4BD6", ic: "retirados", nm: "Devolvidos ao Lab 3C", arq: "MED. DEV. NN - GERAL", aba: "aba MED.DEV.NN GERAL", n: dvN, u: "em triagem", at: DV0.at, ex: `Último lote: ${esc(lotes.at(-1) || "—")} · arquivo ${esc(DV0.arq)}` },
     { k: "devdatas", cor: "#1F7A9E", ic: "lista", nm: "Datas do Lab 3C", arq: "MED.DATAS GERAL", aba: "1ª aba", n: DVD ? DVD.rows.length : 0, u: "medidores com data", at: DVD ? DVD.at : "", ex: DVD ? `Recebimento no Lab 3C · ${fmt(DVF.dvdN || 0)} ligados aos devolvidos · arquivo ${esc(DVD.arq)}` : "Data de recebimento no Lab 3C de cada medidor devolvido: completa a tela de devolvidos" },
-    { k: "equipes", cor: "#12A38A", ic: "lista", nm: "Depósitos e equipes", arq: "BASE DE EQUIPE ATUAL", aba: "abas BASE DE EQUIPE ATUAL e DEPOSITO", n: EQUIPES.length, u: "depósitos", at: equipesAt, ex: "Liga cada depósito à equipe, supervisor e coordenador. Só envie quando mudar equipe ou depósito." }
+    { k: "equipes", cor: "#12A38A", ic: "lista", nm: "Depósitos e equipes", arq: "BASE DE EQUIPE ATUAL", aba: "ou a lista de depósitos do Power BI", n: EQUIPES.length, u: "depósitos", at: equipesAt, ex: "Liga cada depósito à equipe, supervisor e coordenador. O envio substitui o cadastro: depósito que não vier na planilha sai do site e fica no histórico." }
   ];
   el.innerHTML = `<article class="bd-c bd-tudo" style="--bc:#B92454">
       <div class="bd-h"><span class="bd-ic">${ico("box")}</span><div><h3>Atualização rápida</h3><p>Envie a <b>ANÁLISE</b> de novos e a de retirados, com a <b>IQ09</b> dentro ou em arquivo separado. Pode escolher vários arquivos de uma vez, inclusive a produção do <b>SIGA</b>.</p></div></div>
@@ -7212,7 +7255,7 @@ function renderBases() {
 document.addEventListener("click", e => {
   const i = e.target.closest("[data-bdimp]"), x = e.target.closest("[data-bdexp]");
   if (i) { const f = $("bd-file"); f.dataset.k = i.dataset.bdimp; f.accept = ".xlsx,.xls"; f.click(); }
-  if (x) BD_EXP[x.dataset.bdexp]();
+  if (x) (async () => { if (DB && !await bdConfere()) return toast("Sem conexão para conferir a base atual. Tente exportar de novo."); BD_EXP[x.dataset.bdexp](); })();
   if (e.target.closest("[data-bdtudo]")) $("bd-varios").click();
 });
 document.addEventListener("change", e => { if (e.target.id !== "bd-varios") return; const fs = [...e.target.files]; e.target.value = ""; if (fs.length) bdImportaTudo(fs); });
@@ -7226,13 +7269,19 @@ document.addEventListener("change", e => {
 const BD_OBSAB = new Set(), BD_OBSMIN = new Set();
 function bdObsLista() {
   const tipo = t => t === "novos" ? "Novo" : "Retirado", L = [];
+  const semDp = t => SETS[t].filter(r => !r.eqInfo).map(r => [r.serie, r.dep, r.equipe, r.base]);
   const com = (fl) => ["novos", "retirados"].flatMap(t => SETS[t].filter(r => r.fl.includes(fl)).map(r => [t, r]));
-  L.push({ k: "nsd", t: "r", tit: "Medidores novos sem depósito na base de Depósitos", sub: "Continuam no site em Cadastro fora do padrão. Cadastre o depósito na base de equipes ou corrija o depósito no sistema.", cols: ["Medidor", "Depósito", "Denominação", "Base na planilha"], rows: BD_OBS.novos.semDep });
+  L.push({ k: "nsd", t: "r", tit: "Medidores novos sem depósito na base de Depósitos", sub: "Continuam no site em Cadastro fora do padrão. Cadastre o depósito na base de equipes ou corrija o depósito no sistema.", cols: ["Medidor", "Depósito", "Denominação", "Base na planilha"], rows: semDp("novos") });
   L.push({ k: "nsf", t: "r", tit: "Medidores novos sem faixa de prazo", sub: "A planilha trouxe NÃO MAPEADO em TEMPO_INTERVALO_RECEB: ficaram fora do site.", cols: ["Medidor", "Depósito", "Denominação", "Dias"], rows: BD_OBS.novos.semFaixa });
-  L.push({ k: "rsd", t: "r", tit: "Medidores retirados sem depósito na base de Depósitos", sub: "Continuam no site em Cadastro fora do padrão. Cadastre o depósito na base de equipes ou corrija o depósito no sistema.", cols: ["Medidor", "Depósito", "Denominação", "Base na planilha"], rows: BD_OBS.retirados.semDep });
+  L.push({ k: "rsd", t: "r", tit: "Medidores retirados sem depósito na base de Depósitos", sub: "Continuam no site em Cadastro fora do padrão. Cadastre o depósito na base de equipes ou corrija o depósito no sistema.", cols: ["Medidor", "Depósito", "Denominação", "Base na planilha"], rows: semDp("retirados") });
   const eqC = {}; EQUIPES.forEach(e => { const k = TN(e.d); if (k) eqC[k] = (eqC[k] || 0) + 1; });
   L.push({ k: "eqd", t: "r", tit: "Depósitos repetidos na base de equipes", sub: "O mesmo depósito aparece em mais de uma linha: o site usa só uma delas.", cols: ["Depósito", "Linhas"], rows: Object.entries(eqC).filter(([, n]) => n > 1).map(([d, n]) => [d, n]) });
-  L.push({ k: "cad", t: "a", tit: "Cadastro incompleto no depósito", sub: "Sem base ou processo, ou supervisor/coordenador como PLA ou DEMITIDO.", cols: ["Tipo", "Medidor", "Depósito", "Base", "Processo", "Supervisor", "Coordenador"], rows: com("cad").map(([t, r]) => [tipo(t), r.serie, r.dep, r.base, r.proc, r.sup, r.coord]) });
+  const qtM = {}; ["novos", "retirados"].forEach(t => SETS[t].forEach(r => { const k = TN(r.dep); qtM[k] = (qtM[k] || 0) + 1; }));
+  L.push({ k: "eqs", t: "a", tit: "Depósitos sem supervisor na base de equipes atual", sub: "O depósito existe, mas não está na aba BASE DE EQUIPE ATUAL. Inclua nela o supervisor e o coordenador de agora e envie a planilha.", cols: ["Depósito", "Denominação", "Eletricista", "Base", "Processo", "Medidores no site"], rows: EQUIPES.filter(e => !eqCheio(e.sup)).map(e => [e.d, e.dn, e.eq, e.sec, e.p, qtM[e.d] || 0]).sort((a, b) => b[5] - a[5]) });
+  if (EQ_LISTA) { const LI = new Map(EQ_LISTA.L.map(x => [x[0], x])), z = v => eqBase(v).replace(" MIRIM", "");
+    L.push({ k: "eql", t: "a", tit: "Base de equipes diferente da lista de depósitos do Power BI", sub: "O site usa a BASE DE EQUIPE ATUAL. Confira qual das duas está certa.", cols: ["Depósito", "Equipe na base", "Equipe na lista", "Base na base de equipes", "Base na lista"], rows: EQUIPES.filter(e => e.o === "B").map(e => { const x = LI.get(e.d); return !x ? [e.d, e.eq, "não está na lista", e.sec, ""] : TN(x[2]) !== TN(e.eq) || z(x[3]) !== z(e.sec) ? [e.d, e.eq, x[2], e.sec, x[3]] : null; }).filter(Boolean) }); }
+  L.push({ k: "eqh", t: "i", tit: "Depósitos que saíram do cadastro (histórico)", sub: "Não valem mais: ficam guardados só para consulta e não entram em filtro, tela ou exportação.", cols: ["Depósito", "Equipe", "Supervisor anterior", "Coordenador anterior", "Saiu em"], rows: EQ_HIST.map(e => [e.d, e.eq, e.sup, e.coord, e.saiu || "–"]) });
+  L.push({ k: "cad", t: "a", tit: "Cadastro incompleto no depósito", sub: "Sem base ou processo, sem supervisor ou coordenador na base de equipes atual, ou com PLA ou DEMITIDO no lugar do nome.", cols: ["Tipo", "Medidor", "Depósito", "Base", "Processo", "Supervisor", "Coordenador"], rows: com("cad").map(([t, r]) => [tipo(t), r.serie, r.dep, r.base, r.proc, r.sup, r.coord]) });
   L.push({ k: "fora", t: "a", tit: "Medidores com equipe de férias, afastada ou desligada", sub: "O depósito está com uma equipe que não está ativa na base de equipes.", cols: ["Tipo", "Medidor", "Depósito", "Equipe", "Situação", "Supervisor"], rows: com("fora").map(([t, r]) => [tipo(t), r.serie, r.dep, r.equipe, sitLbl(r.sit), r.sup]) });
   L.push({ k: "srec", t: "a", tit: "Medidores novos sem data de recebimento", sub: "Sem DATA_RECEBIMENTO na planilha: os dias contam da saída da Amara.", cols: ["Medidor", "Depósito", "Equipe", "Saída da Amara"], rows: SETS.novos.filter(r => !r.receb).map(r => [r.serie, r.dep, r.equipe, r.saida]) });
   /* devolvidos: data de entrega muito longe das demais do mesmo lote */
@@ -7249,7 +7298,7 @@ function bdObsLista() {
   const iqL = k => (BD_OBS.novos[k] || []).concat(BD_OBS.retirados[k] || []);
   L.push({ k: "iqd", t: "i", tit: "Mudaram de depósito pela IQ09 (SAP)", sub: "A IQ09 é mais atual que o Power BI: o site já usa o depósito da IQ09. Confira se a equipe certa está com o medidor.", cols: ["Tipo", "Medidor", "Depósito no Power BI", "Depósito na IQ09", "Modificado em"], rows: iqL("iqDep") });
   L.push({ k: "iqi", t: "i", tit: "Saíram da conta: instalados na IQ09", sub: "Medidor instalado e sem depósito ligado: já regularizado no SAP.", cols: ["Tipo", "Medidor", "Depósito no Power BI", "Situação na IQ09"], rows: iqL("iqInst") });
-  L.push({ k: "iqid", t: "a", tit: "Instalados que ainda têm depósito ligado", sub: "A IQ09 mostra INST, mas o medidor continua no depósito de um eletricista: não está regularizado.", cols: ["Tipo", "Medidor", "Depósito", "Equipe", "Supervisor", "Coordenador"], rows: iqL("iqInstDep") });
+  L.push({ k: "iqid", t: "a", tit: "Instalados que ainda têm depósito ligado", sub: "A IQ09 mostra INST, mas o medidor continua no depósito de um eletricista: não está regularizado.", cols: ["Tipo", "Medidor", "Depósito", "Equipe", "Supervisor", "Coordenador"], rows: iqL("iqInstDep").map(x => { const e = EQUIPES.find(q => q.d === TN(x[2])) || {}; return [x[0], x[1], x[2], e.eq || "", e.sup || "", e.coord || ""]; }) });
   L.push({ k: "iqsd", t: "a", tit: "Sem depósito na IQ09 e não instalados", sub: "Continuam no site com o depósito da planilha. Confira no SAP onde está o medidor.", cols: ["Tipo", "Medidor", "Depósito na planilha", "Status sistema", "Status usuário"], rows: iqL("iqSemDep") });
   L.push({ k: "iqn", t: "a", tit: "Estão na IQ09, mas não na ANÁLISE", sub: "O SAP mostra o medidor em estoque e a planilha não tem a linha dele: não entra na conta até ser incluído na ANÁLISE.", cols: ["Tipo", "Medidor", "Depósito", "Status sistema", "Status usuário"], rows: iqL("iqNova") });
   if (PRV) {
@@ -7286,11 +7335,12 @@ document.addEventListener("click", e => {
 
 
 /* Central de Indicadores: o cartão da Visão geral lê este resumo (coleção fm, documento resumo) */
-function bdResumoFarol() {
+function bdResumoFarol(atual) {
   if (typeof FM_FAROL === "undefined") return;
   const c = count(SETS.novos.filter(x => !x.emNota)), r = count(SETS.retirados); /* igual ao painel: instalados em nota (presos) ficam fora */
-  fetch("/api/doc?c=fm", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: "resumo", dados: { v: 3, at: UPD.novos, novos: { tot: c.tot, D: c.D, A: c.A, C: c.C, F: c.F }, retirados: { tot: r.tot, D: r.D, A: r.A, C: r.C, F: r.F }, presos: PRESOS.length, devol: DV0.ger.n } }) }).catch(() => {});
+  const d = { v: 3, at: UPD.novos, novos: { tot: c.tot, D: c.D, A: c.A, C: c.C, F: c.F }, retirados: { tot: r.tot, D: r.D, A: r.A, C: r.C, F: r.F }, presos: PRESOS.length, devol: DV0.ger.n };
+  const t = x => JSON.stringify([x.v, x.at, x.novos && [x.novos.tot, x.novos.D, x.novos.A, x.novos.C, x.novos.F], x.retirados && [x.retirados.tot, x.retirados.D, x.retirados.A, x.retirados.C, x.retirados.F], x.presos, x.devol]); if (atual && t(atual) === t(d)) return;
+  fetch("/api/doc?c=fm", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: "resumo", dados: d }) }).catch(() => {});
 }
 
 window.BD_OK = true;
@@ -7606,7 +7656,7 @@ const FM_DADOS_EM = ${js(m.dados.at || "")};`;
       try { new window.parent.MutationObserver(temaCentral).observe(window.parent.document.documentElement, { attributes: true, attributeFilter: ["data-tema"] }); } catch (e) {}
       document.getElementById("fm-carga").hidden = true;
       /* quem pode editar mantém em dia o resumo do cartão da Visão geral */
-      if (window.FM_EDITA) api("/api/doc?c=fm&id=resumo").then(r => { if (!r.existe || r.dados.at !== UPD.novos || r.dados.v !== 3) bdResumoFarol(); }).catch(() => {});
+      if (window.FM_EDITA && window.BD_PRONTA) window.BD_PRONTA.then(() => api("/api/doc?c=fm&id=resumo")).then(r => bdResumoFarol(r.existe ? r.dados : null)).catch(() => {}); /* só depois de carregar a base atual: antes gravava no cartão os números antigos */
       window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (!/^(novos-|retirados-)?(painel|materiais|lista|presos|devol|bases|guia)$/.test(v)) history.replaceState(null, "", "#painel"); });
     } catch (e) { msg("Não foi possível abrir: " + (e.message || e)); }
   })();
