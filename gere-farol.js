@@ -144,10 +144,10 @@
   }
   const resumoManual = m => pl(m.z.ok, 'serviço manual', 'serviços manuais') + ', de ' + dSem(m.de) + ' a ' + dSem(m.ate);
   async function importaManual(arq) {
-    const msg = t => { if (el('ge-mmsg')) el('ge-mmsg').textContent = t; }; msg('Lendo “' + arq.name + '”…'); await new Promise(r => setTimeout(r, 60));
+    const msg = t => avisa('man', t); msg('Lendo “' + arq.name + '”…'); await new Promise(r => setTimeout(r, 60));
     try {
       if (typeof XLSX === 'undefined') throw new Error('O leitor de Excel ainda está carregando. Tente de novo em instantes.');
-      const m = leManual(XLSX.read(await arq.arrayBuffer(), { type: 'array' })), z = m.z; await salvaManual(m, arq.name, q => msg('Salvando ' + q.slice(5) + '/' + q.slice(0, 4) + '…')); toast('Serviços manuais atualizados.');
+      const m = leManual(XLSX.read(await arq.arrayBuffer(), { type: 'array' })), z = m.z; await salvaManual(m, arq.name, q => msg('Salvando ' + q.slice(5) + '/' + q.slice(0, 4) + '…')); msg(resumoManual(m) + '. Salvo para todos.'); toast('Serviços manuais atualizados.');
       const li = [z.rep && pl(z.rep, 'resposta repetida contada', 'respostas repetidas contadas') + ' uma vez', z.tarde && pl(z.tarde, 'hora da tarde digitada', 'horas da tarde digitadas') + ' como madrugada (03:50 virou 15:50)', z.inv && pl(z.inv, 'serviço', 'serviços') + ' com a hora final igual ou antes da inicial: o serviço conta, o tempo não', z.semH && pl(z.semH, 'serviço', 'serviços') + ' sem hora: conta o serviço, não o horário'].filter(Boolean);
       janela('Serviços manuais atualizados', '<p class="dt-f">' + resumoManual(m) + '.</p>' + (li.length ? '<ul class="ge-ul">' + li.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '') + (m.ruim.length ? '<h5 class="ap-h5">' + pl(m.ruim.length, 'linha ficou de fora', 'linhas ficaram de fora') + '</h5><p class="ge-nt">Corrija na planilha do formulário e envie de novo.</p><ul class="ge-ul">' + m.ruim.slice().reverse().slice(0, 40).map(x => '<li><b>Linha ' + x[0] + '</b>: ' + esc(x[1]) + '</li>').join('') + '</ul>' : ''));
     } catch (e) { msg('Não foi possível enviar: ' + e.message); }
@@ -158,15 +158,15 @@
   const horaDe = t => new Date(t).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const sigaAte = () => ULT && DIAS[ULT] ? 'SIGA até <b>' + dSem(ULT) + '</b>' + (DIAS[ULT].em ? ', enviado em ' + horaDe(DIAS[ULT].em) : '') + '. A tela se atualiza sozinha.' : '';
   async function enviaSiga(arq) {
-    const msg = t => { if (el('ge-smsg')) el('ge-smsg').textContent = t; }, bt = sec.querySelector('[data-ge="impSiga"]'); msg('Lendo “' + arq.name + '”…'); if (bt) bt.disabled = true; enviando = true; await new Promise(r => setTimeout(r, 60));
+    const msg = t => avisa('siga', t); msg('Lendo “' + arq.name + '”…'); enviando = true; await new Promise(r => setTimeout(r, 60));
     try {
       if (typeof XLSX === 'undefined') throw new Error('o leitor de Excel ainda está carregando. Tente de novo em instantes.');
       if (/COI|OBRAS|MA-MAN|-MAN/i.test(arq.name)) throw new Error('este arquivo não é da fiscalização. Escolha o relatório FIS.');
       const b = await X.lerFis(arq), d = hoje(), L = b && b.dias[d]; if (!b) throw new Error('não encontrei as colunas do SIGA neste arquivo.');
       if (!L) { const o = Object.keys(b.dias).sort(); throw new Error('o arquivo não tem atividades de hoje (' + dSem(d) + ')' + (o.length ? '. Ele é de ' + dSem(o[0]) + (o.length > 1 ? ' a ' + dSem(o[o.length - 1]) : '') : '') + '.'); }
       msg('Salvando ' + pl(L.length, 'atividade', 'atividades') + '…'); await api('gere-siga', { body: { data: d, arquivo: arq.name, cols: b.cols, linhas: L } });
-      enviando = false; await confere(true); toast('SIGA de hoje atualizado: ' + pl(L.length, 'atividade', 'atividades') + '.');
-    } catch (e) { msg('Não foi possível enviar: ' + e.message); if (bt) bt.disabled = false; }
+      enviando = false; await confere(true); msg('SIGA de hoje atualizado: ' + pl(L.length, 'atividade', 'atividades') + '.'); toast('SIGA de hoje atualizado.');
+    } catch (e) { msg('Não foi possível enviar: ' + e.message); }
     enviando = false;
   }
   /* a cada 30 s pergunta o que mudou e baixa só aqueles dias. Espera se a pessoa está com uma janela aberta ou digitando, e para depois de 15 min sem uso */
@@ -193,7 +193,25 @@
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(v => window.addEventListener(v, () => { const p = Date.now() - usoEm > 9e5; usoEm = Date.now(); if (p) confere(); }, { passive: true }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { usoEm = Date.now(); confere(); } });
   setInterval(confere, 30000);
-  const barraManual = () => foto ? '' : '<div class="ge-ac ge-mb">' + (podeEditar() ? '<button type="button" class="btn primary" data-ge="impSiga" title="Relatório FIS de hoje, baixado do SIGA em Excel ou CSV. Pode enviar quantas vezes quiser: o último substitui o anterior">' + svg(IC.up) + 'Atualizar SIGA de hoje</button><input type="file" id="ge-sarq" accept=".xlsx,.xls,.csv" hidden>' : '') + '<span class="ge-nt" id="ge-smsg" role="status">' + sigaAte() + '</span></div><div class="ge-ac ge-mb">' + (podeEditar() ? '<button type="button" class="btn" data-ge="impMan" title="Planilha do formulário SERVIÇOS MANUAIS, baixada em Excel. Pode enviar inteira: não duplica">' + svg(IC.up) + 'Enviar serviços manuais</button><input type="file" id="ge-marq" accept=".xlsx,.xlsm,.xls" hidden>' : '') + '<span class="ge-nt" id="ge-mmsg" role="status">' + (MANI && MANI.ate ? 'Serviços manuais até <b>' + dSem(MANI.ate) + '</b>, enviados em ' + new Date(MANI.em).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Serviços manuais ainda não enviados.') + '</span></div>';
+  const barraManual = () => foto ? '' : '<p class="ge-nt ge-sit" role="status">' + sigaAte() + (MANI && MANI.ate ? ' Serviços manuais até <b>' + dSem(MANI.ate) + '</b>, enviados em ' + horaDe(MANI.em) + '.' : ' Serviços manuais ainda não enviados.') + '</p>';
+
+  /* ---------- envio das bases da GERE: cartões na tela Atualizar com o SIGA ---------- */
+  const envG = el('envGere'), avisa = (k, t) => { if (envG && X.envio) X.envio.msg(envG, k, t); };
+  async function situaEnvio() {
+    try {
+      const v = await api('gere-versao?de=' + mais(hoje(), -20)), u = Object.keys(v.dias).sort().pop(), h = t => horaDe(String(t).split('|').sort().pop().replace(' ', 'T').replace(/\+00(:00)?$/, 'Z'));
+      X.envio.st(envG, 'siga', u ? 'SIGA até ' + dSem(u) + ' · enviado em ' + h(v.dias[u]) : 'Nenhum dia enviado ainda'); X.envio.st(envG, 'man', v.manual ? 'Último envio em ' + h(v.manual) : 'Ainda não enviada'); X.envio.st(envG, 'fal', v.faltas ? 'Última gravação em ' + h(v.faltas) : 'Ainda não enviada');
+    } catch (e) { /* sem a situação, o envio continua funcionando */ }
+  }
+  function pintaEnvio() {
+    if (!envG || !X.envio) return; const q = podeEditar() ? X.ehAdm() ? 'a' : 'c' : ''; envG.hidden = !q; if (!q) { envG.dataset.q = ''; envG.innerHTML = ''; return; }
+    if (envG.dataset.q !== q) {
+      envG.dataset.q = q; const c = X.envio.card;
+      envG.innerHTML = '<div class="phd"><h3>GERE · Equipes em Campo</h3><small>cada cartão salva na hora, para todos</small></div><div class="ba-g">' + c({ k: 'siga', t: 'SIGA de hoje', a: 'Relatório FIS do dia. Pode enviar quantas vezes quiser: o último substitui o anterior', x: '.xlsx,.xls,.csv', p: 1 }) + c({ k: 'man', t: 'Serviços manuais', a: 'Planilha SERVIÇOS MANUAIS, inteira: não duplica', x: '.xlsx,.xlsm,.xls', p: 1 }) + (q === 'a' ? c({ k: 'fal', t: 'Planilha de faltas', a: 'Planilha FALTAS, aba JUSTIFICATIVAS: não duplica', x: '.xlsx,.xlsm,.xls', p: 1 }) : '') + '</div>';
+    }
+    situaEnvio();
+  }
+  if (envG && X.envio) { X.envio.liga(envG, async (k, fs) => { await ({ siga: enviaSiga, man: importaManual, fal: importa })[k](fs[0]); situaEnvio(); }); document.addEventListener('farol:envios', pintaEnvio); }
 
   /* ---------- cadastro único das equipes (o que já existe no site) ---------- */
   let CADK = '', BASE_COD = {}, SUP_BASE = {};
@@ -519,7 +537,7 @@
   function indisp(L) {
     const c = conta(L), O = L.filter(x => x.oc), parc = O.filter(x => !x.perdeu && x.serv && (x.oc.g === 'FALTA' || x.oc.g === 'IND')).length, col = fisF().length;
     const id = new Set(), comNome = O.filter(x => x.oc.man.filter(m => { if (m.c) id.add(m.ch || m.c); return m.c; }).length).length, per = c.falta + c.indisp, pla = O.filter(x => x.oc.g === 'PLA').length, cq = c.prev ? Math.round(per / c.prev * 100) : 0, cf = per ? Math.round(cq * c.falta / per) : 0, ci = cq - cf, planilha = Object.values(JUST).map(d => d.arqEm).filter(Boolean).sort().pop();
-    return (podeEditar() ? '<div class="ge-ac"><button type="button" class="btn primary" data-ge="lanca">' + svg(IC.cal) + 'Lançar falta ou ocorrência</button>' + (X.ehAdm() ? '<button type="button" class="btn" data-ge="importa" title="Só para o histórico. As faltas novas são lançadas aqui no site">' + svg(IC.up) + 'Enviar planilha de faltas (histórico)</button><input type="file" id="ge-arq" accept=".xlsx,.xlsm,.xls" hidden>' : '') + '<span class="ge-nt" id="ge-msg">' + (planilha ? 'Histórico da planilha enviado em ' + new Date(planilha).toLocaleString('pt-BR') : 'Mostrando o que está no SIGA e o que foi lançado aqui.') + '</span></div>' : '') +
+    return (podeEditar() ? '<div class="ge-ac"><button type="button" class="btn primary" data-ge="lanca">' + svg(IC.cal) + 'Lançar falta ou ocorrência</button>' + '<span class="ge-nt">' + (planilha ? 'Histórico da planilha enviado em ' + new Date(planilha).toLocaleString('pt-BR') : 'Mostrando o que está no SIGA e o que foi lançado aqui.') + '</span></div>' : '') +
       '<div class="gcs i">' +
       cart('h', 'Indisponibilidade total', '<div class="gc-cw"><div class="gc-c" aria-hidden="true">' + Array.from({ length: 100 }, (_, i) => '<i' + (i < cf ? ' class="f"' : i < cf + ci ? ' class="d"' : '') + '></i>').join('') + '</div><div><strong>' + perc(per, c.prev) + '</strong><p>' + num(per) + ' de ' + num(c.prev) + ' dias de equipe previstos</p><p class="gc-lg"><span><i class="f"></i>falta</span><span><i class="d"></i>indisponível</span></p></div></div>', 'tudo|') +
       cart('', 'Faltas e indisponíveis', '<div class="gc-v"><span><strong style="color:var(--nao)">' + num(c.falta) + '</strong>' + (c.falta === 1 ? 'falta' : 'faltas') + '<small>' + mq(COR.falta) + perc(c.falta, c.prev) + '</small></span><span><strong style="color:var(--par)">' + num(c.indisp) + '</strong>' + (c.indisp === 1 ? 'indisponível' : 'indisponíveis') + '<small>' + mq(COR.ind) + perc(c.indisp, c.prev) + '</small></span></div><div class="gc-f">' + (c.falta ? '<i style="flex:' + c.falta + ';background:' + COR.falta + '"></i>' : '') + (c.indisp ? '<i style="flex:' + c.indisp + ';background:' + COR.ind + '"></i>' : '') + '</div>' + par('Equipes com falta', num(new Set(O.filter(x => x.perdeu && x.oc.g === 'FALTA').map(x => x.r)).size)), 'tudo|') +
@@ -1223,14 +1241,14 @@
     throw new Error('A aba precisa ter as colunas PREFIXOS, DATA e JUSTIFICATIVAS preenchidas.');
   }
   async function importa(arq) {
-    const msg = t => { if (el('ge-msg')) el('ge-msg').textContent = t; };
+    const msg = t => avisa('fal', t);
     msg('Lendo “' + arq.name + '”… arquivos grandes podem levar alguns segundos.'); await new Promise(r => setTimeout(r, 60));
     try {
       if (typeof XLSX === 'undefined') throw new Error('O leitor de Excel ainda está carregando. Tente de novo em instantes.');
       const { out, rep, inv } = leJust(await arq.arrayBuffer()), M = {}; for (const k in out) { const m = k.split('|')[1].slice(0, 7); (M[m] = M[m] || {})[k] = out[k]; }
       const ms = Object.keys(M).sort();
       for (const m of ms) { msg('Salvando ' + m.slice(5) + '/' + m.slice(0, 4) + '…'); await gravaMes(m, d => { for (const k in d.itens) if (d.itens[k].o === 'P') delete d.itens[k]; Object.assign(d.itens, M[m]); d.arq = arq.name; d.arqEm = new Date().toISOString(); }); }
-      desenha(); msg(pl(Object.keys(out).length, 'justificativa salva', 'justificativas salvas') + ', de ' + ms[0].slice(5) + '/' + ms[0].slice(0, 4) + ' a ' + ms[ms.length - 1].slice(5) + '/' + ms[ms.length - 1].slice(0, 4) + (rep ? ' · ' + pl(rep, 'repetida contada', 'repetidas contadas') + ' uma vez' : '') + (inv ? ' · ' + pl(inv, 'linha incompleta ignorada', 'linhas incompletas ignoradas') : '') + '.');
+      if (carregado) desenha(); msg(pl(Object.keys(out).length, 'justificativa salva', 'justificativas salvas') + ', de ' + ms[0].slice(5) + '/' + ms[0].slice(0, 4) + ' a ' + ms[ms.length - 1].slice(5) + '/' + ms[ms.length - 1].slice(0, 4) + (rep ? ' · ' + pl(rep, 'repetida contada', 'repetidas contadas') + ' uma vez' : '') + (inv ? ' · ' + pl(inv, 'linha incompleta ignorada', 'linhas incompletas ignoradas') : '') + '.');
     } catch (e) { msg('Não foi possível enviar: ' + e.message); }
   }
   function baixa(nome, aba, A) { if (typeof XLSX === 'undefined') return toast('O Excel ainda está carregando.'); const ws = XLSX.utils.aoa_to_sheet(A), wb = XLSX.utils.book_new(); ws['!cols'] = A[0].map((h, i) => ({ wch: Math.min(40, Math.max(10, ...A.slice(0, 200).map(l => String(l[i] == null ? '' : l[i]).length + 2))) })); XLSX.utils.book_append_sheet(wb, ws, aba); XLSX.writeFile(wb, nome + ' ' + F.de + ' a ' + F.ate + '.xlsx'); }
@@ -1440,7 +1458,7 @@
   }
   function valores() {
     const M = svDados(), ms = svMeses(), nf = M.E.length, tt = M.vp + M.vfl; if (!ms.includes(mesC)) mesC = ms[ms.length - 1]; const im = ms.indexOf(mesC), mb = (k, s, t) => '<button type="button" class="btn sm" data-ge="mesC" data-v="' + (ms[k] || '') + '"' + (ms[k] ? '' : ' disabled') + ' aria-label="' + t + '">' + s + '</button>';
-    const imp = podeEditar() && !foto ? '<div class="ge-ac"><button type="button" class="btn" data-ge="lanca">' + svg(IC.cal) + 'Lançar falta ou ocorrência</button>' + (X.ehAdm() ? '<button type="button" class="btn" data-ge="importa" title="Planilha FALTAS, aba JUSTIFICATIVAS. Pode enviar quantas vezes quiser: não duplica">' + svg(IC.up) + 'Enviar planilha de faltas</button><input type="file" id="ge-arq" accept=".xlsx,.xlsm,.xls" hidden>' : '') + '<span class="ge-nt" id="ge-msg"></span></div>' : '';
+    const imp = podeEditar() && !foto ? '<div class="ge-ac"><button type="button" class="btn" data-ge="lanca">' + svg(IC.cal) + 'Lançar falta ou ocorrência</button>' + '</div>' : '';
     const cal = '<div class="dcard">' + cab('cal', Q_VC, 'Equipes GERE · ' + mesN(mesC) + ' · clique no dia para ver as equipes', ms.length > 1 ? mb(im - 1, '‹', 'Mês anterior') + '<b class="ge-dia">' + mesN(mesC) + '</b>' + mb(im + 1, '›', 'Próximo mês') : '') + svCal(M) + '</div>';
     if (!M.vf) return '<div class="ge-av" role="status">' + svg(IC.al) + '<p><b>Falta cadastrar o valor da falta.</b> Sem ele, a tela mostra só a quantidade de faltas.</p>' + (X.ehAdm() ? '<button type="button" class="btn sm" data-ge="svcfg">Cadastrar valor</button>' : '') + '</div>' + imp + cal;
     const G = Object.entries(agrupa(M.D, x => x[alvoS])).map(([q, l]) => ({ q, p: M.soma(l, 'vp'), f: M.soma(l, 'vf'), np: l.filter(y => y.p).length, nf: l.filter(y => y.f).length })).filter(x => x.p + x.f).sort((a, b) => b.p - a.p || a.f - b.f), mG = Math.max(1, ...G.map(x => x.p + x.f)), eqB = Object.fromEntries(Object.entries(agrupa(M.D.filter(y => y.p || y.f), y => y[alvoS])).map(([q, l]) => [q, [...new Set(l.map(y => y.r))]]));
@@ -1511,7 +1529,7 @@
     apeq: linhaEquipe, modoA: v => { modoA = v; desenha(); }, alvoL: v => { alvoL = v; desenha(); }, perL: v => { perL = v; desenha(); }, xa: () => modoA === 'rank' ? baixa('Ranking Aproveitamento', 'Ranking', [['Posição', alvoL === 'b' ? 'Base' : 'Equipe', 'Base', 'Supervisor', '% de aproveitamento', 'Produzidas por dia', 'Paradas por dia', 'Dias de equipe']].concat(rankADados(R.L).T.map((x, i) => [i + 1, alvoL === 'b' ? titulo(x.k) : x.k, titulo(x.b), titulo(x.sup), Math.round(x.c.p * 1000) / 10, dur(x.c.pr / x.c.n), dur(x.c.pa / x.c.n), x.c.n]))) : excelA(), ordA: v => { ordA = v; desenha(); }, alvoA: v => { alvoA = v; desenha(); }, listaA: v => { listaA = v; limA = 9; desenha(); }, maisA: () => { limA = Math.max(limA, exp === Q_MAI ? 60 : 0) + 24; desenha(); },
     ord: v => { ordem = { k: v, d: ordem.k === v ? -ordem.d : 1 }; desenha(); },
     fd: v => { filtroD = filtroD === v ? '' : v; limite = 20; desenha(); }, fg: v => { filtroG = v; limite = 20; desenha(); }, fm: v => { filtroG = filtroG === v ? '' : v; limite = 20; desenha(); if (filtroG) el('ge-hist').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
-    mais: () => { limite = Math.max(limite, exp === Q_HIST ? 120 : 0) + 100; desenha(); }, conf: () => { confAberto = !confAberto; desenha(); }, lanca: v => lancaDia(v || ULT), edita: formulario, importa: () => el('ge-arq').click(), impMan: () => el('ge-marq').click(), impSiga: () => el('ge-sarq').click(),
+    mais: () => { limite = Math.max(limite, exp === Q_HIST ? 120 : 0) + 100; desenha(); }, conf: () => { confAberto = !confAberto; desenha(); }, lanca: v => lancaDia(v || ULT), edita: formulario,
     xk: () => modoT === 'rank' ? baixa('Ranking Kaizen', 'Ranking', [['Posição', alvoR === 'b' ? 'Base' : 'Equipe', 'Base', 'Supervisor', '% no horário', 'Horário médio', 'Saídas no horário', 'Saídas', 'Dias previstos']].concat(rankDados(R.L).T.map((x, i) => [i + 1, alvoR === 'b' ? titulo(x.k) : x.k, titulo(x.b), titulo(x.sup), Math.round(x.p * 1000) / 10, hm(x.m), x.c.ok, x.n, x.c.prev]))) : baixa('Kaizen GERE', 'Kaizen', [['Data', 'Dia da semana', 'Equipe', 'Base', 'Supervisor', 'Coordenador', 'Situação', '1ª fiscalização', 'Meta', 'Minutos de atraso', 'Checklist', 'Cidade', 'Serviços', 'Serviços manuais', 'Origem do horário', 'Ocorrência']].concat(R.L.filter(x => x.prev).map(x => [dataBR(x.d), DIAX[diaSem(x.d)], x.r, titulo(x.b), titulo(x.sup), titulo(x.coo), x.fs == null ? 'Não iniciou' : x.fs <= META ? 'No horário' : 'Atrasada', x.fs == null ? '' : hm(x.fs), hm(META), x.fs > META ? x.fs - META : '', x.chk == null ? '' : hm(x.chk), x.cid, x.serv, nMan(x), x.fs == null ? '' : fsMan(x) ? 'Manual' : 'SIGA', x.oc ? x.oc.m : '']))),
     xi: () => baixa('Indisponibilidade GERE', 'Ocorrências', [['Data', 'Dia da semana', 'Equipe', 'Base', 'Supervisor', 'Coordenador', 'Classificação', 'Motivo', 'Descrição', 'Colaborador', 'Origem', 'Serviços no dia']].concat(listaOc(R.L.filter(x => x.oc)).map(x => [dataBR(x.d), DIAX[diaSem(x.d)], x.r, titulo(x.b), titulo(x.sup), titulo(x.coo), tipoOc(x), x.oc.m, x.oc.t, x.oc.man.map(m => m.c).filter(Boolean).join(', '), ORIG[x.oc.o], x.serv])))
   };
@@ -1524,10 +1542,7 @@
   sec.addEventListener('change', e => { if (e.target.id === 'sv-sel') leve('alvoS', () => { svS = e.target.value; todosS[Q_SP] = 0; desenha(); }); });
   [sec, fil].forEach(q => q.addEventListener('change', e => {
     const i = e.target.id;
-    if (i === 'ge-sarq') { const f = e.target.files[0]; e.target.value = ''; if (f) enviaSiga(f); return; }
-    if (i === 'ge-marq') { const f = e.target.files[0]; e.target.value = ''; if (f) importaManual(f); }
-    else if (i === 'ge-arq') { const f = e.target.files[0]; e.target.value = ''; if (f) importa(f); }
-    else if (i === 'ge-de' || i === 'ge-ate') periodo(el('ge-de').value, el('ge-ate').value);
+    if (i === 'ge-de' || i === 'ge-ate') periodo(el('ge-de').value, el('ge-ate').value);
     else if (/^gm-/.test(i)) {
       const k = e.target.dataset.k; F[k] = [...fil.querySelectorAll('input[data-k="' + k + '"]:checked')].map(x => x.value).join('|'); limite = 20;
       if (/^(base|sup|coo)$/.test(k) && F.eq) { const b = bate('base'), s = bate('sup'), c = bate('coo'), S = new Set(R.eqs.filter(x => b(x.b) && s(x.sup) && c(x.coo)).map(x => x.r)); F.eq = lst('eq').filter(r => S.has(r)).join('|'); }
@@ -1640,7 +1655,7 @@ body.ge-foto :is(#gerePag,.ge-md) *{animation:none!important;transition:none!imp
 .ge-tb tbody th small{text-transform:none;letter-spacing:0}.ge-tb tbody th>small{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:-4px}
 .ge-lk{border:0;background:none;padding:4px 0;font:inherit;font-weight:800;color:var(--accent);cursor:pointer;white-space:nowrap;text-align:left}.ge-lk:hover{text-decoration:underline}
 .ge-nt{margin:0;font-size:12px;color:var(--muted);font-weight:500;font-style:normal;max-width:110ch}.ge-sb{display:block;font-size:11.5px;color:var(--muted);font-weight:500}
-.ge-mn{font-size:.72em;font-weight:900;margin-left:2px;vertical-align:super;line-height:0}.ge-ml{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--muted)}.ge-ml .ge-mn{font-size:10.5px;line-height:1;margin:0}.ge-mb{justify-content:flex-end}.ge-ul{margin:6px 0 12px;padding-left:18px;font-size:13px;line-height:1.6}
+.ge-mn{font-size:.72em;font-weight:900;margin-left:2px;vertical-align:super;line-height:0}.ge-ml{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--muted)}.ge-ml .ge-mn{font-size:10.5px;line-height:1;margin:0}.ge-sit{margin:0;text-align:right}.ge-ul{margin:6px 0 12px;padding-left:18px;font-size:13px;line-height:1.6}
 .ge-ac{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.ge-ac .btn,.ge-dir .btn{display:inline-flex;align-items:center;gap:7px}.ge-ac .ico,.ge-dir .ico{width:16px;height:16px}
 .ge-esp{display:flex;gap:6px}.ge-ec{flex:1;min-width:36px;display:grid;grid-template-rows:var(--a) auto var(--b);border:0;background:none;color:var(--fg);font:inherit;padding:4px 2px;border-radius:9px;cursor:pointer;justify-items:center}.ge-ec em{margin:0;padding:4px 0;width:100%;text-align:center;border-block:1px solid var(--line)}.ge-ec span{width:100%;max-width:30px;display:flex;flex-direction:column;min-height:0;align-items:stretch;text-align:center}.ge-e1{justify-content:flex-end}.ge-ec i{display:block}.ge-e1 i{border-radius:6px 6px 0 0}.ge-e2 i{border-radius:0 0 6px 6px}.ge-ec b{font-size:12px;font-variant-numeric:tabular-nums;line-height:1.4}
 .ge-imp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}.ge-imp button{display:grid;gap:5px;text-align:left;border:0;background:var(--sunken);color:var(--fg);border-radius:12px;padding:12px 14px;font:inherit;cursor:pointer}.ge-imp button:hover{background:var(--accent-soft)}.ge-imp b{font-size:12.5px}.ge-imp strong{font-size:19px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.ge-imp .ge-tr{height:8px;background:var(--line)}.ge-imp small{font-size:11.5px;color:var(--muted)}
@@ -1696,4 +1711,5 @@ body.ge-foto :is(#gerePag,.ge-md) *{animation:none!important;transition:none!imp
   /* a página também é mostrada depois do login, sem mudar o endereço */
   new MutationObserver(() => { if (!sec.hidden && !carregado && !erro) vai(); }).observe(sec, { attributes: true, attributeFilter: ['hidden'] });
   if (!sec.hidden) vai();
+  try { if (pag().id === 'atualizar') pintaEnvio(); } catch (e) {}
 })();
