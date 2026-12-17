@@ -1804,6 +1804,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="fld"><label>Tipo de equipe</label><div class="msel" id="cf-teq" data-todos="Todos" data-nome="tipo(s)"></div></div>
     </div>
     <div id="fGere" class="ge-fil" hidden></div><!-- filtros da GERE, desenhados por gere-farol.js -->
+    <div id="fGom" class="ge-fil" hidden></div><!-- filtros da Jornada em Campo, desenhados por goman-farol.js -->
     <div id="fPz" style="display:grid;gap:14px" hidden>
     <div class="grp">Data limite</div>
     <div class="fld"><label for="pf-de">Data limite · de</label><input type="date" id="pf-de"></div>
@@ -2451,6 +2452,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
 
   <!-- PÁGINA: REINCIDENTES · PAINEL -->
   <section data-pag="gere" id="gerePag" style="display:grid;gap:16px;min-width:0" hidden></section><!-- desenhada por gere-farol.js -->
+  <section data-pag="gom-jornada" id="gomPag" style="display:grid;gap:16px;min-width:0" hidden></section><!-- desenhada por goman-farol.js -->
   <section data-pag="not-painel" style="display:grid;gap:16px;min-width:0" hidden>
     <div class="ubar"><div class="ubar-t"><h2>Alerta de notificações</h2><span id="ntSub0">Notificações do SAMS aguardando resposta da CGB</span></div></div>
     <div class="panel nt-imp" id="ntImp" hidden>
@@ -3487,7 +3489,7 @@ const SEC_DE={'Geral':'','Administração':'Administração'};
 const AREAS=[['Geral',['Disponibilidade','Função Medição','Alerta de notificações']],
   ['GSTC',['UPS','Aderência à escala','Produção do dia','TME / TMD','Mix GSTC','Trafos reincidentes','Reincidentes','Farol de Prazos','Gestão de Contingência']],
   ['GERE',['Equipes em Campo']],
-  ['GOMAN',['Atualização de defeitos','Início das atividades']]];
+  ['GOMAN',['Jornada em Campo','Atualização de defeitos','Início das atividades']]];
 const areaDe=g=>{const a=AREAS.findIndex(x=>x[1].includes(g));return a<0?[AREAS.length,0,'Outros']:[a,AREAS[a][1].indexOf(g),AREAS[a][0]]};
 function renderRail(){
   const falta=faltando(),nAv=nAvisos+(typeof nAvisosUps!=='undefined'?nAvisosUps:0),atual=pag();
@@ -4331,7 +4333,7 @@ function mostrarPagina(){
   document.querySelectorAll('[data-pag]').forEach(s=>s.hidden=s.dataset.pag!==(p==='gere-sv'?'gere':p));
   const ind=indAtual();
   ['b-periodo','b-filtros','b-baixar','b-copiar'].forEach(id=>$(id).hidden=id==='b-copiar'?(!ind&&pag().id!=='inicio'):(!ind||((ind==='ader'||ind==='ini'||ind==='prd'||ind==='trf'||ind==='mix'||ind==='tm')&&id==='b-baixar')));
-  $('fDisp').hidden=ind!=='disp';$('fUps').hidden=ind!=='ups';$('fAder').hidden=ind!=='ader';$('fIni').hidden=ind!=='ini';$('fDef').hidden=ind!=='def';$('fPrd').hidden=ind!=='prd';$('fTrf').hidden=ind!=='trf';$('fMix').hidden=ind!=='mix';$('fTm').hidden=ind!=='tm';{const pc=p==='contingencia'||p==='prazos';if(pc){$('b-filtros').hidden=false;$('b-copiar').hidden=false}$('fCt').hidden=p!=='contingencia';$('fPz').hidden=p!=='prazos';$('fGere').hidden=p!=='gere'&&p!=='gere-sv';if(p==='gere'||p==='gere-sv')$('b-filtros').hidden=false}
+  $('fDisp').hidden=ind!=='disp';$('fUps').hidden=ind!=='ups';$('fAder').hidden=ind!=='ader';$('fIni').hidden=ind!=='ini';$('fDef').hidden=ind!=='def';$('fPrd').hidden=ind!=='prd';$('fTrf').hidden=ind!=='trf';$('fMix').hidden=ind!=='mix';$('fTm').hidden=ind!=='tm';{const pc=p==='contingencia'||p==='prazos';if(pc){$('b-filtros').hidden=false;$('b-copiar').hidden=false}$('fCt').hidden=p!=='contingencia';$('fPz').hidden=p!=='prazos';$('fGere').hidden=p!=='gere'&&p!=='gere-sv';$('fGom').hidden=p!=='gom-jornada';if(p==='gere'||p==='gere-sv'||p==='gom-jornada')$('b-filtros').hidden=false}
   if(ind==='def'&&indAnt!=='def'&&DR)defDataRecente();indAnt=ind;
   if(ind==='ups'){pintarTopoUps();renderUPS()}else if(ind==='disp'){pintarAtivos()}else if(ind==='ader'){renderAder()}else if(ind==='ini'){renderIni()}else if(ind==='def'){renderDef()}else if(ind==='prd'){renderPrd()}else if(ind==='trf'){renderTrf()}else if(ind==='mix'){renderMix()}else if(ind==='tm'){renderTm()}
   renderRail();try{topoAtualizar()}catch(e){}
@@ -5491,7 +5493,7 @@ async function gerarPrintPagina(alvo){
     let cv;try{cv=await h.toCanvas(sec,op)}catch(e){cv=await h.toCanvas(sec,{...op,skipFonts:true})}
     const f=document.createElement('canvas');f.width=cv.width;f.height=cv.height+70;const c=f.getContext('2d');c.fillStyle='#f4f4f4';c.fillRect(0,0,f.width,f.height);c.drawImage(cv,0,0);
     c.fillStyle='#711424';c.fillRect(pad*2,cv.height+8,f.width-pad*4,3);c.font='700 22px "Plus Jakarta Sans",Arial,sans-serif';c.fillStyle='#2b2a2a';
-    c.fillText('CGB · Central de Indicadores · '+(pg.id==='gere'||pg.id==='gere-sv'?'GERE · ':pg.g&&pg.g!=='Geral'?pg.g+' · ':'')+pg.nm,pad*2,cv.height+48);
+    c.fillText('CGB · Central de Indicadores · '+(pg.id==='gere'||pg.id==='gere-sv'?'GERE · ':pg.id==='gom-jornada'?'GOMAN · ':pg.g&&pg.g!=='Geral'?pg.g+' · ':'')+pg.nm,pad*2,cv.height+48);
     const ag=new Date();c.textAlign='right';c.fillStyle='#6b6a6a';c.font='600 20px "Plus Jakarta Sans",Arial,sans-serif';c.fillText('Gerado em '+ag.toLocaleDateString('pt-BR')+' às '+ag.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),f.width-pad*2,cv.height+48);
     return f;
   }finally{if(hdMd)hdMd.remove();if(temaAnt)document.documentElement.setAttribute('data-tema',temaAnt);document.body.classList.remove('capt','capt-ct','capt-qd');for(const [x,h] of mesSalvos)x.hidden=h;if(mesTit){mesPai.insertBefore($('uMesW'),mesProx);if(mesCols){for(const [e,pa,nx] of mesCols.mv.slice().reverse())pa.insertBefore(e,nx&&nx.parentNode===pa?nx:null);mesCols.w.remove();mesCols.w2.remove()}mesTit.remove();$('uLtit').textContent=ltTxt;$('tglL').style.display=''}for(const [x,st] of colSalvos){if(st==null)x.removeAttribute('style');else x.setAttribute('style',st)}for(const [el,st] of salvos){if(st==null)el.removeAttribute('style');else el.setAttribute('style',st)}}
@@ -5929,7 +5931,7 @@ $('f-arq').addEventListener('change',e=>{receber(e.target.files);e.target.value=
 /* ---------- eventos ---------- */
 $('f-mes').addEventListener('change',()=>{$('f-dia').value='';preencherDias();render()});
 ['f-dia','f-base','f-ger','f-est','f-tipo'].forEach(id=>$(id).addEventListener('change',()=>render()));
-$('b-limparf').onclick=()=>{if(pag().id==='gere'||pag().id==='gere-sv'){$('fGere').dispatchEvent(new Event('limpar'));return}if(pag().id==='contingencia'){$('cf-x').click();return}if(pag().id==='prazos'){$('pf-x').click();return}if(indAtual()==='tm'){TMF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderTm();return}if(indAtual()==='mix'){MXF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});$('x-di').value='1';$('x-df').value='31';renderMix();return}if(indAtual()==='trf'){TF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderTrf();return}if(indAtual()==='prd'){PF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderPrd();return}if(indAtual()==='def'){DF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderDef();return}if(indAtual()==='ini'){IF_.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderIni();return}if(indAtual()==='ader'){AF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderAder();return}if(indAtual()==='ups'){UF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});uCls.clear();pintarClsUps();renderUPS();pintarTopoUps();return}['f-dia','f-base','f-ger','f-est','f-tipo'].forEach(id=>{$(id).value='';$(id).classList.remove('on')});render()};
+$('b-limparf').onclick=()=>{if(pag().id==='gere'||pag().id==='gere-sv'){$('fGere').dispatchEvent(new Event('limpar'));return}if(pag().id==='gom-jornada'){$('fGom').dispatchEvent(new Event('limpar'));return}if(pag().id==='contingencia'){$('cf-x').click();return}if(pag().id==='prazos'){$('pf-x').click();return}if(indAtual()==='tm'){TMF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderTm();return}if(indAtual()==='mix'){MXF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});$('x-di').value='1';$('x-df').value='31';renderMix();return}if(indAtual()==='trf'){TF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderTrf();return}if(indAtual()==='prd'){PF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderPrd();return}if(indAtual()==='def'){DF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderDef();return}if(indAtual()==='ini'){IF_.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderIni();return}if(indAtual()==='ader'){AF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderAder();return}if(indAtual()==='ups'){UF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});uCls.clear();pintarClsUps();renderUPS();pintarTopoUps();return}['f-dia','f-base','f-ger','f-est','f-tipo'].forEach(id=>{$(id).value='';$(id).classList.remove('on')});render()};
 $('f-busca').addEventListener('input',()=>tabelaPref(filtrar()));
 document.querySelectorAll('th.sort').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;ordem=ordem.k===k?{k,dir:-ordem.dir}:{k,dir:['pct','rec','est','base','ger'].includes(k)?1:-1};tabelaPref(filtrar())}));
 
@@ -10111,4 +10113,5 @@ montarTrf=cargaEmbrulhar('montarTrf',montarTrf);montarBanco=cargaEmbrulhar('mont
 </script>
 <script src="fm-farol.js"></script>
 <script src="gere-farol.js"></script>
+<script src="goman-farol.js"></script>
 </body></html>
