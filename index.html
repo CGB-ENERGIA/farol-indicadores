@@ -1706,6 +1706,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="grp">Equipes</div>
     <div class="fld"><label>Base</label><div class="msel" id="f-base" data-todos="Todas" data-nome="base(s)"></div></div>
     <div class="fld"><label>Gerência</label><div class="msel" id="f-ger" data-todos="Todas" data-nome="gerência(s)"></div></div>
+    <div class="fld"><label>Contrato (GOMAN)</label><div class="msel" id="f-ct" data-todos="Todos" data-nome="contrato(s)"></div></div>
     <div class="fld"><label>Estrutura</label><div class="msel" id="f-est" data-todos="Todas" data-nome="estrutura(s)"></div></div>
     <div class="fld"><label>Tipo de equipe</label><div class="msel" id="f-tipo" data-todos="Todos" data-nome="tipo(s)"></div></div>
     </div>
@@ -1724,6 +1725,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="grp">Período</div>
     <div class="fld"><label for="i-mes">Mês</label><select id="i-mes"></select></div>
     <div class="grp">Equipes</div>
+    <div class="fld"><label for="i-ct">Contrato (GOMAN)</label><div class="msel" id="i-ct" data-todos="Todos" data-nome="contrato(s)"></div></div>
     <div class="fld"><label for="i-base">Base</label><div class="msel" id="i-base" data-todos="Todas" data-nome="base(s)"></div></div>
     <div class="fld"><label for="i-tipo">Tipo de equipe</label><div class="msel" id="i-tipo" data-todos="Todos" data-nome="tipo(s)"></div></div>
     <div class="fld"><label for="i-rec">Prefixo</label><div class="msel" id="i-rec" data-todos="Todos" data-nome="prefixo(s)"></div></div>
@@ -4355,7 +4357,7 @@ const envio={card:o=>'<div class="ba env" data-env="'+o.k+'"><b>'+o.t+'</b><span
   msg:(el,k,t)=>{const m=el.querySelector('[data-env="'+k+'"] .env-m');if(m)m.textContent=t||''},st:(el,k,h)=>{const m=el.querySelector('[data-env="'+k+'"] em');if(m)m.innerHTML=h||''}};
 /* arquivo que tem cartão próprio, solto na área do SIGA: diz onde enviar */
 const envioCerto=NN=>/FALTAS?\b/.test(NN)?'da GERE: use o cartão Planilha de faltas, nesta mesma tela':/ANALISE.*MEDIDOR|MEDIDORES (NOVOS|RETIRADOS)|\bIQ09\b|MED[. ]*(DEV|DATAS)\b|TRATATIVA|BASE DE EQUIPE/.test(NN)?'da Função Medição: use os cartões da Função Medição, nesta mesma tela':'';
-window.FAROL_EXT={envio,lerFis:async f=>{f=await csvParaPlanilha(f);const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),ws=wb.Sheets['Page 1']||wb.Sheets[wb.SheetNames[0]];return bancoDeLinhas(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}),'FIS')},PAGINAS,GRUPO_ICO,GRUPO_SUB,pag,esc,dataBR,toast,ehNaoCgb,ehAdm:()=>ehAdm(),cadastro:()=>({cad,cfgBase,HIER}),mostrar:()=>mostrarPagina(),printAbre:()=>{printCv=null;printLista=null;printRot=null;printUm=false;abrirModalPrint('Gerando o print da tela…','',false)},print:(cvs,rot,msg)=>{printLista=cvs;printRot=rot;printCv=cvs[0];return mostrarPartes().then(()=>{if(msg)$('printMsg').textContent=msg})},printFecha:()=>{$('modalPrint').hidden=true},foto:alvo=>gerarPrintPagina(alvo),printMsg:t=>{$('printMsg').textContent=t}}; /* usado por fm-farol.js (Função Medição) */
+window.FAROL_EXT={envio,lerFis:async f=>{f=await csvParaPlanilha(f);const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),ws=wb.Sheets['Page 1']||wb.Sheets[wb.SheetNames[0]];return bancoDeLinhas(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}),'FIS')},spotDe,get spotSti(){return CT_GOM_STI},PAGINAS,GRUPO_ICO,GRUPO_SUB,pag,esc,dataBR,toast,ehNaoCgb,ehAdm:()=>ehAdm(),cadastro:()=>({cad,cfgBase,HIER}),mostrar:()=>mostrarPagina(),printAbre:()=>{printCv=null;printLista=null;printRot=null;printUm=false;abrirModalPrint('Gerando o print da tela…','',false)},print:(cvs,rot,msg)=>{printLista=cvs;printRot=rot;printCv=cvs[0];return mostrarPartes().then(()=>{if(msg)$('printMsg').textContent=msg})},printFecha:()=>{$('modalPrint').hidden=true},foto:alvo=>gerarPrintPagina(alvo),printMsg:t=>{$('printMsg').textContent=t}}; /* usado por fm-farol.js (Função Medição) */
 $('hamb').onclick=()=>{if(matchMedia('(max-width:1000px)').matches){const on=document.body.classList.toggle('rail-on');$('railFundo').hidden=!on}else{const on=document.body.classList.toggle('rail-pin');document.body.classList.remove('rail-peek');try{localStorage.setItem('rail.pin',on?'1':'0')}catch(e){}renderRail()}};
 document.addEventListener('click',e=>{if(!e.target.isConnected)return;if(document.body.classList.contains('rail-peek')&&!e.target.closest('#rail')&&!e.target.closest('#hamb'))document.body.classList.remove('rail-peek')});
 $('railFundo').onclick=()=>{document.body.classList.remove('rail-on');$('railFundo').hidden=true};
@@ -4442,7 +4444,7 @@ function msInit(el){
 function msSel(id){const st=$(id).msel;return st&&st.sel.size?st.sel:null}
 function msTxt(id){const s=msSel(id);return s?[...s].join(', '):''}
 document.addEventListener('click',()=>document.querySelectorAll('.msel-p').forEach(p=>p.hidden=true));document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.msel-p').forEach(p=>p.hidden=true)});
-['f-dia','f-base','f-ger','f-est','f-tipo','p-ger','p-ct','p-base','p-tipo','p-rec','u-mes','a-ger','a-base','a-est','a-tipo','a-rec','i-base','i-tipo','i-rec','q-base','q-tipo','x-base','x-tipo','t-sec','t-mun','t-ef','t-prefx','d-pri','d-tat','d-dist','d-tipo','d-ger','d-pep','d-mun','d-resp','u-base','u-tipo','u-coord','u-rec'].forEach(id=>msInit($(id)));
+['f-dia','f-base','f-ger','f-ct','f-est','f-tipo','p-ger','p-ct','p-base','p-tipo','p-rec','u-mes','a-ger','a-base','a-est','a-tipo','a-rec','i-ct','i-base','i-tipo','i-rec','q-base','q-tipo','x-base','x-tipo','t-sec','t-mun','t-ef','t-prefx','d-pri','d-tat','d-dist','d-tipo','d-ger','d-pep','d-mun','d-resp','u-base','u-tipo','u-coord','u-rec'].forEach(id=>msInit($(id)));
 function opts(sel,vals,todos,lbl){
   if(sel.msel){sel.msel.setOpts(vals,lbl);return}
   const atual=sel.value;
@@ -4471,8 +4473,8 @@ function perDisp(){const s=msSel('f-dia');if(!s)return null;const L=[...s].sort(
 function perTxt(P){if(!P)return '';if(!P.L.length)return 'nenhum dia';if(P.um)return dataBR(P.a);const seq=P.L.every((d,i)=>!i||Disp.addDays(P.L[i-1],1)===d);return seq?dataBR(P.a).slice(0,5)+' a '+dataBR(P.b).slice(0,5):P.L.length+' dias ('+P.L.map(d=>d.slice(8)).join(', ')+')'}
 function filtrar(o){
   o=o||{};
-  const m=$('f-mes').value,P=perDisp(),b=msSel('f-base'),g=msSel('f-ger'),e=msSel('f-est'),tp=msSel('f-tipo');
-  return resumo.filter(r=>r.mes===m&&(o.semDia||!P||P.set.has(r.data))&&(!b||b.has(r.base))&&(!g||g.has(r.ger))&&(!e||e.has(r.est))&&(!tp||tp.has(tipoDe(r.rec,r.data))));
+  const m=$('f-mes').value,P=perDisp(),b=msSel('f-base'),g=msSel('f-ger'),e=msSel('f-est'),tp=msSel('f-tipo'),ct=msSel('f-ct');
+  return resumo.filter(r=>r.mes===m&&(o.semDia||!P||P.set.has(r.data))&&(!b||b.has(r.base))&&(!g||g.has(r.ger))&&(!e||e.has(r.est))&&(!tp||tp.has(tipoDe(r.rec,r.data)))&&(!ct||ct.has(contrGom(r.rec,r.data))));
 }
 function agrupar(rows,key){
   const o={};for(const r of rows){const k=r[key];const a=o[k]||(o[k]={k,real:0,prev:0,dias:0});a.real+=r.real;a.prev+=r.prev;if(r.ativo)a.dias++}
@@ -4546,7 +4548,7 @@ function render(){
   renderAvisos(todosMes,diaRef);
 }
 function mesAnterior(ym){if(!ym)return null;let[y,m]=ym.split('-').map(Number);m--;if(!m){m=12;y--}return y+'-'+String(m).padStart(2,'0')}
-function filtrarMes(m){const b=msSel('f-base'),g=msSel('f-ger'),e=msSel('f-est'),tp=msSel('f-tipo');return resumo.filter(r=>r.mes===m&&(!b||b.has(r.base))&&(!g||g.has(r.ger))&&(!e||e.has(r.est))&&(!tp||tp.has(tipoDe(r.rec,r.data))))}
+function filtrarMes(m){const b=msSel('f-base'),g=msSel('f-ger'),e=msSel('f-est'),tp=msSel('f-tipo'),ct=msSel('f-ct');return resumo.filter(r=>r.mes===m&&(!b||b.has(r.base))&&(!g||g.has(r.ger))&&(!e||e.has(r.est))&&(!tp||tp.has(tipoDe(r.rec,r.data)))&&(!ct||ct.has(contrGom(r.rec,r.data))))}
 function delta(atual,ant,rot){
   if(atual==null||ant==null)return rot?'<span class="delta eq"><small>sem dados do mês anterior</small></span>':'<span class="delta eq">–</span>';
   const pp=(atual-ant)*100, a=Math.abs(pp).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -5185,7 +5187,7 @@ function pintarAtivos(){
   const m=$('f-mes').value,Pd=perDisp(),d=Pd?perTxt(Pd):'';
   if(typeof indAtual==='function'&&['ups','ader'].includes(indAtual()))return;
   if(indAtual()==='disp')$('periodoTxt').textContent=d?d:(m?mesNome(m).replace(/^./,c=>c.toUpperCase()):'Período');
-  const campos=[['f-dia',Pd&&!Pd.um?'Dias':'Dia',()=>perTxt(Pd)],['f-base','Base'],['f-ger','Gerência'],['f-est','Estrutura'],['f-tipo','Tipo de equipe']];
+  const campos=[['f-dia',Pd&&!Pd.um?'Dias':'Dia',()=>perTxt(Pd)],['f-base','Base'],['f-ger','Gerência'],['f-ct','Contrato'],['f-est','Estrutura'],['f-tipo','Tipo de equipe']];
   const at=campos.filter(c=>c[0]==='f-dia'?!!Pd:$(c[0]).value);
   const n=at.filter(c=>c[0]!=='f-dia').length;
   $('filtrosN').hidden=!n;$('filtrosN').textContent=n;
@@ -5284,7 +5286,7 @@ const baixarDisp=async()=>{
     const wb=XLSX.utils.book_new();
     // DASH: período e filtros atuais
     const U=ULT, per=perDisp()?perTxt(perDisp()):mesNome($('f-mes').value)+(ultimaData&&ultimaData.startsWith($('f-mes').value)?' (até '+dataBR(ultimaData)+')':'');
-    const filtros=[['Base',$('f-base').value],['Gerência',$('f-ger').value],['Estrutura',$('f-est').value],['Tipo de equipe',$('f-tipo').value]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join(' · ')||'Todas as equipes';
+    const filtros=[['Base',$('f-base').value],['Gerência',$('f-ger').value],['Contrato',$('f-ct').value],['Estrutura',$('f-est').value],['Tipo de equipe',$('f-tipo').value]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join(' · ')||'Todas as equipes';
     const dash=[['DISPONIBILIDADE ANS · SETOR DE MEDIÇÃO'],['Período',per],['Filtros',filtros],['Meta',METAS.dispMeta],[],['ESTRUTURA','TURNO REAL','TURNO PREVISTO','% DISPONIBILIDADE','VS MÊS ANTERIOR (p.p.)','CLASSIFICAÇÃO']];
     for(const e of U.est)dash.push([e.k,fr(e.real),fr(e.prev),e.pct,U.antEst[e.k]==null||e.pct==null?'':+((e.pct-U.antEst[e.k])*100).toFixed(1),Disp.classificar(e.pct).txt]);
     dash.push(['TOTAL GERAL',fr(U.s.real),fr(U.s.prev),U.s.pct,U.sAntAc.pct==null||U.s.pct==null?'':+((U.s.pct-U.sAntAc.pct)*100).toFixed(1),Disp.classificar(U.s.pct).txt]);
@@ -5342,7 +5344,7 @@ async function gerarPrint(){
   c.fillStyle='#fff';c.font='italic 900 30px '+F;c.fillText('Disponibilidade ANS',lx,92);
   const per=U.d?'Dia '+dataBR(U.d):mesNome($('f-mes').value).replace(/^./,x=>x.toUpperCase());
   c.textAlign='right';c.font='800 24px '+F;c.fillText(per,W-P,64);
-  const filtros=[$('f-base').value,$('f-ger').value,$('f-est').value,$('f-tipo').value].filter(Boolean).join(' · ');
+  const filtros=[$('f-base').value,$('f-ger').value,$('f-ct').value,$('f-est').value,$('f-tipo').value].filter(Boolean).join(' · ');
   c.font='600 13px '+F;c.fillStyle='rgba(255,255,255,.85)';c.fillText((ultimaData?'Base atualizada até '+dataBR(ultimaData):'')+(filtros?' · '+filtros:''),W-P,90);c.textAlign='left';
   // KPIs
   const ky=130+P, kw=(W-2*P-2*20)/3, kh=190;
@@ -5930,8 +5932,8 @@ $('f-arq').addEventListener('change',e=>{receber(e.target.files);e.target.value=
 
 /* ---------- eventos ---------- */
 $('f-mes').addEventListener('change',()=>{$('f-dia').value='';preencherDias();render()});
-['f-dia','f-base','f-ger','f-est','f-tipo'].forEach(id=>$(id).addEventListener('change',()=>render()));
-$('b-limparf').onclick=()=>{if(pag().id==='gere'||pag().id==='gere-sv'){$('fGere').dispatchEvent(new Event('limpar'));return}if(pag().id==='gom-jornada'){$('fGom').dispatchEvent(new Event('limpar'));return}if(pag().id==='contingencia'){$('cf-x').click();return}if(pag().id==='prazos'){$('pf-x').click();return}if(indAtual()==='tm'){TMF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderTm();return}if(indAtual()==='mix'){MXF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});$('x-di').value='1';$('x-df').value='31';renderMix();return}if(indAtual()==='trf'){TF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderTrf();return}if(indAtual()==='prd'){PF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderPrd();return}if(indAtual()==='def'){DF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderDef();return}if(indAtual()==='ini'){IF_.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderIni();return}if(indAtual()==='ader'){AF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderAder();return}if(indAtual()==='ups'){UF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});uCls.clear();pintarClsUps();renderUPS();pintarTopoUps();return}['f-dia','f-base','f-ger','f-est','f-tipo'].forEach(id=>{$(id).value='';$(id).classList.remove('on')});render()};
+['f-dia','f-base','f-ger','f-ct','f-est','f-tipo'].forEach(id=>$(id).addEventListener('change',()=>render()));
+$('b-limparf').onclick=()=>{if(pag().id==='gere'||pag().id==='gere-sv'){$('fGere').dispatchEvent(new Event('limpar'));return}if(pag().id==='gom-jornada'){$('fGom').dispatchEvent(new Event('limpar'));return}if(pag().id==='contingencia'){$('cf-x').click();return}if(pag().id==='prazos'){$('pf-x').click();return}if(indAtual()==='tm'){TMF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderTm();return}if(indAtual()==='mix'){MXF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});$('x-di').value='1';$('x-df').value='31';renderMix();return}if(indAtual()==='trf'){TF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderTrf();return}if(indAtual()==='prd'){PF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderPrd();return}if(indAtual()==='def'){DF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderDef();return}if(indAtual()==='ini'){IF_.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderIni();return}if(indAtual()==='ader'){AF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderAder();return}if(indAtual()==='ups'){UF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});uCls.clear();pintarClsUps();renderUPS();pintarTopoUps();return}['f-dia','f-base','f-ger','f-ct','f-est','f-tipo'].forEach(id=>{$(id).value='';$(id).classList.remove('on')});render()};
 $('f-busca').addEventListener('input',()=>tabelaPref(filtrar()));
 document.querySelectorAll('th.sort').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;ordem=ordem.k===k?{k,dir:-ordem.dir}:{k,dir:['pct','rec','est','base','ger'].includes(k)?1:-1};tabelaPref(filtrar())}));
 
@@ -5980,6 +5982,12 @@ function montarUPS(){
 }
 const UF=['u-base','u-tipo','u-coord','u-rec','u-de','u-ate'];
 const UF_NOME={'u-base':'Base','u-tipo':'Tipo','u-coord':'Coordenador','u-rec':'Prefixo','u-de':'De','u-ate':'Até'};
+/* contrato das equipes da GOMAN: cada Spot é cobrado separado e vale só a lista de equipes definida pelo setor (17/12/2026), não a estrutura do cadastro.
+   Regra única, usada na Disponibilidade, no Início das atividades, na Visão geral e na Jornada em Campo */
+const CT_GOM=['Spot BDC','Spot STI','Demais equipes'],CT_GOM_BDC=['MA-BDC-O001M','MA-BDC-O002M','MA-BDC-O003M','MA-BDC-O004M','MA-BDC-O005M','MA-BDC-O006M','MA-BDC-O007M'],CT_GOM_STI=['MA-BCB-M011M','MA-BCB-M012M','MA-BCB-O009M'];
+function spotDe(rec){const r=String(rec||'').toUpperCase().replace(/-0(\d{3}[A-Z])$/,'-O$1');return CT_GOM_BDC.includes(r)?CT_GOM[0]:CT_GOM_STI.includes(r)?CT_GOM[1]:CT_GOM[2]}
+function contrGom(rec,data){const s=spotDe(rec);if(s!==CT_GOM[2])return s;return String(classeEq(rec,data).g||vgGerDe(rec)).toUpperCase()==='GOMAN'?s:''}
+const contrLista=recs=>[...new Set(recs)].some(r=>contrGom(r))?CT_GOM:[]; /* os Spots aparecem sempre, mesmo sem equipe no mês */
 /* tipo de equipe de cada prefixo (PLANTÃO, LGN, CR/RI, SDM), da escala: mesma fonte da UPS, vale para todas as visões */
 let _tpSrc=null,_tpIR=null,_tpMap={};
 function tipoDe(rec,data){{const c=classeEq(rec,data);if(c.t)return c.t}const src=(typeof escalaLocal!=='undefined'&&escalaLocal)||(typeof escalaDb!=='undefined'&&escalaDb)||(UCFG&&UCFG.escala)||[];const ir=(typeof IR!=='undefined'&&IR&&IR.linhas)||null;
@@ -5992,9 +6000,10 @@ function recOpts(id,vals,todos){const el=$(id);const cur=el.msel?el.msel.vals:[.
   if(!el.msel&&el.value&&!vals.includes(el.value)){el.value='';el.classList.remove('on')}}
 /* as listas de tipo dependem de duas fontes (escala e relatório de início) que chegam em momentos diferentes */
 function atualizaTipos(){try{
-  if(typeof resumo!=='undefined'&&resumo&&resumo.length)recOpts('f-tipo',tiposLista(resumo.map(r=>r.rec)),'Todos');
+  if(typeof resumo!=='undefined'&&resumo&&resumo.length){recOpts('f-tipo',tiposLista(resumo.map(r=>r.rec)),'Todos');recOpts('f-ct',contrLista(resumo.map(r=>r.rec)),'Todos')}
   if(typeof PCFG!=='undefined'&&PCFG&&PCFG.prefixos)recOpts('p-tipo',tiposLista(PCFG.prefixos.map(p=>p[0])),'Todos');
   if(typeof AR!=='undefined'&&AR&&AR.linhas)recOpts('a-tipo',tiposLista(AR.linhas.map(l=>l.rec)),'Todos');
+  if(typeof IR!=='undefined'&&IR&&IR.linhas)recOpts('i-ct',contrLista(IR.linhas.map(l=>l.rec)),'Todos');
   if(typeof TM!=='undefined'&&TM&&TM.L)recOpts('q-tipo',tiposLista(TM.L.map(x=>x.rec)),'Todos');
   if(typeof MX!=='undefined'&&MX&&MX.ds){const rs=new Set();for(const d of MX.ds){const o=MX.dias[d];for(const k of ['n','m','c'])for(const r in o[k]||{})rs.add(r)}recOpts('x-tipo',tiposLista(rs),'Todos')}
 }catch(e){}}
@@ -6449,8 +6458,8 @@ document.querySelectorAll('th.sortu').forEach(th=>th.addEventListener('click',()
 
 /* ================= INÍCIO DAS ATIVIDADES (réplica do Power BI "Início de Turno") ================= */
 let ICFG=null,IHIST=null,iniDocs=[],iniLocais={},IR=null,IIDX={};
-const IF_=['i-base','i-tipo','i-rec'];
-const IF_NOME={'i-base':'Base','i-tipo':'Tipo de equipe','i-rec':'Prefixo'};
+const IF_=['i-ct','i-base','i-tipo','i-rec'];
+const IF_NOME={'i-ct':'Contrato','i-base':'Base','i-tipo':'Tipo de equipe','i-rec':'Prefixo'};
 const I_COR=t=>t==null?null:t<=METAS.iniOk?'g':t<=METAS.iniAt?'y':'r';
 const I_SIGLAS=['BCB','BDC','ITM','PDS','PDT','STI'];
 /* base sempre como no cadastro: maiúsculo e sem acento (evita "SANTA INES" e "SANTA INÊS" lado a lado) */
@@ -6511,9 +6520,9 @@ function preencherFiltrosIni(){
   keep('i-tipo',[...new Set(IR.linhas.map(l=>l.tipo))].sort(),'Todos');
   recIniOpts();atualizaTipos();
 }
-function recIniOpts(){if(!IR)return;const b=msSel('i-base'),t=msSel('i-tipo');recOpts('i-rec',[...new Set(IR.linhas.filter(l=>(!b||b.has(l.base))&&(!t||t.has(tipoDe(l.rec,l.data)))).map(l=>l.rec))].sort(),'Todos')}
-function filtrarIni(){const m=$('i-mes').value,b=msSel('i-base'),t=msSel('i-tipo'),r=msSel('i-rec'),q=($('i-busca').value||'').trim().toUpperCase();
-  return IR.linhas.filter(l=>l.mes===m&&(!b||b.has(l.base))&&(!t||t.has(tipoDe(l.rec,l.data)))&&(!r||r.has(l.rec))&&(!q||l.rec.toUpperCase().includes(q)))}
+function recIniOpts(){if(!IR)return;const b=msSel('i-base'),t=msSel('i-tipo'),c=msSel('i-ct');recOpts('i-rec',[...new Set(IR.linhas.filter(l=>(!c||c.has(contrGom(l.rec,l.data)))&&(!b||b.has(l.base))&&(!t||t.has(tipoDe(l.rec,l.data)))).map(l=>l.rec))].sort(),'Todos')}
+function filtrarIni(){const m=$('i-mes').value,b=msSel('i-base'),t=msSel('i-tipo'),r=msSel('i-rec'),c=msSel('i-ct'),q=($('i-busca').value||'').trim().toUpperCase();
+  return IR.linhas.filter(l=>l.mes===m&&(!c||c.has(contrGom(l.rec,l.data)))&&(!b||b.has(l.base))&&(!t||t.has(tipoDe(l.rec,l.data)))&&(!r||r.has(l.rec))&&(!q||l.rec.toUpperCase().includes(q)))}
 const iMed=L=>L.length?Math.floor(L.reduce((s,l)=>s+l.t,0)/L.length):null;
 const iDesl=L=>{const k=L.filter(l=>l.km!=null);if(!k.length)return{km:null,min:null};return{km:k.reduce((s,l)=>s+l.km,0)/k.length,min:Math.round(k.reduce((s,l)=>s+Math.round(l.km/ICFG.velocidade*60),0)/k.length)}};
 const iHmin=m=>m==null?'–':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0');
@@ -6576,7 +6585,7 @@ function iniDet(rec,base){
       rodape:'Horário da 1ª atividade depois do checklist de início do turno.',
       filtra:{txt:'Filtrar o painel em '+rec,fn:()=>{$('i-rec').value=rec;$('i-rec').classList.add('on');renderIni()}}});
   }else{
-    const L=IR.linhas.filter(l=>l.base===base&&l.mes===m),g={};for(const l of L)(g[l.rec]=g[l.rec]||[]).push(l);
+    const ctB=msSel('i-ct'),L=IR.linhas.filter(l=>l.base===base&&l.mes===m&&(!ctB||ctB.has(contrGom(l.rec,l.data)))),g={};for(const l of L)(g[l.rec]=g[l.rec]||[]).push(l);
     abrirDet({tit:'Base '+base+' · '+iNomeBase(base),kpis:[['Turnos',L.length],['Média de início',aHM(iMed(L))],['Até 09:00',pct(iPctF(L,'g'))],['Após 09:30',pct(iPctF(L,'r'))]],
       cols:['wPrefixo','nTurnos','nMédia de início','nAté 09:00','nApós 09:30','nDesloc. médio'],
       rows:Object.entries(g).map(([r,ls])=>({r,ls,md:iMed(ls)})).sort((a,b)=>b.md-a.md).map(o=>['<b class="mono">'+esc(o.r)+'</b>',o.ls.length,'<b>'+aHM(o.md)+'</b>',pct(iPctF(o.ls,'g')),pct(iPctF(o.ls,'r')),iHmin(iDesl(o.ls).min)]),
@@ -6709,7 +6718,7 @@ function iMapaReal(l,box){
   g.addEventListener('focusout',esconder);
   document.addEventListener('scroll',esconder,true);
 })();
-['i-mes','i-base','i-tipo','i-rec'].forEach(id=>$(id).addEventListener('change',()=>{$(id).classList.toggle('on',!!$(id).value&&id!=='i-mes');renderIni()}));
+['i-mes','i-ct','i-base','i-tipo','i-rec'].forEach(id=>$(id).addEventListener('change',()=>{$(id).classList.toggle('on',!!$(id).value&&id!=='i-mes');renderIni()}));
 $('i-busca').addEventListener('input',()=>renderIni());
 document.querySelectorAll('[data-ifunil]').forEach(b=>b.onclick=()=>abrirGaveta());
 /* ================= ADERÊNCIA À ESCALA (réplica do Power BI "Aderência à Escala - GSTC") ================= */
@@ -7216,7 +7225,7 @@ function renderVisaoGeral(){
   $('vgRegra').innerHTML='<b>'+G+'</b> acompanha '+ks.map(k=>k[0]==='ups'?'UPS':k[1].toLowerCase()).join(', ').replace(/, ([^,]*)$/,' e $1')+'. '+(minG>1?'Entram aqui as equipes abaixo do esperado em <b>2 ou mais</b> desses indicadores.':'Entram aqui as equipes abaixo da meta de disponibilidade (93%).');
   const mostrar=vgTodas?lista:lista.slice(0,12);
   $('vgCritSub').textContent=lista.length+' equipes da '+G+' em atenção · '+mesNome(m);
-  $('vgCrit').innerHTML=lista.length?'<thead><tr><th>Prefixo</th><th>Base</th>'+ks.map(k=>'<th>'+k[1]+'</th>').join('')+'<th class="n">Indicadores abaixo</th></tr></thead><tbody>'+mostrar.map(e=>'<tr><td><b>'+esc(e.rec)+'</b></td><td>'+esc(e.base)+'</td>'+ks.map(k=>{const x=e.f[k[0]];return '<td>'+(x?'<span class="vgc vgc-'+(x.ruim?'mal':'ok')+'">'+x.txt+'</span>':'<span class="vgc vgc-nd">–</span>')+'</td>'}).join('')+'<td class="n"><span class="vgn vgn-'+(e.n>=Math.min(3,e.k)&&e.k>1?'mal':'at')+'">'+e.n+' de '+e.k+'</span></td></tr>').join('')+'</tbody>':'<tbody><tr><td><div class="empty">Nenhuma equipe da '+G+' em atenção neste mês.</div></td></tr></tbody>';
+  $('vgCrit').innerHTML=lista.length?'<thead><tr><th>Prefixo</th><th>Base</th>'+(G==='GOMAN'?'<th>Contrato</th>':'')+ks.map(k=>'<th>'+k[1]+'</th>').join('')+'<th class="n">Indicadores abaixo</th></tr></thead><tbody>'+mostrar.map(e=>'<tr><td><b>'+esc(e.rec)+'</b></td><td>'+esc(e.base)+'</td>'+(G==='GOMAN'?'<td>'+esc(contrGom(e.rec)||'–')+'</td>':'')+ks.map(k=>{const x=e.f[k[0]];return '<td>'+(x?'<span class="vgc vgc-'+(x.ruim?'mal':'ok')+'">'+x.txt+'</span>':'<span class="vgc vgc-nd">–</span>')+'</td>'}).join('')+'<td class="n"><span class="vgn vgn-'+(e.n>=Math.min(3,e.k)&&e.k>1?'mal':'at')+'">'+e.n+' de '+e.k+'</span></td></tr>').join('')+'</tbody>':'<tbody><tr><td><div class="empty">Nenhuma equipe da '+G+' em atenção neste mês.</div></td></tr></tbody>';
   $('vgCritMais').hidden=lista.length<=12;$('vgCritMais').textContent=vgTodas?'Mostrar só as 12 primeiras':'Mostrar todas as '+lista.length;
   // ---------- destaques ----------
   const S=vgSeries(),dest=[];
