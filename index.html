@@ -4661,7 +4661,9 @@ function mapaCalor(rows,ordemEst,dias){
 
 /* ---------- avisos de conferência ---------- */
 const AVI={r:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',i:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',ok:'<svg class="ico" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M5 12l5 5 9-10"/></svg>'};
+let cfUlt=null;
 function renderAvisos(todosMes,diaRef){
+  cfUlt=[todosMes,diaRef];
   $('ativosAv').innerHTML=$('ativos').innerHTML;
   $('ativosAv').querySelectorAll('[data-tira]').forEach(b=>b.onclick=()=>{const id=b.dataset.tira;$(id).value='';$(id).classList.remove('on');render()});
   const m=$('f-mes').value, grupos=[];
@@ -4692,7 +4694,11 @@ function renderAvisos(todosMes,diaRef){
     tab:l4.length?'<thead><tr><th>Prefixo</th><th>Estrutura</th><th>Início</th><th>Fim</th><th class="n">Real</th><th class="n">Disp.</th></tr></thead><tbody>'+l4.map(r=>'<tr><td><b>'+esc(r.rec)+'</b></td><td>'+esc(r.est)+'</td><td>'+hhmm(r.ini)+'</td><td>'+hhmm(r.fim)+'</td><td class="n">'+hhmm(r.real)+'</td><td class="n">'+pctCell(r.real/r.prev)+'</td></tr>').join('')+'</tbody>':''});
   /* expurgos de horários (disponibilidade): os mesmos registros que o cálculo está usando; filtros por mês, data, estrutura e prefixo */
   grupos[grupos.length-1].extra='<div id="expCard"></div>';
-  ['semcad','semativ','relat','horarios'].forEach((k,i)=>{grupos[i].key=k;grupos[i].tier=i===0?1:2});
+  // 5. defeitos sem base (distrital): o administrador insere a base ou exclui o defeito (mesmo ajuste da Lista de defeitos, config/defAjustes)
+  {let l5=[];try{if(defBase&&DCFG)l5=defBase.filter(d=>!defExcl(d.id)&&Array.isArray(d.t)&&d.t.some(q=>q[1]==null)).map(d=>{const q=d.t.find(q=>q[1]==null);return defAjAplica(defObj(d.versoes[q[4]]))}).filter(o=>!String(o.dist||'').trim()) /* só os em tratativa hoje, como na Lista de defeitos */}catch(e){l5=[]}
+   grupos.push({t:'r',tit:'Defeitos sem base',sub:'Defeitos em tratativa que vieram do SISCO sem base (distrital) e por isso não entram nas contagens por base. Clique em Ajustar para inserir a base ou excluir o defeito. Se o SISCO trouxer a base depois, vale a do SISCO.',n:l5.length,
+    tab:l5.length?'<thead><tr><th>Defeito</th><th>PEP</th><th>Município</th><th>Sigla</th><th>Descrição</th>'+(ehAdm()?'<th></th>':'')+'</tr></thead><tbody>'+l5.map(o=>'<tr><td><b>'+esc(o.id)+'</b></td><td class="mono">'+esc(o.pep||'')+'</td><td>'+esc(o.mun||'—')+'</td><td>'+esc(o.sigla||'')+'</td><td>'+esc(o.desc||'')+'</td>'+(ehAdm()?'<td><button type="button" class="btn sm" data-dlaj="'+esc(o.id)+'">Ajustar</button></td>':'')+'</tr>').join('')+'</tbody>':''});}
+  ['semcad','semativ','relat','horarios','defsembase'].forEach((k,i)=>{grupos[i].key=k;grupos[i].tier=i===0||i===4?1:2});
   nAvisos=grupos.filter(g=>!g.info).reduce((s,g)=>s+g.n,0);
   $('avisos').innerHTML=grupos.map(g=>'<div class="panel cf-card" data-cf-k="'+g.key+'" data-cf-t="'+g.tier+'" data-cf-n="'+(g.info?0:g.n)+'"><div class="aviso-hd"><span class="ic '+(g.n&&!g.info?g.t:'i')+'">'+(g.n&&!g.info?AVI.r:AVI.i)+'</span><div><h3>'+g.tit+'</h3><p>'+g.sub+'</p></div><span class="n">'+g.n+'</span></div>'+(g.n?(g.lote?'<div class="lt-bar"><span class="muted">Marque os prefixos e trate todos de uma vez.</span><button class="btn sm" type="button" id="b-nc" disabled>Não é da CGB</button><button class="btn primary sm" type="button" id="b-lote" disabled>Cadastrar selecionados</button></div>':'')+'<div class="tw"><table>'+g.tab+'</table></div>':'<div class="aviso-ok">'+AVI.ok+(g.vazio||'Nada para conferir.')+'</div>')+(g.extra||'')+'</div>').join('');
   renderExpurgos(m);
@@ -8149,6 +8155,8 @@ function defTecDeLinhas(wb){
 }
 const defTatSet=()=>new Set((defTatLocal&&defTatLocal.notas)||(defTatDb&&defTatDb.notas)||DCFG.tatico);
 function defObj(a,S){return{id:a[0],pep:S?S[a[1]]:a[1],sigla:a[2],pri:a[3],tipo:S?S[a[4]]:a[4],desc:S?S[a[5]]:a[5],recom:S?S[a[6]]:a[6],mun:S?S[a[7]]:a[7],dist:S?S[a[8]]:a[8],nota:S?S[a[9]]:a[9],cod:S?S[a[10]]:a[10],fisc:S?(a[11]==null?null:dIso(a[11])):a[11],venc:S?(a[12]==null?null:dIso(a[12])):a[12],st:S?S[a[13]]:a[13],barr:S?'':(a[15]||'')}}
+/* quando os defeitos mudam (envio do SISCO ou ajuste), a Conferência refaz o aviso de defeitos sem base */
+setTimeout(()=>{const md=montarDef;montarDef=function(){const r=md.apply(this,arguments);try{if(cfUlt&&cfg&&cfg.prefixos)renderAvisos(...cfUlt)}catch(e){console.error('avisos',e)}return r}},0);
 function montarDef(){
   if(!DCFG||!defBase)return;
   const tat=defTatSet();
