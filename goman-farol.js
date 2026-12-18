@@ -45,6 +45,8 @@
   const vale = (r, t) => /^MA-[A-Z]{3}-O/.test(r) ? t === 'OBRAS' : !/CARGA E DESCARGA/.test(t);
   async function leDia(d) {
     const o = { f: [], r: {}, p: {} };
+    /* hoje (em andamento): nada conta depois de agora; serviço iniciado vai até agora, não até o fim planejado */
+    const AG = d === hoje() ? (() => { const x = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' })); return x.getHours() * 60 + x.getMinutes(); })() : null;
     await Promise.all(['MAN', 'OBRAS'].map(async f => {
       const le = async k => { const j = await api('doc?c=banco&id=' + f + '_' + d + '_' + k); return j.existe ? j.dados : null; }, p0 = await le(0); if (!p0) return; o.f.push(f);
       const P = [p0].concat(await Promise.all(Array.from({ length: (p0.nk || 1) - 1 }, (_, k) => le(k + 1))));
@@ -55,6 +57,7 @@
           if (!TIPO[tp] && !/CANCEL/.test(st) && vale(eq, tp)) (o.p[eq] = o.p[eq] || {})[String(l[c.id] || '') || l[c.a] + tp] = /^CONCLU/.test(st) ? 1 : 0;
           if (a == null || /CANCEL|PENDENTE|NAO INICI/.test(st)) continue;
           const D = minu(l[c.d]); let b = hora(l[c.b]); if (b == null) b = a + D; else if (b < a) b += 1440;
+          if (AG != null) { if (a > AG) continue; b = Math.min(b, AG); }
           const nt = l[c.t] || '', r = eq;
           (o.r[r] = o.r[r] || []).push({ k: TIPO[limpo(nt)] || 'sv', t: nt, a, b, v: minu(l[c.v]), m: l[c.m] || '', o: l[c.o] || '', ci: l[c.ci] || '', id: String(l[c.id] || ''), s: /^CONCLU/.test(st) ? 'ok' : /NAO CONCLU/.test(st) ? 'fora' : 'tol', nt: String(l[c.nt] || l[c.os] || '') });
         }
@@ -123,7 +126,7 @@
   }
 
   /* ---------- estado ---------- */
-  let F = { de: '', ate: '', sem: '', ct: '', base: '', tipo: '', eq: '' }, ULT = '', pronto = false, ocup = false, erro = '', R = null, por = 'b', vis = 'tab', mt = 'ini', busca = '', ord = { k: 'fora', d: -1 }, foto = '', msA = '';
+  let F = { de: '', ate: '', sem: '', ct: '', base: '', tipo: '', eq: '' }, ULT = '', HJ = '', pronto = false, ocup = false, erro = '', R = null, por = 'b', vis = 'tab', mt = 'ini', busca = '', ord = { k: 'fora', d: -1 }, foto = '', msA = '';
   const lst = k => F[k] ? F[k].split('|') : [], bate = (k, v) => { const l = lst(k); return !l.length || l.includes(v); };
   const FILT = [['sem', 'Dia da semana', 'Todos', x => x], ['ct', 'Contrato', 'Todos', x => x], ['base', 'Base', 'Todas', titulo], ['tipo', 'Tipo de equipe', 'Todos', x => x], ['eq', 'Equipe', 'Todas', x => x]], Q_EQ = 'Equipes para acompanhar', Q_DIA = 'Dia a dia';
   const grupo = (L, f) => { const o = {}; for (const x of L) (o[f(x)] = o[f(x)] || []).push(x); return o; };
@@ -205,14 +208,14 @@
     if (!pronto) { sec.innerHTML = topo + '<div class="gm-sk" role="status" aria-label="Carregando"><i></i><i></i><i></i><i></i></div>'; return; }
     calcula(); const at = FILT.filter(x => F[x[0]]), n = el('filtrosN'); if (pag().id === ID) { n.hidden = !at.length; n.textContent = at.length; }
     const ch = at.length ? '<div class="ct-fat"><span class="ct-fat-t">Filtros ativos:</span>' + at.map(x => '<button type="button" class="chipf ge-cx" data-gm="tira" data-v="' + x[0] + '" aria-label="Tirar o filtro ' + x[1] + '">' + x[1] + ': ' + esc(lst(x[0]).map(x[3]).join(', ')) + '<span class="ge-x"> ✕</span></button>').join('') + '<button type="button" class="btn sm" data-gm="limpa">Limpar filtros</button></div>' : '';
-    const sit = '<p class="ge-nt ge-sit" role="status">' + (ocup ? 'Lendo o SIGA…' : 'SIGA até <b>' + dSem(ULT) + '</b> · ' + (mSalva ? 'metas definidas pelo administrador' : 'tolerância do site da Equatorial; <b>meta de execução sugerida</b>')) + '.</p>';
+    const sit = '<p class="ge-nt ge-sit" role="status">' + (ocup ? 'Lendo o SIGA…' : 'SIGA até <b>' + dSem(ULT) + '</b>' + (HJ ? ' e hoje parcial' : '') + ' · ' + (HJ && F.ate === HJ ? '<b>dia em andamento</b>: os turnos de hoje ainda não terminaram, os números mudam a cada envio do SIGA (30 min) · ' : '') + (mSalva ? 'metas definidas pelo administrador' : 'tolerância do site da Equatorial; <b>meta de execução sugerida</b>')) + '.</p>';
     sec.innerHTML = topo + sit + ch + (R.L.length ? atencao() + cartoes() + '<div class="gm-2">' + composicao() + diario() + '</div>' + tabela() + avisos() + regra() : '<div class="dcard"><p>Não há lançamentos da GOMAN neste período com esses filtros.</p></div>');
     pintaFil();
   }
   function pintaFil() {
     const Q = R ? R.Q : [], un = f => [...new Set(Q.map(f))].filter(Boolean).sort((a, b) => a.localeCompare(b)), m1 = ULT.slice(0, 8) + '01', ma = mais(m1, -1), at = (a, b) => F.de === a && F.ate === b, op = { sem: SEM.slice(1).concat(SEM[0]), ct: CONTR, base: un(q => q.b), tipo: TIPOS.filter(t => Q.some(q => q.t === t)), eq: Q.filter(q => bate('ct', q.ct) && bate('base', q.b) && bate('tipo', q.t) || lst('eq').includes(q.r)).map(q => q.r).sort() };
     const a = document.activeElement, fo = a && fil.contains(a) ? a.id : '', y = fil.querySelector('.ge-ms[open] .ge-op'), sc = y ? y.scrollTop : 0;
-    fil.innerHTML = '<div class="grp">Período</div><div class="seg sm" role="group" aria-label="Período rápido">' + [['ult', 'Último dia', at(ULT, ULT)], ['sete', '7 dias', at(mais(ULT, -6), ULT)], ['mes', 'Mês atual', at(m1, ULT)], ['ant', 'Mês anterior', at(ma.slice(0, 8) + '01', ma)]].map(x => '<button type="button" data-gm="per" data-v="' + x[0] + '" aria-pressed="' + x[2] + '">' + x[1] + '</button>').join('') + '</div><div class="fld"><label for="gm-de">De</label><input type="date" id="gm-de" max="' + ULT + '" value="' + F.de + '"></div><div class="fld"><label for="gm-ate">Até</label><input type="date" id="gm-ate" max="' + ULT + '" value="' + F.ate + '"></div>' +
+    fil.innerHTML = '<div class="grp">Período</div><div class="seg sm" role="group" aria-label="Período rápido">' + (HJ ? [['hoje', 'Hoje (em andamento)', at(HJ, HJ)]] : []).concat([['ult', 'Último dia', at(ULT, ULT)], ['sete', '7 dias', at(mais(ULT, -6), ULT)], ['mes', 'Mês atual', at(m1, ULT)], ['ant', 'Mês anterior', at(ma.slice(0, 8) + '01', ma)]]).map(x => '<button type="button" data-gm="per" data-v="' + x[0] + '" aria-pressed="' + x[2] + '">' + x[1] + '</button>').join('') + '</div><div class="fld"><label for="gm-de">De</label><input type="date" id="gm-de" max="' + (HJ || ULT) + '" value="' + F.de + '"></div><div class="fld"><label for="gm-ate">Até</label><input type="date" id="gm-ate" max="' + (HJ || ULT) + '" value="' + F.ate + '"></div>' +
       FILT.map(([k, t, td, f]) => { const l = lst(k); return (k === 'ct' ? '<div class="grp">Equipes</div>' : '') + '<div class="fld"><span class="ge-fr" id="gml-' + k + '">' + t + (l.length > 1 ? ' <b class="ge-msn">' + l.length + '</b>' : '') + '</span><details class="ge-ms" data-k="' + k + '"' + (msA === k ? ' open' : '') + '><summary id="gms-' + k + '" aria-labelledby="gml-' + k + ' gmv-' + k + '"><span id="gmv-' + k + '">' + esc(l.length ? l.map(f).join(', ') : td) + '</span></summary><div class="ge-op" role="group" aria-labelledby="gml-' + k + '">' + op[k].map((v, i) => '<label><input type="checkbox" id="gmc-' + k + '-' + i + '" data-k="' + k + '" value="' + esc(v) + '"' + (l.includes(v) ? ' checked' : '') + '><span>' + esc(f(v)) + '</span></label>').join('') + '</div></details></div>'; }).join('');
     const z = fil.querySelector('.ge-ms[open] .ge-op'); if (z) z.scrollTop = sc; if (fo && el(fo)) el(fo).focus({ preventScroll: true });
   }
@@ -291,12 +294,12 @@ const vz = fim == null ? 0 : a.a - fim, sl = vz - a.v;
   }
 
   /* ---------- ações ---------- */
-  async function periodo(de, ate) { if (!de || !ate) return; if (de > ate) [de, ate] = [ate, de]; F.de = de; F.ate = ate; ocup = true; desenha(); try { await trazDias(de, ate); } catch (e) { toast(e.message); } ocup = false; desenha(); }
+  async function periodo(de, ate) { if (!de || !ate) return; if (de > ate) [de, ate] = [ate, de]; if (HJ && de <= HJ && ate >= HJ) delete DIAS[HJ]; /* hoje: lê de novo, o SIGA chega a cada 30 min */ F.de = de; F.ate = ate; ocup = true; desenha(); try { await trazDias(de, ate); } catch (e) { toast(e.message); } ocup = false; desenha(); }
   const AC = {
     por: v => { por = v; desenha(); }, vis: v => { vis = v; desenha(); }, mt: v => { mt = v; desenha(); }, ord: v => { ord = { k: v, d: ord.k === v ? -ord.d : ['r', 'q', 'ok', 'ex', 'pm', 'cp'].includes(v) ? 1 : -1 }; desenha(); },
     so: (v, b) => { F[b.dataset.k] = v; desenha(); }, tira: v => { F[v] = ''; desenha(); }, limpa: () => { F.sem = F.ct = F.base = F.tipo = F.eq = ''; desenha(); }, eq: verEq, dia: verDia, tur: verTur, metas: verMetas, xls: excel, foto: tira, fecha,
     volta: () => { const h = pilha.pop(); if (h) { dlg.innerHTML = h; dlg.querySelector('.fecha').focus(); } }, denovo: () => { erro = ''; abrir(); },
-    per: v => { const m1 = ULT.slice(0, 8) + '01', ma = mais(m1, -1); periodo(...({ ult: [ULT, ULT], sete: [mais(ULT, -6), ULT], mes: [m1, ULT], ant: [ma.slice(0, 8) + '01', ma] })[v]); }
+    per: v => { const m1 = ULT.slice(0, 8) + '01', ma = mais(m1, -1); periodo(...({ hoje: [HJ, HJ], ult: [ULT, ULT], sete: [mais(ULT, -6), ULT], mes: [m1, ULT], ant: [ma.slice(0, 8) + '01', ma] })[v]); }
   };
   for (const z of [sec, fil, dlg]) z.addEventListener('click', e => {
     if (z === dlg && e.target === dlg) return fecha(); const b = e.target.closest('[data-gm]'); if (!b || !AC[b.dataset.gm]) return; const k = b.dataset.gm, v = b.dataset.v; AC[k](v, b);
@@ -318,7 +321,10 @@ const vz = fim == null ? 0 : a.a - fim, sl = vz - a.v;
       /* vai até ontem: o dia de hoje ainda está em andamento e puxaria as médias para baixo */
       let a = mais(hoje(), -1); for (let i = 0; i < 4 && !ULT; i++) { const b = mais(a, -9); await trazDias(b, a); for (let d = a; d >= b; d = mais(d, -1)) if (DIAS[d].f.length) { ULT = d; break; } a = mais(b, -1); }
       if (!ULT) throw new Error('Não encontrei os relatórios MAN e OBRAS dos últimos 40 dias.');
-      F.de = ULT.slice(0, 8) + '01'; F.ate = ULT; await trazDias(F.de, ULT); pronto = true;
+      F.de = ULT.slice(0, 8) + '01'; F.ate = ULT; await trazDias(F.de, ULT);
+      /* hoje (parcial): fica num botão próprio, as médias do mês continuam só com dias fechados */
+      const h = hoje(); await trazDias(h, h); if (DIAS[h].f.length) HJ = h;
+      pronto = true;
     } catch (e) { erro = e.message; }
     ocup = false; desenha();
   }
