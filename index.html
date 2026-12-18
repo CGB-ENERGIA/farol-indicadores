@@ -2941,16 +2941,18 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     const tipos = h.map((x, i) => (x === 'Tipo de Atividade' ? i : -1)).filter(i => i >= 0);
     const iTipo = tipos.length > 1 ? tipos[1] : tipos[0];
     if (iRec < 0 || iData < 0 || iSt < 0 || iIni < 0 || iFim < 0) throw new Error('Colunas Recurso/Data/Status/Início/Fim não encontradas');
-    const dias = {}; let linhas = 0; const iv = {}; const bl = {}, vm = [];
+    const dias = {}; let linhas = 0; const iv = {}; const bl = {}, vm = [], andando = [];
     for (let r = 1; r < rows.length; r++) {
       const row = rows[r]; if (!row) continue;
-      const st = row[iSt]; if (!STATUS_OK.includes(st)) continue;
+      const st = row[iSt], ini0 = st === 'iniciado' || st === 'deslocamento'; if (!ini0 && !STATUS_OK.includes(st)) continue;
       const data = parseData(row[iData]); if (!data || data <= '2026-05-31') continue;
       let rec = row[iRec]; if (rec == null) continue; rec = String(rec);
       if (fonte === 'COI') {
         for (const c of COI_REMOVER) rec = rec.split(c).join('');
         if (rec.includes('X')) continue;
       }
+      /* atividade "iniciado" (só existe com o dia aberto): a equipe está trabalhando agora. Marca [10] e não soma horas */
+      if (ini0) { andando.push(data + '|' + rec); continue; }
       // Igual à planilha: no relatório FIS o tipo de atividade chega vazio na base
       const tipo = fonte === 'FIS' ? null : (iTipo != null && iTipo >= 0 ? row[iTipo] : null);
       const ini = parseHora(row[iIni]), fim = parseHora(row[iFim]);
@@ -2980,7 +2982,8 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     const uni = l => { const s = l.slice().sort((x, y) => x[0] - y[0]), o = []; for (const q of s) { const u = o[o.length - 1]; if (u && q[0] <= u[1]) u[1] = Math.max(u[1], q[1]); else o.push([q[0], q[1]]); } return o; };
     const soma = l => l.reduce((t, q) => t + (q[1] - q[0]), 0);
     const inter = (A, B) => { let t = 0; for (const x of A) for (const y of B) t += Math.max(0, Math.min(x[1], y[1]) - Math.max(x[0], y[0])); return t; };
-    for (const k in iv) { const o = iv[k], A = uni(o.a), I = uni(o.i), a = dias[o.d][o.r]; a[3] = soma(A); a[4] = Math.max(0, soma(I) - inter(A, I)); }
+    for (const k in iv) { const o = iv[k], A = uni(o.a), I = uni(o.i), a = dias[o.d][o.r]; a[3] = soma(A); a[4] = Math.max(0, soma(I) - inter(A, I)); if (A.length) a[8] = A; if (I.length) a[9] = I; }
+    for (const k of andando) { const [d, rc] = k.split('|'); if (dias[d] && dias[d][rc]) dias[d][rc][10] = 1; }
     for (const k in bl) { const b = blocos(bl[k]); if (b) dias[bl[k].d][bl[k].r][6] = b; }
     for (const [a, i, f] of vm) if (i >= (a[5] != null ? a[5] : a[0])) { if (a[6] === undefined) a[6] = null; a[7] = Math.max(a[7] || 0, f); }
     return { dias, linhas };
@@ -3008,6 +3011,9 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     const r = [mn(a[0], b[0]), mx(a[1], b[1]), mx(a[2], b[2]), a[3] + b[3], a[4] + b[4], mn(a[5], b[5])];
     const bk = a[6] || b[6]; if (bk) r[6] = bk; /* blocos do dia (vêm do COI) */
     const vm = mx(a[7], b[7]); if (vm != null) { if (!bk) r[6] = null; r[7] = vm; }
+    if (a[8] || b[8]) r[8] = (a[8] || []).concat(b[8] || []);
+    if (a[9] || b[9]) r[9] = (a[9] || []).concat(b[9] || []);
+    if (a[10] || b[10]) r[10] = 1;
     return r;
   }
 
@@ -3039,7 +3045,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
         const disp = BK ? BK.reduce((t, q) => t + q[1] - q[0], 0) : (fimR < ini ? 0 : fimR - ini);
         let alm = a ? a[3] : 0;
         if (alm === 0 && wd < 5 && p.g === 'GOMAN') alm = 120;
-        const ind = a ? a[4] : 0;
+        let ind = a ? a[4] : 0;
         let real = disp < 0 ? 0 : (alm + ind > disp ? 0 : disp - alm - ind);
         /* início e fim do turno cadastrados: só conta o que o turno real tem dentro do horário previsto; almoço e indisponibilidade entram na proporção */
         const ti = Number.isFinite(p.ini) ? p.ini : null, tf = Number.isFinite(p.fim) ? p.fim : null;
@@ -3050,9 +3056,37 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
         }
         const feriado = cfg.folgas[p.b + '|' + p.e + '|' + data] || cfg.feriados[data] || (cfg.mun && cfg.mun[String(p.b).toUpperCase() + '|' + data]) || '';
         const jor = p.j[wd];
-        const prev = feriado === '' ? jor : ((cfg.isentoFeriado ? cfg.isentoFeriado(p) : p.e.includes('PLANTÃO')) ? jor : 0);
+        let prev = feriado === '' ? jor : ((cfg.isentoFeriado ? cfg.isentoFeriado(p) : p.e.includes('PLANTÃO')) ? jor : 0);
+        /* DIA PARCIAL (enviado com o dia ainda aberto): previsto só até a hora do envio, e a equipe ainda em campo conta até essa hora.
+           Sem horário cadastrado, supõe início às 07:00 e fim = início + jornada + 1 h de almoço. */
+        const CT = cfg.corte && cfg.corte[data] != null ? (cfg.corteRec && cfg.corteRec[data] && cfg.corteRec[data][rec] != null ? cfg.corteRec[data][rec] : cfg.corte[data]) : null;
+        let parcial = false;
+        if (CT != null && prev > 0) {
+          parcial = true;
+          const pi = ti != null ? ti : 420, pf = tf != null && tf > pi ? tf : pi + prev + 60;
+          const fr = Math.max(0, Math.min(1, (Math.min(CT, pf) - pi) / (pf - pi)));
+          const prevP = Math.round(prev * fr);
+          if (a && !BK) {
+            /* equipe sem Retorno à base e com atividade nas últimas 2 h (ou em andamento): ainda está trabalhando, conta até o corte.
+               Nada conta depois do corte: atividade, almoço ou parada planejados para mais tarde ficam de fora. */
+            const emCampo = CT > ini && (a[10] === 1 || (a[2] == null && a[1] != null && CT - Math.max(a[1], ini) <= 120));
+            const fimP = emCampo ? CT : Math.min(fimR, CT), dP = Math.max(0, fimP - ini);
+            const uniq = l => { const o = []; for (const q of l.slice().sort((x, y) => x[0] - y[0])) { const u = o[o.length - 1]; if (u && q[0] <= u[1]) u[1] = Math.max(u[1], q[1]); else o.push([q[0], q[1]]); } return o; };
+            const corta = l => uniq((l || []).map(q => [q[0], Math.min(q[1], CT)]).filter(q => q[1] > q[0]));
+            const tot = l => l.reduce((t, q) => t + q[1] - q[0], 0);
+            const A = corta(a[8]), I = corta(a[9]);
+            let almP = a[8] ? tot(A) : (a[3] || 0);
+            if (almP === 0 && wd < 5 && p.g === 'GOMAN') almP = Math.max(0, Math.min(120, CT - 660)); /* almoço padrão da GOMAN (11h às 13h) só depois que ele começa */
+            let indP = a[9] ? tot(I) : (a[4] || 0); for (const x of A) for (const y of I) indP -= Math.max(0, Math.min(x[1], y[1]) - Math.max(x[0], y[0])); indP = Math.max(0, indP);
+            if (dP <= 0 || almP + indP > dP) real = 0;
+            else if (ti != null && tf != null && tf > ti) { const de = Math.max(0, Math.min(fimP, tf) - Math.max(ini, ti)); real = Math.max(0, de - (almP + indP) * (de / dP)); }
+            else real = dP - almP - indP;
+            alm = almP; ind = indP;
+          }
+          prev = prevP; real = Math.min(real, prev);
+        }
         if (EXP) { real = 0; dentro = null; }
-        out.push({ rec, data, mes: data.slice(0, 7), dia: DIAS[wd], base: p.b, ger: p.g, est: cfg.nomeEst ? cfg.nomeEst(p.e) : p.e, ini: a ? ini : null, fim: a ? (BK ? fimB % 1440 : fimT) : null, blocos: BK, ti, tf, dentro, disp, alm, ind, real, prev: EXP ? 0 : (prev == null ? 0 : prev), feriado, ativo: !!a, noite, exp: EXP });
+        out.push({ rec, data, mes: data.slice(0, 7), dia: DIAS[wd], base: p.b, ger: p.g, est: cfg.nomeEst ? cfg.nomeEst(p.e) : p.e, ini: a ? ini : null, fim: a ? (BK ? fimB % 1440 : fimT) : null, blocos: BK, ti, tf, dentro, disp, alm, ind, real, prev: EXP ? 0 : (prev == null ? 0 : prev), feriado, ativo: !!a, noite, exp: EXP, parcial, corte: CT });
       }
     }
     return out;
@@ -3077,7 +3111,8 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
 const $=id=>document.getElementById(id);
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const FONTES=['COI','MAN','OBRAS','FIS'];
-let cfg=null, hist=null, dbDocs=[], locais=[], resumo=[], ultimaData=null, fontesPorData={};
+let cfg=null, hist=null, dbDocs=[], locais=[], resumo=[], ultimaData=null, fontesPorData={}, cortesDia={};
+const corteTxt=d=>{const c=cortesDia&&cortesDia[d];return c==null?'':String(Math.floor(c/60)).padStart(2,'0')+':'+String(c%60).padStart(2,'0')};
 /* metas, faixas de cor e listas de exceção: valores de fábrica; o que for salvo em Cadastros vale no lugar */
 const METAS_PAD={dispMeta:.93,dispSup:.98,dispPar:.85,upsMeta:.75,aderSup:.90,aderMeta:.85,aderPar:.75,iniOk:540,iniAt:570};
 const METAS=window.METAS=Object.assign(window.METAS||{},METAS_PAD); /* também em window: o cálculo da disponibilidade (script separado) lê as metas daqui */
@@ -4396,16 +4431,18 @@ function montar(){
   const recs=new Set(hist.recursos);
   const porData={};
   for(const d of dbDocs.concat(locais)){(porData[d.data]=porData[d.data]||{})[d.fonte]=d}
-  fontesPorData={};
+  fontesPorData={};const cortes={},cortesRec={},cortesMax={};
   for(const data in porData){
     const junto={};
     for(const f in porData[data]){const eq=porData[data][f].eq;for(const r in eq){junto[r]=Disp.juntar(junto[r],eq[r]);recs.add(r)}}
     dias[data]=junto;
     fontesPorData[data]=Object.keys(porData[data]);
+    /* hora do corte: cada equipe usa a hora do arquivo em que ela aparece; quem não aparece em nenhum usa o arquivo mais antigo (não cobra horas que ainda não dava para ver) */
+    for(const f in porData[data]){const c=porData[data][f].corte;if(!Number.isFinite(c))continue;cortes[data]=cortes[data]==null?c:Math.min(cortes[data],c);cortesMax[data]=Math.max(cortesMax[data]||0,c);const cr=cortesRec[data]||(cortesRec[data]={});for(const rc in (porData[data][f].eq||{}))cr[rc]=cr[rc]==null?c:Math.min(cr[rc],c)}
   }
   const datas=Object.keys(dias).sort();
   ultimaData=datas[datas.length-1];
-  diasAgg=dias;
+  diasAgg=dias;cfg.corte=cortes;cfg.corteRec=cortesRec;cortesDia=cortesMax; /* na tela: hora do arquivo mais recente */
   resumo=Disp.calcularResumo(cfg,dias,[...recs].filter(hierOk).sort());
   pintarTopo();preencherFiltros();render();renderRail();pintarCal(datas);renderCadastros();montarUPS();renderInicio();
   try{if(typeof PR!=='undefined'&&PR&&indAtual()==='prd')renderPrd()}catch(e){} /* turno aberto vale nas equipes sem meta da produção */
@@ -4413,7 +4450,7 @@ function montar(){
 function faltando(){if(!ultimaData||!fontesPorData[ultimaData])return 0;return FONTES.filter(f=>!fontesPorData[ultimaData].includes(f)).length}
 function pintarTopo(){
   const f=ultimaData&&fontesPorData[ultimaData];
-  const ft=document.getElementById('railFoot');if(ft)ft.innerHTML='<small>Base atualizada até</small><b>'+(ultimaData?dataBR(ultimaData):'–')+'</b><div class="fontes">'+(f?FONTES.map(x=>'<span class="fonte'+(f.includes(x)?'':' off')+'" title="'+(f.includes(x)?'Recebido':'Faltando')+' em '+dataBR(ultimaData)+'">'+x+'</span>').join(''):'<span class="muted" style="font-size:12px">histórico da planilha</span>')+'</div>';
+  const ft=document.getElementById('railFoot');if(ft)ft.innerHTML='<small>Base atualizada até</small><b>'+(ultimaData?dataBR(ultimaData)+(corteTxt(ultimaData)?' · '+corteTxt(ultimaData):''):'–')+'</b>'+(corteTxt(ultimaData)?'<small>dia em andamento (parcial)</small>':'')+'<div class="fontes">'+(f?FONTES.map(x=>'<span class="fonte'+(f.includes(x)?'':' off')+'" title="'+(f.includes(x)?'Recebido':'Faltando')+' em '+dataBR(ultimaData)+'">'+x+'</span>').join(''):'<span class="muted" style="font-size:12px">histórico da planilha</span>')+'</div>';
 }
 function pintarCal(datas){
   const ult=datas.slice(-8).reverse();
@@ -4466,7 +4503,7 @@ function preencherFiltros(){
 function preencherDias(){
   const m=$('f-mes').value;
   const dias=[...new Set(resumo.filter(r=>r.mes===m).map(r=>r.data))].sort().reverse();
-  opts($('f-dia'),dias.slice().reverse(),'Mês inteiro',d=>dataBR(d).slice(0,5)+' · '+semana(d));
+  opts($('f-dia'),dias.slice().reverse(),'Mês inteiro',d=>dataBR(d).slice(0,5)+' · '+semana(d)+(corteTxt(d)?' · parcial até '+corteTxt(d):''));
 }
 /* período de dias da Disponibilidade: {a,b,um} ou null (mês inteiro) */
 function perDisp(){const s=msSel('f-dia');if(!s)return null;const L=[...s].sort();return{set:new Set(L),L,a:L[0],b:L[L.length-1],um:L.length===1}}
@@ -4518,7 +4555,7 @@ function render(){
   const nomeAnt=mAnt?MESES[+mAnt.slice(5)-1].slice(0,3)+'/'+mAnt.slice(2,4):'';
   $('gauges').innerHTML=
     gauge(d?'Dia '+dataBR(d).slice(0,5):P?(P.L.length>3&&!/ a /.test(perTxt(P))?P.L.length+' dias selecionados':'Período · '+perTxt(P)):'Acumulado do mês',s,['Turno real',horas(s.real)+' h'],['Previsto',horas(s.prev)+' h'],delta(s.pct,sAntAc.pct,d?'vs mesmo dia de '+nomeAnt:(P?'vs mesmos dias de ':'vs 01 a '+String(dRef).padStart(2,'0')+' de ')+nomeAnt))+
-    gauge(d?'Dia selecionado':(P?'Último dia do período · ':'Último dia · ')+(diaRef?dataBR(diaRef).slice(0,5):''),sDia,['Turno real',horas(sDia.real)+' h'],['Previsto',horas(sDia.prev)+' h'],delta(sDia.pct,sAntDia.pct,'vs mesmo dia de '+nomeAnt))+
+    gauge((d?'Dia selecionado':(P?'Último dia do período · ':'Último dia · ')+(diaRef?dataBR(diaRef).slice(0,5):''))+(diaRef&&corteTxt(diaRef)?' · parcial até '+corteTxt(diaRef):''),sDia,['Turno real',horas(sDia.real)+' h'],['Previsto',horas(sDia.prev)+' h'],(diaRef&&corteTxt(diaRef)?'<div class="muted" style="font-size:12px;text-align:center">Dia em andamento: a comparação aparece quando o dia fechar</div>':delta(sDia.pct,sAntDia.pct,'vs mesmo dia de '+nomeAnt)))+
     gauge('Últimos 7 dias',s7,['Período',ult7.length?dataBR(ult7[0]).slice(0,5)+' a '+dataBR(ult7[ult7.length-1]).slice(0,5):'–'],['Dias',ult7.length],delta(s7.pct,sAnt7.pct,'vs mesmos dias de '+nomeAnt));
   const eqs=new Set(rows.map(r=>r.rec)).size;
   const est=agrupar(rows,'est'), abaixo=est.filter(e=>e.pct!=null&&e.pct<=METAS.dispMeta).length;
@@ -4642,7 +4679,7 @@ function renderAvisos(todosMes,diaRef){
     tab:l1.length?'<thead><tr>'+(podeSalvar?'<th style="width:34px"><input type="checkbox" class="lt-all" aria-label="Selecionar todos"></th>':'')+'<th>Prefixo no SIGA</th><th>Onde aparece</th><th>Último dia</th><th></th></tr></thead><tbody>'+l1.map(a=>'<tr>'+(podeSalvar?'<td><input type="checkbox" class="lt-ck" value="'+esc(a.rec)+'" aria-label="Selecionar '+esc(a.rec)+'"></td>':'')+'<td><b>'+esc(a.rec)+'</b>'+(cad.prefixos&&cad.prefixos[a.rec]===null?' <span class="tag-site" style="background:#c8102e;color:#fff">tinha sido retirado do cadastro</span>':'')+'</td><td>'+onde(a)+'</td><td>'+(a.ult?dataBR(a.ult):'–')+'</td><td style="white-space:nowrap">'+(podeSalvar?'<button class="btn sm" type="button" data-novo="'+esc(a.rec)+'">Cadastrar</button> <button class="btn sm" type="button" data-nc="'+esc(a.rec)+'" title="Prefixo de outra empresa: some de todos os indicadores">Não é da CGB</button>':'')+'</td></tr>').join('')+'</tbody>':''});
   // 2. sem atividade no dia
   const doDia=todosMes.filter(r=>r.data===diaRef&&r.prev>0&&!r.ativo);
-  const seguidos=r=>{let n=0;const rs=resumo.filter(x=>x.rec===r.rec&&x.data<=diaRef&&x.prev>0).sort((a,b)=>a.data<b.data?1:-1);for(const x of rs){if(x.ativo)break;n++}return n};
+  const seguidos=r=>{let n=0;const rs=resumo.filter(x=>x.rec===r.rec&&x.data<=diaRef&&x.prev>0&&!x.parcial).sort((a,b)=>a.data<b.data?1:-1);for(const x of rs){if(x.ativo)break;n++}return n};
   const l2=doDia.map(r=>Object.assign({n:seguidos(r)},r)).sort((a,b)=>b.n-a.n);
   grupos.push({t:'r',tit:'Equipes sem nenhuma atividade em '+(diaRef?dataBR(diaRef):'–'),sub:'Tinham turno previsto, mas não aparecem no SIGA. Entram como 0% no cálculo.',n:l2.length,
     tab:l2.length?'<thead><tr><th>Prefixo</th><th>Estrutura</th><th>Base</th><th class="n">Dias seguidos sem atividade</th></tr></thead><tbody>'+l2.map(r=>'<tr><td><b>'+esc(r.rec)+'</b></td><td>'+esc(r.est)+'</td><td>'+esc(r.base)+'</td><td class="n">'+r.n+'</td></tr>').join('')+'</tbody>':''});
@@ -5836,7 +5873,8 @@ function lerArquivo(file){
       let banco=null;try{banco=bancoDeLinhas(rowsA,fonte)}catch(e){banco=null}
       let parcial=null,upsHoje=null,ct=null;const hj=hojeIso();
       if(fonte==='COI'){try{ct=ctDeCOI(rowsA,hj)}catch(e){console.error('ctDeCOI',e);ct=null}}
-      if(fonte==='COI'&&datas.includes(hj)){parcial=hj;if(ups&&ups[hj])upsHoje={dia:hj,eq:ups[hj]};delete r.dias[hj];datas=datas.filter(d=>d!==hj);}
+      /* dia de hoje (ainda aberto) entra como PARCIAL, em todas as fontes: a Disponibilidade compara o trabalhado com o previsto só até a hora do envio (corte) */
+      if(datas.includes(hj)){const ag=new Date(Math.min(Date.now(),file.lastModified||Date.now()));parcial={dia:hj,corte:ag.getHours()*60+ag.getMinutes()};if(fonte==='COI'&&ups&&ups[hj])upsHoje={dia:hj,eq:ups[hj]};}
       res({nome:file.name,fonte,datas,datasUps:ups?Object.keys(ups).sort():[],linhas:r.linhas,dias:r.dias,ups,upsSc,ader,ini,prd,mix,tm,vazio,parcial,banco,upsHoje,ct});
     }catch(e){res({nome:file.name,fonte,erro:e.message})}};
     fr.onerror=()=>res({nome:file.name,fonte,erro:'Não foi possível ler o arquivo'});
@@ -5897,7 +5935,7 @@ $('b-salvar').onclick=async()=>{
   outer: for(const p of pendentes){if(p.erro)continue;
     progSet('prog-env',n/Math.max(1,totS),'Salvando '+(n+1)+' de '+totS+' · '+p.nome);
     try{
-      for(const d of p.datas){await db.collection('dias').doc(d+'_'+p.fonte).set({data:d,fonte:p.fonte,arquivo:p.nome,eq:p.dias[d],enviadoEm:new Date().toISOString()})}
+      for(const d of p.datas){const pc=p.parcial&&p.parcial.dia===d?{corte:p.parcial.corte}:{};await db.collection('dias').doc(d+'_'+p.fonte).set(Object.assign({data:d,fonte:p.fonte,arquivo:p.nome,eq:p.dias[d],enviadoEm:new Date().toISOString()},pc))}
       if(p.ups)for(const d in p.ups){await db.collection('ups').doc(d).set({data:d,fonte:p.fonte,arquivo:p.nome,eq:p.ups[d],sc:(p.upsSc&&p.upsSc[d])?Object.values(p.upsSc[d]):[],enviadoEm:new Date().toISOString()})}
       if(p.ader)for(const d in p.ader){await db.collection('ader').doc(d).set({data:d,arquivo:p.nome,eq:p.ader[d],enviadoEm:new Date().toISOString()})}
       if(p.ini)for(const d in p.ini){await db.collection('inicio').doc(d+'_'+p.fonte).set({data:d,fonte:p.fonte,arquivo:p.nome,eq:p.ini[d],enviadoEm:new Date().toISOString()})}

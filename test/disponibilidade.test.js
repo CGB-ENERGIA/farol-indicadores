@@ -26,3 +26,43 @@ test('turno comum não muda', () => {
   const x = conta([['03:00 PM', '03:05 PM', CK], ['04:00 PM', '05:00 PM', 'S'], ['10:00 PM', '10:10 PM', 'Retorno à base']]);
   assert.equal(x.real, 420); assert.equal(x.noite, false);
 });
+
+/* Dia em andamento (parcial): previsto só até a hora do envio */
+const parcial = (L, corte, turno = { ini: 420, fim: 960 }) => {
+  const r = 'MA-ZZZ-E001T', a = L.length ? D.agregarArquivo([CAB, ...L.map(x => [r, '01/12/26', 'concluído', ...x])], 'COI').dias : {};
+  return D.calcularResumo({ inicio: '2026-12-01', corte: { '2026-12-01': corte }, prefixos: { [r]: Object.assign({ b: 'BASE', g: 'GSTC', e: 'LEVE', j: Array(7).fill(480) }, turno) }, folgas: {}, feriados: {} }, Object.keys(a).length ? JSON.parse(JSON.stringify(a)) : { '2026-12-01': {} }, [r])[0];
+};
+test('dia parcial: equipe ainda em campo às 12:00 conta até o corte e fica em 100%', () => {
+  const x = parcial([['07:10 AM', '07:15 AM', CK], ['08:00 AM', '11:30 AM', 'S']], 720);
+  assert.equal(x.parcial, true); assert.equal(x.prev, 267); assert.equal(x.real, 267);
+});
+test('dia parcial: equipe que voltou à base às 10:00 fica abaixo', () => {
+  const x = parcial([['07:10 AM', '07:15 AM', CK], ['08:00 AM', '09:40 AM', 'S'], ['10:00 AM', '10:05 AM', 'Retorno à base']], 720);
+  assert.equal(x.prev, 267); assert.equal(x.real, 170);
+});
+test('dia parcial: antes do turno começar não há previsto', () => {
+  const x = parcial([], 390);
+  assert.equal(x.prev, 0); assert.equal(x.ativo, false);
+});
+test('dia parcial: equipe sem atividade às 12:00 aparece com o previsto até o corte', () => {
+  const x = parcial([], 720);
+  assert.equal(x.prev, 267); assert.equal(x.real, 0); assert.equal(x.parcial, true);
+});
+test('dia parcial: atividade parada há mais de 2 h não conta até o corte', () => {
+  const x = parcial([['07:10 AM', '07:15 AM', CK], ['08:00 AM', '09:00 AM', 'S']], 720);
+  assert.equal(x.real, 110);
+});
+test('dia fechado (sem corte) não muda', () => {
+  const x = conta([['03:00 PM', '03:05 PM', CK], ['04:00 PM', '05:00 PM', 'S'], ['10:00 PM', '10:10 PM', 'Retorno à base']]);
+  assert.equal(x.parcial, false);
+});
+test('dia parcial: almoço planejado para depois do corte não desconta', () => {
+  const x = parcial([['07:10 AM', '07:15 AM', CK], ['08:00 AM', '09:00 AM', 'S'], ['11:00 AM', '01:00 PM', 'Intervalo para almoço']], 600);
+  assert.equal(x.alm, 0); assert.equal(x.prev, 160); assert.equal(x.real, 160);
+});
+test('dia parcial: GOMAN com serviço iniciado: está em campo e o almoço padrão só desconta depois das 11h', () => {
+  const r = 'MA-ZZZ-O001M', a = D.agregarArquivo([CAB, [r, '01/12/26', 'concluído', '07:10 AM', '07:15 AM', CK], [r, '01/12/26', 'iniciado', '08:00 AM', '04:00 PM', 'S']], 'OBRAS').dias;
+  const c = { inicio: '2026-12-01', corte: { '2026-12-01': 600 }, prefixos: { [r]: { b: 'BASE', g: 'GOMAN', e: 'CONSTRUÇÃO', j: Array(7).fill(480), ini: 420, fim: 960 } }, folgas: {}, feriados: {} };
+  const x = D.calcularResumo(c, JSON.parse(JSON.stringify(a)), [r])[0];
+  assert.equal(x.alm, 0); assert.ok(x.real >= x.prev - 1, x.real + ' de ' + x.prev);
+});
