@@ -1,0 +1,551 @@
+/* =========================================================
+   Central de Indicadores · Produção GOMAN (21/12/2026)
+   Cópia do Power BI "Relatório de Produção": as mesmas páginas (Monitoramento de Produção, Resultado Financeiro,
+   Diário Financeiro, Report Semanal, Visão por Equipe e Controle dos Dados), as mesmas contas (medidas do Power BI)
+   e as mesmas cores de situação. UMA troca pedida pelo usuário: quem trabalhou no dia pode vir da escala do
+   Controle de Jornada (Gestão Administrativa) em vez do X marcado à mão — dá para desligar e ver igual ao Power BI.
+   Contas (do modelo do Power BI):
+   - META de cada equipe no dia = meta do mês do SUBTIPO ÷ dias úteis do mês × peso do dia × (0 em feriado municipal da base);
+     frequência X ou M tem meta, P não. Dias úteis: feriado e domingo 0, sábado 0,5 até 15/12/2026 e 0 depois; "DU SEG SEX" sem sábado;
+     "TODOS OS DIAS" conta todos. Menos os dias de feriado municipal da equipe no mês.
+   - REALIZADO: equipes PROD = "Apontado R$" da aba DIÁRIO; equipes DISP = meta do dia − meta do dia × indisponibilidade (FALTAS);
+     X e P contam, M não; dia de hoje em diante = 0. Reajuste sobre o realizado: períodos cadastrados pelo administrador (nada no código).
+   - Visão PREVISTO (padrão do Power BI) soma tudo; visão REAL só a meta com X e o realizado com X ou P.
+   - Acumulado = do dia 1 até a data escolhida; Projeção: meta do mês inteiro e, por equipe, realizado ÷ dias úteis até a data × dias úteis do mês.
+   Bases enviadas em "Atualizar com o SIGA": planilhas de produção, EQUIPES E FREQUÊNCIA, METAS e FERIADOS (as mesmas do Power BI).
+   ========================================================= */
+(function () {
+  'use strict';
+  const X = window.FAROL_EXT, sec = document.getElementById('prdGPag'), fil = document.getElementById('fPrdG'), envP = document.getElementById('envPrd'); if (!X || !sec || !fil) return;
+  const { PAGINAS, GRUPO_ICO, GRUPO_SUB, pag, esc, dataBR } = X, G = 'Produção GOMAN', ID = 'prod-goman';
+  /* pasta Produção GOMAN no menu: Acompanhamento (Monitoramento, Gráficos), Tabelas (Diário e Semanal), Conferência (Controle dos Dados) */
+  const PGS = [{ id: ID, nm: 'Monitoramento', sub: 'Acompanhamento · dia, acumulado e projeção', ic: 'painel', g: G, v: 'mon', t: 'Monitoramento de Produção' },
+    { id: ID + '-graf', nm: 'Gráficos', sub: 'Acompanhamento · por mês, por dia e por equipe', ic: 'painel', g: G, v: 'gra', t: 'Gráficos' },
+    { id: ID + '-tab', nm: 'Diário e Semanal', sub: 'Tabelas · equipe × dia', ic: 'lista', g: G, v: 'tab', t: 'Diário e Semanal' },
+    { id: ID + '-conf', nm: 'Controle dos Dados', sub: 'Conferência · dados e avisos das planilhas', ic: 'alerta', g: G, v: 'pai', t: 'Controle dos Dados' }];
+  { const i = PAGINAS.findIndex(p => p.g === G || p.g === 'Administração'); PAGINAS.splice(i < 0 ? PAGINAS.length : i, 0, ...PGS.map(({ v, t, ...p }) => p)); GRUPO_ICO[G] = 'painel'; GRUPO_SUB[G] = 'Em manutenção · Relatório de Produção do Power BI'; }
+  const aqui = () => PGS.find(p => p.id === pag().id);
+
+  /* ---------- ajuda ---------- */
+  const el = id => document.getElementById(id), num = v => Number(v || 0).toLocaleString('pt-BR');
+  const brl = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const brl0 = v => 'R$ ' + Math.round(Number(v || 0)).toLocaleString('pt-BR');
+  const mil = v => { v = Number(v || 0); const a = Math.abs(v); return a >= 1e6 ? 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi' : a >= 1e3 ? 'R$ ' + (v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : 'R$ ' + Math.round(v).toLocaleString('pt-BR'); };
+  const ck = v => { v = Number(v || 0); const a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi' : a >= 1e3 ? (v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : Math.round(v).toLocaleString('pt-BR'); };
+  const pct = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '%';
+  const pct1 = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + '%';
+  /* DIVIDE do Power BI com resultado alternativo 1: sem meta, o percentual vale 100% */
+  const div1 = (a, b) => b ? a / b : 1;
+  const limpo = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+  const mais = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], wd = d => new Date(d + 'T12:00:00Z').getUTCDay(), dSem = d => d ? dataBR(d) + ' ' + SEM[wd(d)] : '';
+  const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const mesTxt = ym => MESES[+ym.slice(5) - 1] + ' de ' + ym.slice(0, 4), mesCurto = ym => MESES[+ym.slice(5) - 1].slice(0, 3).toUpperCase();
+  const fimMes = ym => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+  const diasDe = ym => { const D = []; for (let d = ym + '-01', f = fimMes(ym); d <= f; d = mais(d, 1)) D.push(d); return D; };
+  const horaDe = t => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).replace(',', ' às') : '';
+  const pl = (n, s, p) => num(n) + ' ' + (n === 1 ? s : p);
+  const svg = p => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
+  const IC = { prd: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', ref: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>' };
+  async function api(u, o) {
+    const r = await fetch('/api/' + u, Object.assign({ credentials: 'same-origin' }, o && o.body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o.body) } : {}));
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'Não foi possível falar com o servidor.'); return j;
+  }
+  const PREFIXO = /^[A-Z]{2}-[A-Z]{3}-[A-Z]\d{3}[A-Z]$/;
+  /* coluna DU de dCALENDARIO no Power BI: a partir desta data o sábado deixa de ser dia útil; antes valia meio dia */
+  const SAB_CORTE = '2026-12-16';
+  /* tipos de equipe cuja produção vem da aba DIÁRIO (as de poda vêm de outras planilhas, numa próxima etapa) */
+  const TIPOS_DIARIO = ['CONSTRUCAO', 'CONSTRUCAO SPOT', 'CONSTRUCAO SPOT STI', 'LV', 'LV SPOT', 'TAT', 'TEC LEVE'];
+  /* medida HORAS TRABALHADAS e META PROPORCIONAL do Power BI só valem para estes tipos */
+  const TIPOS_HORA = ['CONSTRUCAO', 'CONSTRUCAO SPOT', 'LV', 'LV SPOT', 'TAT'];
+  /* cores das medidas de cor do Power BI (COR % DIA, COR COLUNA, COR CÉLULAS DIÁRIO FINANC., COR DA BASE) */
+  const C = { gOk: '#3C9E18', gAb: '#C00000', tOk: '#008C00', tAb: '#8C0000', cZero: '#FFA500', cOk: '#22d622', cAb: '#d90202', pOk: '#00FF00', pAb: '#FF0000' };
+  const COR_BASE = { PDT: '#270000', BDC: '#830537', BCB: '#A3444B', STI: '#4E0D18', ITM: '#822530', PDS: '#CE696E' };
+
+  /* ---------- leitura das planilhas (no navegador; só os números vão para o banco) ---------- */
+  const isoDe = v => {
+    if (v instanceof Date && !isNaN(v)) return new Date(v.getTime() - v.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    if (typeof v === 'number' && v > 30000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
+    const m = String(v == null ? '' : v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : '';
+  };
+  const aoa = ws => XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true });
+  const nr = v => typeof v === 'number' ? v : (v == null || v === '' ? 0 : Number(String(v).replace(/\./g, '').replace(',', '.')) || 0);
+  async function livro(f) { return XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true }); }
+
+  /* aba DIÁRIO, igual à consulta "Transformação_Goman" do Power BI: equipe e tipo preenchidos para baixo, sem as linhas de TOTAL MANUTENÇÃO */
+  function lerDiario(wb, nome) {
+    const ws = wb.Sheets['DIÁRIO'] || wb.Sheets[wb.SheetNames.find(n => limpo(n) === 'DIARIO')]; if (!ws) throw new Error(nome + ': não tem a aba DIÁRIO.');
+    const L = aoa(ws), h = L.findIndex(r => r && limpo(r[0]) === 'BASE' && limpo(r[2]) === 'EQUIPE'); if (h < 0) throw new Error(nome + ': não achei o cabeçalho da aba DIÁRIO (BASE, Tipo, Equipe).');
+    const dc = []; (L[h] || []).forEach((v, j) => { const d = isoDe(v); if (j >= 4 && d) dc.push([j, d]); }); if (!dc.length) throw new Error(nome + ': a aba DIÁRIO não tem as datas no cabeçalho.');
+    const ym = dc[0][1].slice(0, 7), eq = {}; let tipo = null, e = null;
+    for (const r of L.slice(h + 1)) {
+      if (!r) continue; const c3 = r[2] == null || limpo(r[2]) === 'IRENO' ? null : String(r[2]).trim(); if (r[1] != null && String(r[1]).trim()) tipo = String(r[1]).trim(); if (c3) e = c3.toUpperCase();
+      if (!tipo || limpo(tipo) === 'TOTAL MANUTENCAO' || !e) continue;
+      const lab = limpo(r[4]), k = lab === 'APONTADO R$' ? 'p' : lab === 'REALIZADO' ? 'h' : lab === 'JUSTIFICATIVA' ? 'j' : ''; if (!k) continue;
+      const o = eq[e] = eq[e] || { p: {}, h: {}, j: {} };
+      for (const [j, d] of dc) { if (d.slice(0, 7) !== ym) continue; const v = r[j], dd = d.slice(8); if (k === 'j') { if (v != null && String(v).trim()) o.j[dd] = String(v).trim().slice(0, 300); } else { const n = nr(v); if (n) o[k][dd] = Math.round(n * 10000) / 10000; } }
+    }
+    return { ym, eq };
+  }
+  /* EQUIPES E FREQUÊNCIA: tabela CONTROLE_EQUIPES (cadastro + frequência) e tabela de faltas FALTAS_DISP_GERE_GSTC_TECLEVE */
+  function lerEquipes(wb) {
+    const ws = wb.Sheets['EQUIPES']; if (!ws) throw new Error('A planilha não tem a aba EQUIPES (é a EQUIPES E FREQUÊNCIA do Power BI?).');
+    const L = aoa(ws), h = L.findIndex(r => r && r.some(v => limpo(v) === 'EQUIPE / PREFIXO') && r.some(v => limpo(v) === 'SUBTIPO')); if (h < 0) throw new Error('Não achei o cabeçalho da tabela CONTROLE_EQUIPES.');
+    const H = L[h].map(limpo), c = k => H.indexOf(k), iP = c('EQUIPE / PREFIXO'), I = ['COD', 'BASE', 'TIPO DE EQUIPE', 'SUBTIPO', 'GERENCIA', 'TIPO DE DIAS', 'TIPO', 'COORDENADOR', 'CCUSTO'].map(c);
+    if (I.slice(0, 7).some(i => i < 0)) throw new Error('Faltam colunas no cadastro: COD, BASE, TIPO DE EQUIPE, SUBTIPO, GERENCIA, TIPO DE DIAS e TIPO.');
+    /* frequência do ano passado em diante (o gráfico por mês do Resultado Financeiro usa o ano todo) */
+    const lim = (+hoje().slice(0, 4) - 1) + '-01', dc = []; L[h].forEach((v, j) => { const d = isoDe(v); if (d && d.slice(0, 7) >= lim) dc.push([j, d]); });
+    /* o mesmo prefixo pode ter mais de uma linha (cadastro antigo e atual): vale a linha com frequência mais recente; a frequência das linhas se junta */
+    const eq = {}, fq = {}, ult = {};
+    for (const r of L.slice(h + 1)) {
+      const p = r && r[iP] != null ? String(r[iP]).trim().toUpperCase() : ''; if (!p) continue;
+      let u = '';
+      for (const [j, d] of dc) { const v = r[j] == null ? '' : limpo(r[j]).slice(0, 1); if (!v) continue; u = d; const m = fq[d.slice(0, 7)] = fq[d.slice(0, 7)] || {}; const s = (m[p] || '').padEnd(31, '.').split(''); s[+d.slice(8) - 1] = v; m[p] = s.join(''); }
+      if (!eq[p] || u >= (ult[p] || '')) { eq[p] = I.map(i => i < 0 || r[i] == null ? '' : String(r[i]).trim()); ult[p] = u; }
+    }
+    const fal = {}, falj = {}, wf = wb.Sheets['FALTAS'];
+    if (wf) {
+      const Fa = aoa(wf), hf = Fa.findIndex(r => r && r.some(v => limpo(v) === 'INDISP')); if (hf >= 0) {
+        const Hf = Fa[hf].map(limpo), iD = Hf.indexOf('DATA'), iE = Hf.indexOf('EQUIPE'), iI = Hf.indexOf('INDISP'), iJ = Hf.indexOf('JUSTIFICATIVA');
+        for (const r of Fa.slice(hf + 1)) { const d = r && isoDe(r[iD]), p = r && r[iE] ? String(r[iE]).trim().toUpperCase() : ''; if (!d || !p || d.slice(0, 7) < lim) continue; const ym = d.slice(0, 7), k = p + '|' + d.slice(8), m = fal[ym] = fal[ym] || {}; m[k] = (m[k] || 0) + nr(r[iI]); if (iJ >= 0 && r[iJ] != null && String(r[iJ]).trim()) (falj[ym] = falj[ym] || {})[k] = String(r[iJ]).trim().slice(0, 200); }
+      }
+    }
+    if (!Object.keys(eq).length) throw new Error('O cadastro CONTROLE_EQUIPES veio vazio.');
+    return { eq, fq, fal, falj };
+  }
+  /* METAS: Tabela1, meta do mês por SUBTIPO */
+  function lerMetas(wb) {
+    const ws = wb.Sheets['METAS'] || wb.Sheets[wb.SheetNames[0]], L = aoa(ws), h = L.findIndex(r => r && limpo(r[0]) === 'SUBTIPO'); if (h < 0) throw new Error('Não achei a coluna SUBTIPO na aba METAS.');
+    const dc = []; L[h].forEach((v, j) => { const d = isoDe(v) || (h > 0 ? isoDe(L[h - 1][j]) : ''); if (j && d) dc.push([j, d.slice(0, 7)]); });
+    const m = {}; for (const r of L.slice(h + 1)) { if (!r || r[0] == null || !String(r[0]).trim()) continue; const s = String(r[0]).trim(), o = m[s] = {}; for (const [j, ym] of dc) if (typeof r[j] === 'number') o[ym] = Math.round(r[j] * 100) / 100; }
+    if (!Object.keys(m).length) throw new Error('A tabela de metas veio vazia.');
+    return m;
+  }
+  /* FERIADOS: tabela FERIADOS (DATA, DIA, FERIADOS) e FERIADOS_MUNICIPAIS (DATA, DIA, BASES, FERIADOS) */
+  function lerFeriados(wb) {
+    const ws = wb.Sheets['FERIADOS'] || wb.Sheets[wb.SheetNames[0]], L = aoa(ws), H = (L[0] || []).map(limpo), nac = {}, mun = {};
+    const iB = H.indexOf('BASES'), iDm = iB >= 2 ? iB - 2 : -1, iF = H.findIndex((v, j) => v === 'FERIADOS' && j < (iB < 0 ? 1e9 : iB - 2)), iD = iF >= 2 ? iF - 2 : -1;
+    if (iD < 0 && iDm < 0) throw new Error('Não achei as tabelas FERIADOS e FERIADOS_MUNICIPAIS (colunas DATA, DIA, FERIADOS e BASES).');
+    for (const r of L.slice(1)) { if (!r) continue; const d = iD >= 0 && isoDe(r[iD]); if (d) nac[d] = String(r[iF] || 'Feriado').trim(); const dm = iDm >= 0 && isoDe(r[iDm]); if (dm && r[iB]) (mun[dm] = mun[dm] || []).push(String(r[iB]).trim()); }
+    return { nac, mun };
+  }
+
+  /* ---------- estado ---------- */
+  let ESC = null, CAD = null, MET = null, FER = null, CFG = null, PRDS = {}, ocup = false, erro = '', pronto = false, carregadoMes = '', msA = '';
+  const F = { mes: hoje().slice(0, 7), dia: '', vis: 'prev', esc: 'sim', vg: 'mes', vt: 'dia', med: 'META', base: '', tp: '', te: '', co: '', ct: '', sp: '', eq: '', pmin: '', pmax: '' };
+  const lst = k => F[k] ? F[k].split('|') : [], bate = (k, v) => !F[k] || lst(k).includes(v);
+  const FILT = [['base', 'Base', 'Todas'], ['tp', 'Tipo', 'Todos'], ['te', 'Tipo de equipe', 'Todos'], ['co', 'Coordenador', 'Todos'], ['ct', 'Contrato', 'Todos'], ['sp', 'Spot', 'Todos'], ['eq', 'Equipe', 'Todas']];
+  const botoes = (k, ops) => '<div class="tabs pg-abas" role="group" aria-label="O que mostrar">' + ops.map(([v, t]) => '<button type="button" data-pg="' + k + '" data-v="' + v + '" aria-pressed="' + (F[k] === v) + '">' + t + '</button>').join('') + '</div>';
+  const MEDS = ['META x REAL', 'PRODUÇÃO', 'FALTAS', 'JUSTIFICATIVA', 'HORAS', 'META', 'META PROP.', 'PRODUÇÃO PROP.'];
+
+  async function carrega(novo) {
+    ocup = true; erro = ''; desenha();
+    try {
+      const doc = (c, id) => api('doc?c=' + c + '&id=' + encodeURIComponent(id)).then(j => j.existe ? j.dados : null);
+      const y = F.mes.slice(0, 4), mesesAno = Array.from({ length: +F.mes.slice(5) }, (_, i) => y + '-' + String(i + 1).padStart(2, '0'));
+      const [e, c, m, fe, cf, ...ps] = await Promise.all([api('escala-equipes?de=' + F.mes + '-01&ate=' + fimMes(F.mes) + (novo ? '&novo=1' : '')).catch(x => ({ ligado: true, erro: x.message })), doc('prd_cad', 'atual'), doc('prd_metas', 'atual'), doc('prd_fer', 'atual').catch(() => null), doc('prd_cfg', 'atual').catch(() => null), ...mesesAno.map(ym => doc('prd_goman', ym))]);
+      ESC = e; CAD = c; MET = m; FER = fe; CFG = cf; PRDS = {}; mesesAno.forEach((ym, i) => { PRDS[ym] = ps[i]; }); pronto = true; carregadoMes = F.mes;
+    } catch (x) { erro = x.message; }
+    ocup = false; desenha();
+  }
+
+  /* ---------- calendário (tabela dCALENDARIO do Power BI) ---------- */
+  function ferNac(d) { if (FER && FER.nac) return !!FER.nac[d]; const { cad, cfgBase } = X.cadastro(); return !!((cfgBase && cfgBase.feriados && cfgBase.feriados[d]) || (cad && cad.feriados && cad.feriados[d])); }
+  /* coluna FERIADO DISTRITAL: a lista BASES do feriado municipal tem "TIPO DE EQUIPE-BASE" */
+  function ferDist(te, b, d) {
+    if (FER && FER.mun) { const l = FER.mun[d]; if (!l) return false; const k = limpo(te + '-' + b); return l.some(s => limpo(s).includes(k)); }
+    const { cad } = X.cadastro(), B = limpo(b), m = cad && cad.feriadosMun; return !!(m && Object.keys(m).some(k => k.endsWith('|' + d) && limpo(k.split('|')[0]) === B));
+  }
+  const duCal = d => ferNac(d) || wd(d) === 0 ? 0 : wd(d) === 6 ? (d >= SAB_CORTE ? 0 : 0.5) : 1;
+  const duSS = d => ferNac(d) || wd(d) === 0 || wd(d) === 6 ? 0 : 1;
+  /* reajuste sobre o realizado (coluna REALIZADO AJUSTADO): períodos cadastrados pelo administrador; nunca vale para equipes DISP */
+  function reaj(d, q) { const l = (CFG && CFG.reaj) || []; for (const r of l) if (d >= r.de && (!r.ate || d <= r.ate) && q.tp !== 'DISP' && (r.spot || !limpo(q.te).includes('SPOT'))) return (Number(r.p) || 0) / 100; return 0; }
+
+  /* ---------- situação na escala do Controle de Jornada ---------- */
+  function escala(r, d) {
+    const x = ESC && ESC.ligado && !ESC.erro && ESC.equipes && ESC.equipes[r] && ESC.equipes[r].dias && ESC.equipes[r].dias[d];
+    if (!x || x.sit === 'sem escala') return null;
+    const c = x.cod || {}, falta = (c.FI || 0) + (c.FJ || 0) + (c.SB || 0), fe = c.FE || 0;
+    const k = x.sit === 'trabalha' ? 'trab' : x.sit === 'parcial' ? 'parc' : x.sit === 'folga' ? (fe && fe >= x.rep - fe ? 'fer' : 'folga') : falta * 2 >= x.aus ? 'falta' : 'aus';
+    return { k, meta: k === 'trab' || k === 'parc' || k === 'falta', n: x.n, t: x.trab };
+  }
+  const ESC_TXT = { trab: 'trabalhou', parc: 'trabalhou faltando gente', falta: 'a equipe inteira faltou', folga: 'folga / repouso', fer: 'feriado', aus: 'férias / afastamento' };
+
+  /* ---------- equipes e linhas de cada dia (tabela fFREQUENCIA do Power BI) ---------- */
+  function prodDoMes(ym) {
+    const P = {}, arqs = (PRDS[ym] && PRDS[ym].f) || {};
+    for (const a in arqs) for (const r in arqs[a].eq) { const o = P[r] = P[r] || { p: {}, h: {}, j: {}, arqs: [] }, e = arqs[a].eq[r]; o.arqs.push(a); for (const k of ['p', 'h']) for (const dd in e[k]) o[k][dd] = (o[k][dd] || 0) + e[k][dd]; for (const dd in e.j) o.j[dd] = o.j[dd] ? o.j[dd] + ' · ' + e.j[dd] : e.j[dd]; }
+    return P;
+  }
+  const contrato = cc => { const s = String(cc || ''), a = s.indexOf('.'), b = a < 0 ? -1 : s.indexOf('.', a + 1); return b > a ? s.slice(a + 1, b) : ''; };
+  function equipesDo(ym, P) {
+    const eqs = (CAD && CAD.eq) || {}, fq = (CAD && CAD.fq && CAD.fq[ym]) || {}, L = [];
+    for (const r in eqs) {
+      const [cod, b, te, sub, g, td, tp, co, cc] = eqs[r]; if (limpo(g) !== 'GOMAN') continue;
+      const f = fq[r] || '', tem = P[r] && Object.values(P[r].p).some(v => v); if (!/[A-Z]/.test(f) && !tem) continue;
+      L.push({ r, cod, b, te, sub, td, tp: limpo(tp), co: co || '', ct: contrato(cc), sp: X.spotDe ? X.spotDe(r) || 'Demais equipes' : 'Demais equipes', f, ok: TIPOS_DIARIO.includes(limpo(te)), prod: P[r] || null });
+    }
+    return L.sort((a, b) => a.b.localeCompare(b.b) || a.te.localeCompare(b.te) || a.r.localeCompare(b.r));
+  }
+  const passaFiltro = q => q.ok && bate('base', q.b) && bate('tp', q.tp) && bate('te', q.te) && bate('co', q.co) && bate('ct', q.ct) && bate('sp', q.sp) && bate('eq', q.r);
+  /* uma linha por equipe e dia; comEsc = trocar a frequência pela escala onde houver escala */
+  function linhasDo(ym, comEsc) {
+    const D = diasDe(ym), H = hoje(), P = prodDoMes(ym), Q = equipesDo(ym, P), metas = (MET && MET.m) || {}, fal = (CAD && CAD.fal && CAD.fal[ym]) || {}, falj = (CAD && CAD.falj && CAD.falj[ym]) || {};
+    const duMes = D.reduce((a, d) => a + duCal(d), 0), ssMes = D.reduce((a, d) => a + duSS(d), 0), nMes = D.length, real = F.vis === 'real', escOk = comEsc && ym === carregadoMes;
+    const L = Q.filter(passaFiltro).map(q => {
+      const mm = (metas[q.sub] || {})[ym], metaM = typeof mm === 'number' ? mm : 0, T = limpo(q.td), todos = T === 'TODOS OS DIAS', ss = T === 'DU SEG SEX';
+      const uD = d => todos ? 1 : ss ? duSS(d) : duCal(d);
+      const pre = D.map((d, i) => { const fc = q.f.charAt(i).replace('.', ''), dd = d.slice(8), pv = q.prod ? q.prod.p[dd] || 0 : 0, e = escOk ? escala(q.r, d) : null;
+        const fe = e ? (e.meta ? 'X' : (pv && q.tp !== 'DISP' ? 'P' : '')) : fc; return { d, dd, fc, fe, e, pv, dist: ferDist(q.te, q.b, d) }; });
+      const DUm = (todos ? nMes : ss ? ssMes : duMes) - (todos ? 0 : pre.filter(x => x.fe && x.dist).length), DUr = todos ? nMes : duMes;
+      const DUmB = (todos ? nMes : ss ? ssMes : duMes) - (todos ? 0 : pre.filter(x => x.fc && x.dist).length);
+      const ds = pre.map(x => {
+        const u = uD(x.d), uR = todos ? 1 : duCal(x.d), futuro = x.d >= H, falta = fal[q.r + '|' + x.dd] || 0;
+        const val = q.tp === 'PROD' ? x.pv : (DUr ? metaM / DUr * uR - metaM / DUr * falta : 0), aj = 1 + reaj(x.d, q);
+        const conta = (fe, du) => { const base = du > 0 ? metaM / du * u * (x.dist ? 0 : 1) : 0;
+          const meta = fe === 'X' || fe === 'M' ? base : 0, rr = futuro ? 0 : (fe === 'X' || fe === 'P' ? val : 0);
+          return { m: real ? (fe === 'X' ? meta : 0) : meta, r: rr * aj, rr: real ? (fe === 'X' ? rr : 0) : rr, du: (real ? fe === 'X' || fe === 'P' : !!fe) ? u : 0, base }; };
+        const a = conta(x.fe, DUm), b = conta(x.fc, DUmB);
+        return { d: x.d, fc: x.fc, fe: x.fe, e: x.e, tem: !!x.fe || !!x.fc, m: a.m, r: a.r, rr: a.rr, du: a.du, base: a.base, mB: b.m, rB: b.r, futuro, pv: x.pv,
+          h: q.prod ? q.prod.h[x.dd] || 0 : 0, j: (q.prod && q.prod.j[x.dd]) || falj[q.r + '|' + x.dd] || '', fal: falta };
+      });
+      return { q, ds, metaM, DU: DUm, semMeta: typeof mm !== 'number' };
+    });
+    return { D, H, Q, L, P };
+  }
+
+  /* ---------- medidas do Power BI sobre as linhas ---------- */
+  const somaDias = (L, f, k) => L.reduce((a, l) => a + l.ds.reduce((b, x) => b + (f(x) ? x[k] : 0), 0), 0);
+  function medidas(L, D0) {
+    const ini = D0.slice(0, 8) + '01', dia = x => x.d === D0, ate = x => x.d <= D0, mes = () => true;
+    const rProj = L.reduce((a, l) => { const ra = l.ds.reduce((b, x) => b + (x.d <= D0 ? x.r : 0), 0), da = l.ds.reduce((b, x) => b + (x.d <= D0 ? x.du : 0), 0), dm = l.ds.reduce((b, x) => b + x.du, 0); return a + (da ? ra / da * dm : 0); }, 0);
+    const o = { mDia: somaDias(L, dia, 'm'), rDia: somaDias(L, dia, 'r'), mAc: somaDias(L, ate, 'm'), rAc: somaDias(L, ate, 'r'), mPj: somaDias(L, mes, 'm'), rPj: rProj, mBAc: somaDias(L, ate, 'mB'), mBPj: somaDias(L, mes, 'mB'), ini };
+    o.pDia = div1(o.rDia, o.mDia); o.pAc = div1(o.rAc, o.mAc); o.pPj = div1(o.rPj, o.mPj); return o;
+  }
+  function calcula() {
+    const R = linhasDo(F.mes, F.esc === 'sim'), H = R.H, ult = R.D[R.D.length - 1];
+    const padrao = F.mes === H.slice(0, 7) ? (mais(H, -1) >= R.D[0] ? mais(H, -1) : R.D[0]) : F.mes < H.slice(0, 7) ? ult : R.D[0];
+    R.D0 = F.dia && F.dia.slice(0, 7) === F.mes ? F.dia : padrao; R.M = medidas(R.L, R.D0);
+    return R;
+  }
+
+  /* ---------- desenho: peças ---------- */
+  function gauge(p, tit, cor) {
+    const mx = Math.max(1.2, p), f = Math.min(Math.max(p, 0), mx) / mx, cx = 100, cy = 92, r = 70, pt = a => [cx + r * Math.cos(Math.PI * (1 - a)), cy - r * Math.sin(Math.PI * (1 - a))];
+    const [x1, y1] = pt(f), [tx, ty] = pt(1 / mx), [ix, iy] = [cx + (r - 17) * Math.cos(Math.PI * (1 - 1 / mx)), cy - (r - 17) * Math.sin(Math.PI * (1 - 1 / mx))];
+    return '<figure class="pg-ga"><svg viewBox="0 0 200 118" role="img" aria-label="' + tit + ': ' + pct(p) + '"><path d="M30 92A70 70 0 0 1 170 92" class="pg-gt"/>' + (f > 0 ? '<path d="M30 92A70 70 0 0 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + '" stroke="' + cor + '" class="pg-gv"/>' : '') +
+      '<line x1="' + ix.toFixed(1) + '" y1="' + iy.toFixed(1) + '" x2="' + tx.toFixed(1) + '" y2="' + ty.toFixed(1) + '" class="pg-gm"/><text x="100" y="86" class="pg-gn">' + pct(p) + '</text><text x="30" y="112" class="pg-gs">0%</text><text x="170" y="112" class="pg-gs">' + pct1(mx).replace(',0%', '%') + '</text></svg><figcaption>' + tit + '</figcaption></figure>';
+  }
+  /* gráfico de colunas com linha (lineClusteredColumnComboChart do Power BI) */
+  function combo(o) {
+    const n = o.cats.length; if (!n) return '<p class="pg-vz">Sem dados para o gráfico.</p>';
+    const W = Math.max(o.minW || 720, n * (o.cw || 44)), gira = o.cats.some(c => c.t.length * 6.4 > (o.cw || 44)), Hh = (o.h || 250) + (gira ? 44 : 0), pl = 58, pr = 14, pt = 24, pb = gira ? 70 : o.cats.some(c => c.s) ? 40 : 26;
+    const vals = [].concat(o.bars ? o.bars.map(b => b.v) : [], ...(o.lines || []).map(l => l.v)).filter(v => v != null && isFinite(v));
+    const mx = Math.max(1, ...vals) * 1.14, y = v => pt + (Hh - pt - pb) * (1 - Math.max(0, v) / mx), cw = (W - pl - pr) / n, bw = Math.min(cw * 0.64, 54);
+    let s = ''; for (let i = 0; i <= 4; i++) { const v = mx / 1.14 * i / 4, yy = y(v); s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" class="pg-gl"/><text x="' + (pl - 6) + '" y="' + (yy + 4).toFixed(1) + '" class="pg-ya">' + ck(v) + '</text>'; }
+    o.cats.forEach((c, i) => { const xc = pl + i * cw + cw / 2;
+      if (o.bars) { const b = o.bars[i], yv = y(b.v); s += '<rect x="' + (xc - bw / 2).toFixed(1) + '" y="' + yv.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, y(0) - yv).toFixed(1) + '" fill="' + b.c + '" rx="2"><title>' + esc(c.t + (c.s ? ' ' + c.s : '') + ' · ' + (o.bNome || 'Realizado') + ': ' + brl(b.v) + (b.t ? ' · ' + b.t : '')) + '</title></rect>'; if (o.lab && b.v) s += '<text x="' + xc.toFixed(1) + '" y="' + (yv - 4).toFixed(1) + '" class="pg-bl">' + ck(b.v) + '</text>'; }
+      s += (gira ? '<text transform="translate(' + xc.toFixed(1) + ' ' + (Hh - pb + 10) + ') rotate(-35)" class="pg-xa pg-xr">' : '<text x="' + xc.toFixed(1) + '" y="' + (Hh - pb + 15) + '" class="pg-xa">') + esc(c.t) + '</text>' + (c.s ? '<text x="' + xc.toFixed(1) + '" y="' + (Hh - pb + 29) + '" class="pg-xa pg-xs">' + esc(c.s) + '</text>' : ''); });
+    for (const l of o.lines || []) { const pts = l.v.map((v, i) => v == null ? null : [pl + i * cw + cw / 2, y(v)]); let dd = '', on = false; pts.forEach(p => { if (!p) { on = false; return; } dd += (on ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); on = true; });
+      s += '<path d="' + dd + '" fill="none" stroke="' + l.c + '" stroke-width="2.4" class="pg-ln"/>' + pts.map((p, i) => p ? '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.6" fill="' + l.c + '"><title>' + esc(o.cats[i].t + (o.cats[i].s ? ' ' + o.cats[i].s : '') + ' · ' + l.nome + ': ' + brl(l.v[i])) + '</title></circle>' : '').join(''); }
+    const leg = '<div class="pg-lg">' + (o.bars ? '<span><i style="background:' + (o.bCor || o.bars[0].c) + '"></i>' + (o.bNome || 'Realizado') + '</span>' : '') + (o.lines || []).map(l => '<span><i class="ln" style="background:' + l.c + '"></i>' + l.nome + '</span>').join('') + (o.legExtra || '') + '</div>';
+    return leg + '<div class="pg-cv"><svg viewBox="0 0 ' + W + ' ' + Hh + '" style="min-width:' + (n > 12 ? Math.min(W, n * (o.cw || 44) + 80) : 0) + 'px" role="img" aria-label="' + esc(o.aria || 'Gráfico') + '">' + s + '</svg></div>';
+  }
+  const LINHA = 'var(--pg-ink)';
+  const pCor = (p, ok, ab) => p < 0.99999 ? ab : ok;
+  const titulo = (t, sub) => '<div class="pch"><div><h4>' + t + '</h4>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>';
+
+  /* ---------- página 1: Monitoramento de Produção ---------- */
+  function pagMon(R) {
+    const M = R.M, D0 = R.D0, ini = M.ini, dus = R.D.filter(d => d <= D0).reduce((a, d) => a + duCal(d), 0), duM = R.D.reduce((a, d) => a + duCal(d), 0);
+    const info = [['DATA', dataBR(D0).slice(0, 6) + D0.slice(2, 4)], ['DIAS ÚTEIS', num(duM)], ['DIAS NO MÊS', num(R.D.length)], ['DIAS ÚTEIS ATÉ DATA', num(dus)], ['DIAS CORRIDOS', num(+D0.slice(8))]];
+    const real = F.vis === 'real', qn = {}; R.L.forEach(l => { const x = l.ds.find(y => y.d === D0); if (x && (real ? x.fe === 'X' || x.fe === 'P' : x.fe)) qn[l.q.sub] = (qn[l.q.sub] || 0) + 1; });
+    const grupos = {}; R.L.forEach(l => { (grupos[l.q.te] = grupos[l.q.te] || []).push(l); });
+    const linha = (nome, ls, cls) => { const m = medidas(ls, D0), td = (v, p) => '<td class="n">' + brl(v) + '</td>', tp = p => '<td class="n"><b style="color:' + pCor(p, C.tOk, C.tAb) + '">' + pct(p) + '</b></td>';
+      return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th scope="row">' + esc(nome) + '</th>' + td(m.mDia) + td(m.rDia) + tp(m.pDia) + td(m.mAc) + td(m.rAc) + tp(m.pAc) + td(m.mPj) + td(m.rPj) + tp(m.pPj) + '</tr>'; };
+    return '<div class="pg-info" role="list">' + info.map(([k, v]) => '<span role="listitem"><small>' + k + '</small><b>' + v + '</b></span>').join('') + '</div>' +
+      '<div class="pg-mon"><div class="pg-kv">' +
+        [['Data', dSem(D0)], ['Meta projetada', brl(M.mPj)], ['Realizado projetado', brl(M.rPj)], ['% projetada', '<span style="color:' + pCor(M.pPj, C.gOk, C.gAb) + '">' + pct(M.pPj) + '</span>']].map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>').join('') +
+      '</div><div class="pg-gs3">' + gauge(M.pDia, 'DIA', pCor(M.pDia, C.gOk, C.gAb)) + gauge(M.pAc, 'ACUMULADO', pCor(M.pAc, C.gOk, C.gAb)) + gauge(M.pPj, 'PROJEÇÃO', pCor(M.pPj, C.gOk, C.gAb)) + '</div></div>' +
+      '<div class="pg-qn" aria-label="Quantidade de equipes por subtipo em ' + dSem(D0) + '">' + (Object.keys(qn).length ? Object.keys(qn).sort().map(s => '<span>' + esc(s) + ' <b>' + qn[s] + '</b></span>').join('') : '<span>Nenhuma equipe com frequência em ' + dSem(D0) + '</span>') + '</div>' +
+      '<div class="pc">' + titulo('Monitoramento de produção das equipes', 'Dia = ' + dSem(D0) + ' · acumulado de ' + dSem(ini) + ' até ' + dSem(D0) + ' · projeção para o mês inteiro') +
+      '<div class="tw"><table class="pg-t1"><thead><tr><th scope="col">Tipo de equipe</th><th scope="col" class="n">Meta dia</th><th scope="col" class="n">Real dia</th><th scope="col" class="n">% dia</th><th scope="col" class="n">Meta acumulada</th><th scope="col" class="n">Real acumulado</th><th scope="col" class="n">% acum.</th><th scope="col" class="n">Meta projetada</th><th scope="col" class="n">Real projetado</th><th scope="col" class="n">% proj.</th></tr></thead><tbody>' +
+      Object.keys(grupos).sort().map(t => linha(t, grupos[t])).join('') + linha('Total', R.L, 'pg-tt') + '</tbody></table></div></div>';
+  }
+
+  /* ---------- página 2: Resultado Financeiro ---------- */
+  function pagGra(R) { return botoes('vg', [['mes', 'Por mês'], ['dia', 'Por dia'], ['eq', 'Por equipe']]) + (F.vg === 'eq' ? pagVis(R) : pagRes(R)); }
+  function pagTab(R) { return botoes('vt', [['dia', 'Diário'], ['sem', 'Semanal']]) + (F.vt === 'sem' ? pagSem(R) : pagDia(R)); }
+  function pagRes(R) {
+    const semPl = Object.keys(PRDS).filter(ym => !PRDS[ym] && ym !== F.mes), meses = Object.keys(PRDS).filter(ym => PRDS[ym] || ym === F.mes).sort(), H = R.H, porMes = meses.map(ym => { const L = ym === F.mes ? R.L : linhasDo(ym, false).L; return { ym, m: somaDias(L, () => true, 'm'), r: somaDias(L, () => true, 'r') }; });
+    const dias = R.D.filter(d => d < H), mD = dias.map(d => somaDias(R.L, x => x.d === d, 'm')), rD = dias.map(d => somaDias(R.L, x => x.d === d, 'r'));
+    const ac = { m: somaDias(R.L, () => true, 'm'), r: somaDias(R.L, () => true, 'r') };
+    const pMes = '<div class="pg-ac"><div><small>Acumulado · realizado</small><b>' + brl(ac.r) + '</b></div><div><small>Acumulado · meta do mês</small><b>' + brl(ac.m) + '</b></div><div><small>Atingimento do mês inteiro</small><b style="color:' + pCor(div1(ac.r, ac.m), C.gOk, C.gAb) + '">' + pct(div1(ac.r, ac.m)) + '</b></div></div>' +
+      '<div class="pc">' + titulo('Real vs meta por mês', 'Colunas = realizado do mês · linha = meta do mês · ' + F.mes.slice(0, 4) + (semPl.length ? ' · fora do gráfico, por não terem planilha de produção enviada: ' + semPl.map(mesCurto).join(', ') : '')) +
+      combo({ cats: porMes.map(x => ({ t: mesCurto(x.ym) })), bars: porMes.map(x => ({ v: x.r, c: 'var(--pg-navy)' })), bCor: 'var(--pg-navy)', lines: [{ v: porMes.map(x => x.m), c: LINHA, nome: 'Meta' }], lab: true, cw: 90, aria: 'Realizado e meta por mês' }) + '</div>';
+    return F.vg === 'mes' ? pMes : '<div class="pc">' + titulo('Realizado por dia', 'Até ontem · coluna verde quando o realizado passou a meta do dia, vermelha quando ficou abaixo') +
+      combo({ cats: dias.map(d => ({ t: d.slice(8) + '/' + d.slice(5, 7), s: SEM[wd(d)].toUpperCase() })), bars: rD.map((v, i) => ({ v, c: mD[i] < v ? C.tOk : C.tAb })), bCor: C.tOk, lines: [{ v: mD, c: LINHA, nome: 'Meta' }], lab: true, cw: 52, legExtra: '<span><i style="background:' + C.tAb + '"></i>Realizado abaixo da meta</span>', aria: 'Realizado e meta por dia' }) + '</div>';
+  }
+
+  /* ---------- página 3: Diário Financeiro (equipe × dia, com a medida escolhida) ---------- */
+  function horas(v, q) {
+    if (q && !TIPOS_HORA.includes(limpo(q.te))) return ' ';
+    if (!v) return '00:00:00'; const h = Math.floor(v), mi = Math.floor(((v - h) * 1440) % 60); return h.toLocaleString('pt-BR') + ':' + String(mi).padStart(2, '0') + ':00';
+  }
+  function metaProp(x, q) { const hd = wd(x.d) === 6 ? 4 : 8, mp = x.m * x.h / hd; if (!x.h) return x.m; if (mp === 0 && x.m > 0 && !x.futuro) return x.m; if (!TIPOS_HORA.includes(limpo(q.te))) return x.m * (x.futuro ? 0 : 1); return mp; }
+  function valorCel(med, x, q) {
+    switch (med) {
+      case 'META x REAL': return 'Meta: ' + brl0(x.m) + '\nReal: ' + brl0(x.r);
+      case 'PRODUÇÃO': return brl(x.r);
+      case 'FALTAS': return x.fal ? num(x.fal) : '';
+      case 'JUSTIFICATIVA': return x.j && x.j.trim() ? x.j : '';
+      case 'HORAS': return horas(x.h, q);
+      case 'META': return brl(x.m);
+      case 'META PROP.': return brl(metaProp(x, q));
+      case 'PRODUÇÃO PROP.': return brl(x.rr);
+    }
+    return '';
+  }
+  function corCel(med, x, q) { if (med === 'META PROP.' || med === 'PRODUÇÃO PROP.') return metaProp(x, q) <= x.r ? C.pOk : C.pAb; return x.r === 0 ? C.cZero : x.m <= x.r ? C.cOk : C.cAb; }
+  function pivo(R, med, dias, comCor) {
+    const ls = R.L.filter(l => l.ds.some(x => x.tem));
+    if (!ls.length) return '<p class="pg-vz">' + (CAD && MET ? 'Nenhuma equipe com esses filtros.' : 'Envie as bases em <b>Atualizar com o SIGA</b> para a produção aparecer.') + '</p>';
+    const tot = (xs, q) => { const s = k => xs.reduce((a, x) => a + x[k], 0);
+      switch (med) { case 'META x REAL': return 'Meta: ' + brl0(s('m')) + '\nReal: ' + brl0(s('r')); case 'PRODUÇÃO': return brl(s('r')); case 'FALTAS': return num(s('fal')); case 'JUSTIFICATIVA': return num(xs.filter(x => x.j && x.j.trim()).length); case 'HORAS': return horas(s('h'), null); case 'META': return brl(s('m')); case 'META PROP.': return brl(xs.reduce((a, x) => a + metaProp(x, x.q), 0)); case 'PRODUÇÃO PROP.': return brl(s('rr')); } return ''; };
+    const th = dias.map(d => '<th scope="col"><span>' + d.slice(8) + '-' + mesCurto(d.slice(0, 7)) + '</span><small>' + SEM[wd(d)].toUpperCase() + '</small></th>').join('');
+    const body = ls.map(l => { const xs = l.ds.filter(x => dias.includes(x.d)).map(x => Object.assign({ q: l.q }, x));
+      return '<tr><th scope="row" class="pg-eq">' + esc(l.q.r) + '</th>' + xs.map(x => { if (!x.tem) return '<td class="pg-vz0">' + (x.e && !x.e.meta ? '<span class="pg-es" title="Escala: ' + esc(ESC_TXT[x.e.k]) + '">' + (x.e.k === 'fer' ? 'FE' : x.e.k === 'aus' ? 'A' : 'F') + '</span>' : '') + '</td>';
+        const v = valorCel(med, x, l.q), cor = comCor ? corCel(med, x, l.q) : '', semMetaEsc = x.e && !x.e.meta, tip = l.q.r + ' · ' + dSem(x.d) + ' · meta ' + brl(x.m) + (x.mB !== x.m ? ' (Power BI: ' + brl(x.mB) + ')' : '') + ' · realizado ' + brl(x.r) + (x.e ? ' · escala: ' + ESC_TXT[x.e.k] : ' · frequência ' + (x.fc || 'vazia')) + (x.j ? ' · ' + x.j : '');
+        return '<td' + (cor ? ' class="pg-cc' + (cor === C.cAb || cor === C.pAb ? ' pg-cr' : '') + '" style="--c:' + cor + '"' : '') + ' title="' + esc(tip) + '">' + (semMetaEsc ? '<span class="pg-es">' + (x.e.k === 'fer' ? 'FE' : x.e.k === 'aus' ? 'A' : 'F') + '</span> ' : '') + esc(v).replace(/\n/g, '<br>') + '</td>'; }).join('') + '<td class="pg-tc">' + esc(tot(xs.filter(x => x.tem), l.q)).replace(/\n/g, '<br>') + '</td></tr>'; }).join('');
+    const ft = '<tr class="pg-tt"><th scope="row">Total</th>' + dias.map(d => { const xs = []; ls.forEach(l => { const x = l.ds.find(y => y.d === d); if (x && x.tem) xs.push(Object.assign({ q: l.q }, x)); }); return '<td>' + esc(tot(xs)).replace(/\n/g, '<br>') + '</td>'; }).join('') + '<td>' + esc(tot([].concat(...ls.map(l => l.ds.filter(x => x.tem && dias.includes(x.d)).map(x => Object.assign({ q: l.q }, x)))))).replace(/\n/g, '<br>') + '</td></tr>';
+    return '<div class="tw pg-pw"><table class="pg-pv bk-t' + (med === 'META x REAL' ? ' pg-mr' : '') + '"><thead><tr><th scope="col" class="pg-eq">Equipe</th>' + th + '<th scope="col">Total</th></tr></thead><tbody>' + body + ft + '</tbody></table></div>';
+  }
+  function legCel(prop) { return '<div class="pg-lg">' + (prop ? [[C.pOk, 'Meta proporcional batida'], [C.pAb, 'Abaixo da meta proporcional']] : [[C.cOk, 'Meta batida'], [C.cAb, 'Abaixo da meta'], [C.cZero, 'Sem realizado']]).map(([c, t]) => '<span><i style="background:' + c + '"></i>' + t + '</span>').join('') + (F.esc === 'sim' ? '<span><b class="pg-es">F</b> <b class="pg-es">FE</b> <b class="pg-es">A</b> escala: folga, feriado, férias/afastamento (sem meta)</span>' : '') + '</div>'; }
+  function pagDia(R) {
+    const dias = R.D.filter(d => d < R.H), med = F.med, ls = R.L, todos = [].concat(...ls.map(l => l.ds.filter(x => x.tem && dias.includes(x.d)).map(x => Object.assign({ q: l.q }, x))));
+    const s = k => todos.reduce((a, x) => a + x[k], 0), mA = somaDias(ls, x => x.d <= R.D0, 'm'), rA = somaDias(ls, x => x.d <= R.D0, 'r');
+    const card = { 'META x REAL': 'Meta: ' + brl(mA) + ' · Real: ' + brl(rA), 'PRODUÇÃO': 'TOTAL REALIZADO: ' + brl(s('r')), 'FALTAS': 'TOTAL DE FALTAS: ' + num(s('fal')), 'JUSTIFICATIVA': 'TOTAL JUSTIFICATIVAS: ' + num(todos.filter(x => x.j && x.j.trim()).length), 'HORAS': 'TOTAL HORAS: ' + horas(s('h'), null), 'META': 'TOTAL META: ' + brl(s('m')), 'META PROP.': 'TOTAL META: ' + brl(todos.reduce((a, x) => a + metaProp(x, x.q), 0)), 'PRODUÇÃO PROP.': 'TOTAL REALIZADO: ' + brl(s('r')) }[med];
+    return '<div class="pc">' + titulo('Diário financeiro · ' + med, 'Até ontem · troque o que aparece em cada célula em Filtros → "Mostrar na tabela"') + '<p class="pg-tot">' + esc(card) + '</p>' + legCel(med === 'META PROP.' || med === 'PRODUÇÃO PROP.') + pivo(R, med, dias, true) + '</div>';
+  }
+
+  /* ---------- página 4: Report Semanal ---------- */
+  function pagSem(R) {
+    const dias = R.D.filter(d => d < R.H), M = R.M, sem = {};
+    R.D.forEach(d => { const k = 'SEMANA ' + (Math.floor((+d.slice(8) - 1) / 7) + 1); (sem[k] = sem[k] || []).push(d); });
+    const cards = Object.keys(sem).map(k => { const m = somaDias(R.L, x => sem[k].includes(x.d), 'm'), r = somaDias(R.L, x => sem[k].includes(x.d), 'r'), p = div1(r, m);
+      return '<div class="pg-wk"><b>' + k + '</b><small>' + dataBR(sem[k][0]).slice(0, 5) + ' a ' + dataBR(sem[k][sem[k].length - 1]).slice(0, 5) + '</small><span>Meta <b>' + brl0(m) + '</b></span><span>Realizado <b>' + brl0(r) + '</b></span><span>% <b style="color:' + pCor(p, C.tOk, C.tAb) + '">' + pct1(p) + '</b></span></div>'; }).join('');
+    return '<div class="pg-rs"><div class="pc">' + titulo('Diário financeiro · meta x real', 'Até ontem · cada célula mostra a meta e o realizado do dia') + legCel(false) + pivo(R, 'META x REAL', dias, true) + '</div>' +
+      '<aside class="pg-rsd"><div class="pg-gs2">' + gauge(M.pAc, 'ACUMULADO', pCor(M.pAc, C.gOk, C.gAb)) + gauge(M.pPj, 'PROJEÇÃO', pCor(M.pPj, C.gOk, C.gAb)) + '</div>' + cards + '</aside></div>';
+  }
+
+  /* ---------- página 5: Visão por Equipe ---------- */
+  function pagVis(R) {
+    const M = R.M, D0 = R.D0, corMes = (m, r) => m === 0 ? C.tOk : div1(r, m) <= 0.9999 ? C.tAb : C.tOk;
+    const mD = R.D.map(d => somaDias(R.L, x => x.d === d, 'm')), rD = R.D.map(d => somaDias(R.L, x => x.d === d, 'r'));
+    const eqs = R.L.map(l => ({ r: l.q.r, m: l.ds.reduce((a, x) => a + (x.d <= D0 ? x.m : 0), 0), re: l.ds.reduce((a, x) => a + (x.d <= D0 ? x.r : 0), 0) }));
+    return '<div class="pg-ve"><div class="pc pg-vg">' + titulo('% realizado', 'acumulado até ' + dSem(D0)) + gauge(M.pAc, 'REALIZADO ÷ META', corMes(M.mAc, M.rAc)) + '<p class="pg-vgn">' + brl(M.rAc) + ' de ' + brl(M.mAc) + '</p></div>' +
+      '<div class="pc">' + titulo('Realizado por dia', 'Linha azul = realizado · linha amarela = meta do dia') + combo({ cats: R.D.map(d => ({ t: d.slice(8), s: SEM[wd(d)].toUpperCase() })), lines: [{ v: rD.map((v, i) => R.D[i] < R.H ? v : null), c: '#0070C0', nome: 'Realizado' }, { v: mD, c: '#FFC000', nome: 'Meta' }], cw: 34, minW: 600, aria: 'Realizado por dia' }) + '</div></div>' +
+      '<div class="pc">' + titulo('Produção por equipe', 'Colunas = realizado acumulado até ' + dSem(D0) + ' (verde bateu, vermelho abaixo) · linha = meta acumulada') +
+      combo({ cats: eqs.map(e => ({ t: e.r.replace(/^MA-/, '') })), bars: eqs.map(e => ({ v: e.re, c: corMes(e.m, e.re), t: 'meta ' + brl(e.m) + ' · ' + pct(div1(e.re, e.m)) })), bCor: C.tOk, lines: [{ v: eqs.map(e => e.m), c: LINHA, nome: 'Meta acumulada' }], cw: 40, legExtra: '<span><i style="background:' + C.tAb + '"></i>Abaixo da meta</span>', aria: 'Realizado acumulado por equipe' }) + '</div>';
+  }
+
+  /* ---------- página 6: Controle dos Dados (PAINEL) ---------- */
+  function pagPai(R) {
+    const D0 = R.D0, eqs = R.L.map(l => ({ r: l.q.r, m: l.ds.reduce((a, x) => a + (x.d <= D0 ? x.m : 0), 0), re: l.ds.reduce((a, x) => a + (x.d <= D0 ? x.r : 0), 0) }));
+    const bases = {}; R.L.forEach(l => { bases[l.q.b] = (bases[l.q.b] || 0) + l.ds.reduce((a, x) => a + (x.d <= D0 ? x.r : 0), 0); });
+    const mn = F.pmin === '' ? -Infinity : +F.pmin / 100, mxp = F.pmax === '' ? Infinity : +F.pmax / 100;
+    const rows = []; R.L.forEach(l => l.ds.forEach(x => { if (x.tem && x.d <= D0) { const p = div1(x.r, x.m); if (p >= mn && p <= mxp) rows.push({ l, x, p }); } }));
+    rows.sort((a, b) => b.x.d.localeCompare(a.x.d) || a.l.q.b.localeCompare(b.l.q.b) || a.l.q.r.localeCompare(b.l.q.r));
+    const mostra = rows.slice(0, 400);
+    return '<div class="pc">' + titulo('Realizado x meta por equipe', 'Acumulado de ' + dSem(R.M.ini) + ' até ' + dSem(D0)) + combo({ cats: eqs.map(e => ({ t: e.r.replace(/^MA-/, '') })), bars: eqs.map(e => ({ v: e.re, c: '#711424' })), bCor: '#711424', lines: [{ v: eqs.map(e => e.m), c: LINHA, nome: 'Meta' }], cw: 40, aria: 'Realizado e meta por equipe' }) + '</div>' +
+      '<div class="pg-pa"><div class="pc">' + titulo('Realizado por base', 'Até ' + dSem(D0)) + combo({ cats: Object.keys(bases).sort().map(b => ({ t: b })), bars: Object.keys(bases).sort().map(b => ({ v: bases[b], c: COR_BASE[limpo(b)] || '#711424' })), bCor: '#830537', lab: true, minW: 300, cw: 50, aria: 'Realizado por base' }) + '</div>' +
+      '<div class="pc">' + titulo('Dados por equipe e dia', pl(rows.length, 'linha', 'linhas') + (F.pmin !== '' || F.pmax !== '' ? ' com % do dia entre ' + (F.pmin || '…') + '% e ' + (F.pmax || '…') + '%' : '') + (rows.length > mostra.length ? ' · mostrando as 400 mais recentes' : '')) +
+      '<div class="tw pg-tw2"><table class="pg-t1 pg-t2"><thead><tr><th scope="col">Dia</th><th scope="col">Data</th><th scope="col">Base</th><th scope="col">Equipe</th><th scope="col" class="n">Meta</th><th scope="col" class="n">Realizado</th><th scope="col">Justificativa</th><th scope="col" class="n">Falta</th><th scope="col" class="n">% dia</th></tr></thead><tbody>' +
+      mostra.map(({ l, x, p }) => '<tr><td>' + SEM[wd(x.d)].toUpperCase() + '</td><td>' + dataBR(x.d) + '</td><td>' + esc(l.q.b) + '</td><td>' + esc(l.q.r) + '</td><td class="n">' + brl(x.m) + '</td><td class="n">' + (x.r ? brl(x.r) : '') + '</td><td class="pg-jt">' + esc(x.j || '') + '</td><td class="n">' + (x.fal ? num(x.fal) : '0') + '</td><td class="n"><b style="color:' + pCor(p, C.gOk, C.gAb) + '">' + pct(p) + '</b></td></tr>').join('') + '</tbody></table></div></div></div>';
+  }
+
+  /* ---------- conferência e textos ---------- */
+  function conferencia(R) {
+    const cadR = new Set(R.Q.map(q => q.r)), todos = (CAD && CAD.eq) || {}, P = R.P;
+    const foraCad = Object.keys(P).filter(r => !cadR.has(r)).sort().map(r => ({ r, v: Object.values(P[r].p).reduce((a, b) => a + b, 0), noCad: !!todos[r] })).filter(x => x.v || !x.noCad);
+    const repet = Object.keys(P).filter(r => P[r].arqs.length > 1).sort().map(r => r + ' (' + P[r].arqs.join(' e ') + ')');
+    const semPlan = R.Q.filter(q => q.ok && q.tp !== 'DISP' && !q.prod && /[XM]/.test(q.f)).map(q => q.r), semMeta = [...new Set(R.L.filter(l => l.semMeta).map(l => l.q.sub))], poda = R.Q.filter(q => !q.ok).map(q => q.r + ' · ' + q.te);
+    const it = (t, l, s, cor) => l.length ? '<details class="es-av"><summary><b' + (cor ? ' style="background:' + cor + '"' : '') + '>' + l.length + '</b>' + t + '</summary><p>' + s + '</p><div class="es-ls">' + l.map(r => '<span>' + esc(r) + '</span>').join('') + '</div></details>' : '';
+    return it('equipes nas planilhas de produção fora do cadastro do Power BI neste mês', foraCad.map(x => x.r + (x.v ? ' · ' + mil(x.v) : '') + (x.noCad ? ' (sem frequência no mês)' : '')), 'Estas linhas da aba DIÁRIO não entram na conta, como no Power BI: a equipe precisa estar na EQUIPES E FREQUÊNCIA, na gerência GOMAN, com frequência no mês. Confira o prefixo (nome digitado errado some com a produção).', '#c8102e') +
+      it('equipes que estão em mais de um arquivo', repet, 'O valor é somado, como no Power BI. Confira se não é a mesma produção lançada duas vezes.') +
+      it('equipes do cadastro sem planilha de produção no mês', semPlan, 'Têm meta, mas nenhuma planilha enviada traz a produção delas: o realizado fica zero.') +
+      it('subtipos sem meta para o mês na planilha METAS', semMeta, 'Sem meta do mês, a meta destas equipes fica zero.') +
+      it('equipes de poda ficam para a próxima etapa', poda, 'A produção da poda vem das planilhas de poda (pasta Produção Poda), que ainda não entram nesta tela.', '#8a7f82');
+  }
+  function fontes() {
+    if (ocup) return 'Lendo as bases da produção e a escala…';
+    const p = [], doMes = PRDS[F.mes], arqs = doMes && doMes.f ? Object.values(doMes.f) : [], u = arqs.map(a => a.em).sort().pop();
+    p.push(arqs.length ? '<b>' + pl(arqs.length, 'planilha', 'planilhas') + '</b> de produção de ' + mesTxt(F.mes) + ' (último envio ' + horaDe(u) + ')' : '<b>nenhuma planilha de produção</b> de ' + mesTxt(F.mes) + ' enviada');
+    p.push(CAD ? 'equipes e frequência de ' + horaDe(CAD.em) : '<b>EQUIPES E FREQUÊNCIA não enviada</b>');
+    p.push(MET ? 'metas de ' + horaDe(MET.em) : '<b>METAS não enviada</b>');
+    p.push(FER ? 'feriados de ' + horaDe(FER.em) : 'feriados do cadastro da Central (a planilha FERIADOS do Power BI não foi enviada)');
+    const rj = (CFG && CFG.reaj) || []; p.push(rj.length ? 'reajuste do realizado: ' + rj.map(r => num(r.p) + '% de ' + dataBR(r.de) + (r.ate ? ' a ' + dataBR(r.ate) : ' em diante')).join(', ') : '<b>sem reajuste sobre o realizado</b> (o Power BI aplica; cadastre em Atualizar com o SIGA)');
+    return 'Bases: ' + p.join(' · ') + '.';
+  }
+  function faixaEscala(R) {
+    if (F.esc !== 'sim') return '<p class="pg-ef">Meta pela escala <b>desligada</b>: os números seguem a frequência do Power BI (X, M e P), sem nenhuma troca.</p>';
+    const e = !ESC || !ESC.ligado ? 'A ligação com o <b>Controle de Jornada</b> ainda não está ativa: a meta segue a frequência do Power BI.' : ESC.erro ? 'Não consegui ler a escala agora: a meta segue a frequência do Power BI.' : null;
+    if (e) return '<p class="pg-ef">' + e + '</p>';
+    const dAte = R.M.mBAc - R.M.mAc, dMes = R.M.mBPj - R.M.mPj, n = R.L.reduce((a, l) => a + l.ds.filter(x => x.e && !x.e.meta && x.mB > 0).length, 0);
+    return '<p class="pg-ef"><b>Meta pela escala do Controle de Jornada</b> (lida às ' + (ESC.geradoEm ? new Date(ESC.geradoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '') + '; vale a partir de ' + dSem(ESC.vigencia || SAB_CORTE) + '): ' + (n ? pl(n, 'dia de equipe', 'dias de equipe') + ' de folga, feriado, férias ou afastamento ficaram sem meta no mês. A escala tirou <b>' + brl(Math.max(0, dAte)) + '</b> da meta até ' + dSem(R.D0) + ' e <b>' + brl(Math.max(0, dMes)) + '</b> no mês, em relação ao Power BI.' : 'até agora a escala não tirou meta em relação ao Power BI.') + ' Para ver exatamente o Power BI, desligue em Filtros → "Meta pela escala".</p>';
+  }
+
+  /* ---------- tela ---------- */
+  function desenha() {
+    if (!sec.isConnected) return; const pg = aqui() || PGS[0];
+    const topo = '<div class="ubar es-bar"><div class="ubar-l"><span class="ubar-ic">' + svg(IC.prd) + '</span><div class="ubar-t"><span class="ubar-tag">PRODUÇÃO GOMAN · ' + pg.sub.split(' · ')[0].toUpperCase() + '</span><h2>' + pg.t + '</h2><span><b>' + mesTxt(F.mes) + '</b> · visão ' + (F.vis === 'real' ? 'REAL' : 'PREVISTO') + ' · ' + (F.esc === 'sim' ? 'meta pela escala' : 'igual ao Power BI') + '</span></div></div>' + (pronto && !ocup ? '<div class="ubar-r"><button type="button" class="uprint es-mb" data-pg="novo">' + svg(IC.ref) + '<span>Ler de novo</span></button></div>' : '') + '</div>';
+    const manut = '<p class="pg-mt" role="note"><b>Em manutenção</b> Esta tela ainda está sendo conferida com o Power BI "Relatório de Produção". Os números podem mudar; para cobrar e fechar a produção, continue usando o Power BI.</p>';
+    if (erro) { sec.innerHTML = topo + manut + '<div class="dcard"><p>' + esc(erro) + '</p><button type="button" class="btn" data-pg="denovo">Tentar de novo</button></div>'; pintaFil(null); return; }
+    if (!pronto) { sec.innerHTML = topo + manut + '<div class="gm-sk" role="status" aria-label="Carregando"><i></i><i></i><i></i><i></i></div>'; return; }
+    const R = calcula(), at = FILT.filter(x => F[x[0]]), n = el('filtrosN'); if (aqui() && n) { n.hidden = !at.length; n.textContent = at.length; }
+    const ch = at.length ? '<div class="ct-fat"><span class="ct-fat-t">Filtros ativos:</span>' + at.map(x => '<button type="button" class="chipf ge-cx" data-pg="tira" data-v="' + x[0] + '" aria-label="Tirar o filtro ' + x[1] + '">' + x[1] + ': ' + esc(lst(x[0]).join(', ')) + '<span class="ge-x"> ✕</span></button>').join('') + '<button type="button" class="btn sm" data-pg="limpa">Limpar filtros</button></div>' : '';
+        const corpo = !R.L.length ? '<div class="dcard"><p>' + (CAD && MET ? 'Nenhuma equipe com esses filtros em ' + mesTxt(F.mes) + '.' : 'Envie as bases em <b>Atualizar com o SIGA</b> (planilhas de produção, EQUIPES E FREQUÊNCIA, METAS e FERIADOS) para a produção aparecer.') + '</p></div>' : ({ mon: pagMon, gra: pagGra, tab: pagTab, pai: pagPai })[pg.v](R);
+    sec.innerHTML = topo + manut + '<p class="ge-nt ge-sit" role="status">' + fontes() + '</p>' + faixaEscala(R) + ch + '<p class="pg-ctx">' + pl(R.L.length, 'equipe', 'equipes') + ' · data escolhida <b>' + dSem(R.D0) + '</b> · troque a data, a visão e os filtros no botão Filtros</p>' + corpo + (pg.v === 'pai' ? conferencia(R) : '');
+    pintaFil(R);
+  }
+  function pintaFil(R) {
+    const Q = R ? R.Q.filter(q => q.ok) : [], un = f => [...new Set(Q.map(f))].filter(Boolean).sort((a, b) => a.localeCompare(b));
+    const outros = k => q => FILT.every(([j]) => j === k || j === 'eq' || bate(j, j === 'base' ? q.b : q[j]));
+    const op = { base: un(q => q.b), tp: un(q => q.tp), te: un(q => q.te), co: un(q => q.co), ct: un(q => q.ct), sp: ['Spot BDC', 'Spot STI', 'Demais equipes'], eq: Q.filter(q => outros('eq')(q) || lst('eq').includes(q.r)).map(q => q.r) };
+    const a = document.activeElement, fo = a && fil.contains(a) ? a.id : '', D = diasDe(F.mes), D0 = R ? R.D0 : '';
+    const sel = (id, t, v, ops) => '<div class="fld"><label for="' + id + '">' + t + '</label><select id="' + id + '">' + ops.map(([k, x]) => '<option value="' + esc(k) + '"' + (k === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>';
+    fil.innerHTML = '<div class="grp">Período e visão</div><div class="fld"><label for="pg-mes">Mês</label><input type="month" id="pg-mes" value="' + F.mes + '"></div>' +
+      sel('pg-dia', 'Data (dia, acumulado e projeção)', D0, D.map(d => [d, dSem(d)])) +
+      sel('pg-vis', 'Visão', F.vis, [['prev', 'PREVISTO (padrão do Power BI)'], ['real', 'REAL (meta só com X)']]) +
+      sel('pg-esc', 'Meta pela escala', F.esc, [['sim', 'Sim · escala do Controle de Jornada'], ['nao', 'Não · igual ao Power BI']]) +
+      '<div class="grp">Equipes</div>' +
+      FILT.map(([k, t, td]) => { const l = lst(k); return '<div class="fld"><span class="ge-fr" id="pgl-' + k + '">' + t + (l.length > 1 ? ' <b class="ge-msn">' + l.length + '</b>' : '') + '</span><details class="ge-ms" data-k="' + k + '"' + (msA === k ? ' open' : '') + '><summary aria-labelledby="pgl-' + k + ' pgv-' + k + '"><span id="pgv-' + k + '">' + esc(l.length ? l.join(', ') : td) + '</span></summary><div class="ge-op" role="group" aria-labelledby="pgl-' + k + '">' + (op[k] || []).map((v, i) => '<label><input type="checkbox" id="pgc-' + k + '-' + i + '" data-k="' + k + '" value="' + esc(v) + '"' + (l.includes(v) ? ' checked' : '') + '><span>' + esc(v) + '</span></label>').join('') + '</div></details></div>'; }).join('') +
+      '<div class="grp">Diário Financeiro</div>' + sel('pg-med', 'Mostrar na tabela', F.med, MEDS.map(m => [m, m])) +
+      '<div class="grp">Controle dos Dados</div><div class="fld"><label for="pg-pmin">% do dia a partir de</label><input type="number" id="pg-pmin" inputmode="decimal" value="' + esc(F.pmin) + '" placeholder="ex.: 0"></div><div class="fld"><label for="pg-pmax">% do dia até</label><input type="number" id="pg-pmax" inputmode="decimal" value="' + esc(F.pmax) + '" placeholder="ex.: 99,99"></div>';
+    if (fo && el(fo)) el(fo).focus({ preventScroll: true });
+  }
+
+  /* ---------- ações ---------- */
+  const AC = {
+    vg: v => { F.vg = v; desenha(); const b = sec.querySelector('[data-pg="vg"][data-v="' + v + '"]'); if (b) b.focus({ preventScroll: true }); },
+    vt: v => { F.vt = v; desenha(); const b = sec.querySelector('[data-pg="vt"][data-v="' + v + '"]'); if (b) b.focus({ preventScroll: true }); },
+    novo: () => carrega(true), denovo: () => carrega(false),
+    tira: k => { F[k] = ''; desenha(); }, limpa: () => { FILT.forEach(([k]) => { F[k] = ''; }); F.pmin = F.pmax = ''; desenha(); }
+  };
+  sec.addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b && AC[b.dataset.pg]) AC[b.dataset.pg](b.dataset.v, b); });
+  fil.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'pg-mes') { if (/^\d{4}-\d{2}$/.test(t.value) && t.value !== F.mes) { F.mes = t.value; F.dia = ''; carrega(false); } return; }
+    const m = { 'pg-dia': 'dia', 'pg-vis': 'vis', 'pg-esc': 'esc', 'pg-med': 'med', 'pg-pmin': 'pmin', 'pg-pmax': 'pmax' }[t.id];
+    if (m) { F[m] = String(t.value).replace(',', '.'); desenha(); return; }
+    if (t.dataset.k) { const l = lst(t.dataset.k).filter(x => x !== t.value); if (t.checked) l.push(t.value); F[t.dataset.k] = l.join('|'); desenha(); }
+  });
+  fil.addEventListener('toggle', e => { const d = e.target; if (!d.matches('.ge-ms') || !d.isConnected) return; if (d.open) { msA = d.dataset.k; fil.querySelectorAll('.ge-ms[open]').forEach(x => { if (x !== d) x.open = false; }); } else if (msA === d.dataset.k) msA = ''; }, true);
+  fil.addEventListener('limpar', () => { if (pronto) AC.limpa(); });
+
+  /* ---------- envio das bases: cartões na tela Atualizar com o SIGA (só administrador) ---------- */
+  const avisa = (k, t) => X.envio && X.envio.msg(envP, k, t);
+  async function situaEnvio() {
+    try {
+      const [c, m, fe, cf, p] = await Promise.all([api('doc?c=prd_cad&id=atual'), api('doc?c=prd_metas&id=atual'), api('doc?c=prd_fer&id=atual'), api('doc?c=prd_cfg&id=atual'), api('doc?c=prd_goman&id=' + hoje().slice(0, 7))]);
+      const arqs = p.existe ? Object.values(p.dados.f || {}) : [];
+      X.envio.st(envP, 'dia', arqs.length ? pl(arqs.length, 'planilha', 'planilhas') + ' de ' + mesTxt(hoje().slice(0, 7)) + ' · último envio ' + horaDe(arqs.map(a => a.em).sort().pop()) : 'Nenhuma planilha do mês enviada');
+      X.envio.st(envP, 'cad', c.existe ? 'Enviada em ' + horaDe(c.dados.em) + ' · ' + pl(Object.keys(c.dados.eq || {}).length, 'equipe', 'equipes') : 'Ainda não enviada');
+      X.envio.st(envP, 'met', m.existe ? 'Enviada em ' + horaDe(m.dados.em) + ' · ' + pl(Object.keys(m.dados.m || {}).length, 'subtipo', 'subtipos') : 'Ainda não enviada');
+      X.envio.st(envP, 'fer', fe.existe ? 'Enviada em ' + horaDe(fe.dados.em) + ' · ' + pl(Object.keys(fe.dados.nac || {}).length, 'feriado', 'feriados') + ' e ' + pl(Object.keys(fe.dados.mun || {}).length, 'feriado municipal', 'feriados municipais') : 'Ainda não enviada (usa os feriados da Central)');
+      pintaReaj(cf.existe ? cf.dados : null);
+    } catch (e) { /* sem a situação, o envio continua funcionando */ }
+  }
+  function pintaReaj(cfg) {
+    const box = envP && envP.querySelector('.pg-rj'); if (!box) return; const l = (cfg && cfg.reaj) || [];
+    box.querySelector('.pg-rjl').innerHTML = l.length ? l.map((r, i) => '<li><span>' + num(r.p) + '% · de ' + dataBR(r.de) + (r.ate ? ' a ' + dataBR(r.ate) : ' em diante') + (r.spot ? ' · inclui Spot' : ' · fora as Spot') + '</span><button type="button" class="btn sm" data-rj="tira" data-i="' + i + '">Tirar</button></li>').join('') : '<li>Nenhum reajuste cadastrado: o realizado entra sem reajuste.</li>';
+    box.dataset.l = JSON.stringify(l);
+  }
+  async function gravaReaj(l) { await api('doc?c=prd_cfg', { body: { id: 'atual', dados: { em: new Date().toISOString(), reaj: l } } }); pintaReaj({ reaj: l }); pronto = false; }
+  function pintaEnvio() {
+    if (!envP || !X.envio) return; const q = X.ehAdm() ? 'a' : ''; envP.hidden = !q; if (!q) { envP.dataset.q = ''; envP.innerHTML = ''; return; }
+    if (envP.dataset.q !== q) {
+      envP.dataset.q = q; const c = X.envio.card;
+      envP.innerHTML = '<div class="phd"><h3>Produção GOMAN</h3><small>as mesmas planilhas que o Power BI lê · cada cartão salva na hora, para todos</small></div><div class="ba-g">' +
+        c({ k: 'dia', t: 'Planilhas de produção', a: 'As planilhas "12. PRODUÇÃO …" da pasta do mês (pode mandar várias de uma vez). Lê só a aba DIÁRIO; cada arquivo substitui o envio anterior do mesmo arquivo', x: '.xlsm,.xlsx,.xls', m: 1, p: 1 }) +
+        c({ k: 'cad', t: 'EQUIPES E FREQUÊNCIA', a: 'A planilha do Power BI (Bancos de Dados): cadastro das equipes, frequência e faltas das equipes de disponibilidade', x: '.xlsx,.xlsm' }) +
+        c({ k: 'met', t: 'METAS', a: 'A planilha METAS do Power BI (Bancos de Dados): meta do mês por subtipo de equipe', x: '.xlsx,.xlsm' }) +
+        c({ k: 'fer', t: 'FERIADOS', a: 'A planilha FERIADOS do Power BI (Bancos de Dados): feriados e feriados municipais por base, usados nos dias úteis', x: '.xlsx,.xlsm' }) + '</div>' +
+        '<div class="pg-rj"><b>Reajuste sobre o realizado</b><small>O Power BI aumenta o realizado por um percentual em alguns períodos (coluna REALIZADO AJUSTADO). Nunca vale para equipes de disponibilidade.</small><ul class="pg-rjl"></ul>' +
+        '<div class="pg-rjf"><label>De <input type="date" class="pg-rjde"></label><label>Até (vazio = em diante) <input type="date" class="pg-rjate"></label><label>Percentual <input type="number" step="0.001" inputmode="decimal" class="pg-rjp" placeholder="ex.: 2,5"></label><label class="pg-rjc"><input type="checkbox" class="pg-rjs"> vale também para as equipes Spot</label><button type="button" class="btn sm primary" data-rj="poe">Cadastrar</button></div><small class="pg-rjm" role="status"></small></div>';
+    }
+    situaEnvio();
+  }
+  async function enviaDiario(fs) {
+    const por = {}, sem = []; let n = 0;
+    for (const f of fs) {
+      avisa('dia', 'Lendo ' + f.name + '…');
+      const r = lerDiario(await livro(f), f.name), nome = f.name.replace(/\.(xlsm|xlsx|xls)$/i, ''); n++;
+      for (const e in r.eq) if (!PREFIXO.test(e)) sem.push(e);
+      (por[r.ym] = por[r.ym] || {})[nome] = { em: new Date().toISOString(), eq: r.eq };
+    }
+    for (const ym in por) { avisa('dia', 'Gravando ' + mesTxt(ym) + '…'); const j = await api('doc?c=prd_goman&id=' + ym), d = j.existe ? j.dados : { f: {} }; d.f = d.f || {}; Object.assign(d.f, por[ym]); await api('doc?c=prd_goman', { body: { id: ym, dados: d } }); }
+    avisa('dia', pl(n, 'planilha gravada', 'planilhas gravadas') + ' (' + Object.keys(por).map(mesTxt).join(', ') + ').' + (sem.length ? ' Linhas sem prefixo de equipe: ' + [...new Set(sem)].join(', ') + '.' : ''));
+  }
+  async function enviaCad(f) { avisa('cad', 'Lendo ' + f.name + '…'); const r = lerEquipes(await livro(f)); avisa('cad', 'Gravando…'); await api('doc?c=prd_cad', { body: { id: 'atual', dados: Object.assign({ em: new Date().toISOString(), arq: f.name }, r) } }); avisa('cad', pl(Object.keys(r.eq).length, 'equipe gravada', 'equipes gravadas') + ', com a frequência de ' + Object.keys(r.fq).sort().map(mesTxt).join(', ') + '.'); }
+  async function enviaMet(f) { avisa('met', 'Lendo ' + f.name + '…'); const m = lerMetas(await livro(f)); avisa('met', 'Gravando…'); await api('doc?c=prd_metas', { body: { id: 'atual', dados: { em: new Date().toISOString(), arq: f.name, m } } }); avisa('met', pl(Object.keys(m).length, 'subtipo gravado', 'subtipos gravados') + '.'); }
+  async function enviaFer(f) { avisa('fer', 'Lendo ' + f.name + '…'); const r = lerFeriados(await livro(f)); avisa('fer', 'Gravando…'); await api('doc?c=prd_fer', { body: { id: 'atual', dados: Object.assign({ em: new Date().toISOString(), arq: f.name }, r) } }); avisa('fer', pl(Object.keys(r.nac).length, 'feriado', 'feriados') + ' e ' + pl(Object.keys(r.mun).length, 'feriado municipal', 'feriados municipais') + ' gravados.'); }
+  if (envP && X.envio) {
+    /* um envio de cada vez: dois envios juntos leriam o mesmo mês e um apagaria o outro */
+    let fila = Promise.resolve();
+    X.envio.liga(envP, (k, fs) => { fila = fila.then(() => envia(k, fs)); });
+    const envia = async (k, fs) => { try { await ({ dia: () => enviaDiario(fs), cad: () => enviaCad(fs[0]), met: () => enviaMet(fs[0]), fer: () => enviaFer(fs[0]) })[k](); pronto = false; situaEnvio(); } catch (e) { avisa(k, e.message); } };
+    envP.addEventListener('click', async e => {
+      const b = e.target.closest('[data-rj]'); if (!b) return; const box = envP.querySelector('.pg-rj'), msg = box.querySelector('.pg-rjm'), l = JSON.parse(box.dataset.l || '[]');
+      try {
+        if (b.dataset.rj === 'tira') { l.splice(+b.dataset.i, 1); await gravaReaj(l); msg.textContent = 'Reajuste tirado.'; return; }
+        const de = box.querySelector('.pg-rjde').value, ate = box.querySelector('.pg-rjate').value, p = Number(String(box.querySelector('.pg-rjp').value).replace(',', '.'));
+        if (!de || !(p > 0 && p < 100) || (ate && ate < de)) { msg.textContent = 'Preencha a data de início e um percentual entre 0 e 100 (a data final, se houver, depois do início).'; return; }
+        l.push({ de, ate, p, spot: box.querySelector('.pg-rjs').checked }); l.sort((a, c) => a.de.localeCompare(c.de)); await gravaReaj(l); msg.textContent = 'Reajuste cadastrado.';
+      } catch (x) { msg.textContent = x.message; }
+    });
+    document.addEventListener('farol:envios', pintaEnvio);
+  }
+
+  const css = document.createElement('style'); css.textContent = `
+.pg-mt{margin:0;padding:10px 14px;border:1px solid #d99100;border-left:6px solid #d99100;border-radius:10px;background:color-mix(in srgb,#d99100 12%,var(--surface));font-size:13px;line-height:1.45}.pg-mt b{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:99px;background:#d99100;color:#1d1416;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+#prdGPag{--pg-ink:#1d1416;--pg-navy:#09124F}html[data-tema="escuro"] #prdGPag{--pg-ink:#f1e9eb;--pg-navy:#6b7bdc}
+#prdGPag .ubar{background:radial-gradient(60% 200% at 60% 120%,rgba(90,170,255,.30),transparent 62%),linear-gradient(135deg,#6a1224,#2c0710)}#prdGPag .uprint{min-height:40px}#prdGPag .es-mb{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35)}#prdGPag .es-mb:hover{background:rgba(255,255,255,.24)}
+#prdGPag .pg-ef{margin:0;padding:10px 14px;border-left:5px solid #2a78d6;border-radius:10px;background:color-mix(in srgb,#2a78d6 9%,var(--surface));font-size:13px;line-height:1.45}
+#prdGPag .pg-abas{display:flex;width:100%;overflow-x:auto;flex-wrap:nowrap}#prdGPag .pg-abas button{white-space:nowrap;min-height:40px}#prdGPag .pg-ctx{margin:0;font-size:12.5px;color:var(--muted)}
+#prdGPag .pc{display:grid;gap:10px;min-width:0}#prdGPag .pch h4{margin:0;font-size:15px}#prdGPag .pch small{font-size:12px;color:var(--muted)}
+.pg-info{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.pg-info span{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#6a1224,#3d0a15);color:#fff}.pg-info small{font-size:10.5px;font-weight:800;letter-spacing:.05em;opacity:.8}.pg-info b{font-size:19px;font-variant-numeric:tabular-nums}
+.pg-mon{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}.pg-kv{display:grid;gap:8px}.pg-kv div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 14px;border:1px solid var(--line);border-left:6px solid #6a1224;border-radius:12px;background:var(--surface)}.pg-kv small{font-size:12.5px;font-weight:700;color:var(--muted)}.pg-kv b{font-size:19px;font-variant-numeric:tabular-nums}
+.pg-gs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pg-gs2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pg-ga{margin:0;padding:8px 6px 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-align:center}.pg-ga svg{width:100%;max-width:240px;height:auto;display:block;margin:auto}.pg-ga figcaption{font-size:12.5px;font-weight:800;letter-spacing:.06em;color:var(--muted)}
+.pg-gt{fill:none;stroke:var(--sunken,#e9e2e3);stroke-width:22}.pg-gv{fill:none;stroke-width:22}.pg-gm{stroke:var(--pg-ink);stroke-width:3}.pg-gn{font-size:22px;font-weight:800;text-anchor:middle;fill:var(--fg)}.pg-gs{font-size:10.5px;text-anchor:middle;fill:var(--muted)}
+.pg-qn{display:flex;flex-wrap:wrap;gap:6px}.pg-qn span{padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:12px;font-weight:600}.pg-qn b{margin-left:4px;color:#6a1224}html[data-tema="escuro"] .pg-qn b{color:#ff9fb0}
+#prdGPag .tw{overflow:auto;border:1px solid var(--line);border-radius:12px}
+.pg-t1{width:100%;border-collapse:collapse;font-size:12.5px}.pg-t1 th,.pg-t1 td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.pg-t1 thead th{position:sticky;top:0;background:#6a1224;color:#fff;font-size:11.5px;letter-spacing:.03em;z-index:1}.pg-t1 .n{text-align:right;font-variant-numeric:tabular-nums}.pg-t1 tbody th{font-weight:700}
+.pg-t1 .pg-tt th,.pg-t1 .pg-tt td,.pg-pv .pg-tt th,.pg-pv .pg-tt td{font-weight:800;background:color-mix(in srgb,#6a1224 12%,var(--surface))}
+.pg-lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;font-weight:600;color:var(--muted)}.pg-lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.pg-lg i.ln{height:3px;width:16px;vertical-align:3px}
+.pg-cv{overflow-x:auto}.pg-cv svg{width:100%;height:auto;display:block}.pg-gl{stroke:var(--line)}.pg-ya{font-size:10.5px;text-anchor:end;fill:var(--muted)}.pg-xa{font-size:10.5px;text-anchor:middle;fill:var(--fg);font-weight:600}.pg-xs{fill:var(--muted);font-weight:500}.pg-xr{text-anchor:end}.pg-bl{font-size:10.5px;text-anchor:middle;fill:var(--fg);font-weight:700}
+.pg-ac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pg-ac div{display:grid;gap:2px;padding:12px 14px;border:1px solid var(--line);border-left:6px solid var(--pg-navy);border-radius:12px;background:var(--surface)}.pg-ac small{font-size:12px;font-weight:700;color:var(--muted)}.pg-ac b{font-size:22px;font-variant-numeric:tabular-nums}
+.pg-tot{margin:0;padding:10px 14px;border-radius:10px;background:linear-gradient(135deg,#6a1224,#3d0a15);color:#fff;font-weight:800;font-size:14px}
+.pg-pw{max-height:74vh}.pg-pv{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content;min-width:100%}.pg-pv th,.pg-pv td{padding:5px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;white-space:nowrap;background:var(--surface);color:var(--fg);font-variant-numeric:tabular-nums}
+.pg-pv thead th{position:sticky;top:0;z-index:2;background:#6a1224;color:#fff;font-size:11px}.pg-pv thead th span{display:block;font-weight:800}.pg-pv thead th small{display:block;font-size:10.5px;opacity:.85}
+.pg-pv .pg-eq{position:sticky;left:0;z-index:1;text-align:left;font-weight:700;box-shadow:1px 0 var(--line)}.pg-pv thead .pg-eq{z-index:3}.pg-pv .pg-tt th{position:sticky;left:0}
+.pg-pv td.pg-cc{background:var(--c);color:#111;font-weight:700}.pg-pv td.pg-cr{color:#fff}.pg-pv .pg-tc{font-weight:800;background:color-mix(in srgb,#6a1224 8%,var(--surface))}.pg-pv.pg-mr td{font-size:11px;line-height:1.3;text-align:left}.pg-pv td.pg-vz0{background:var(--surface)}
+.pg-es{display:inline-block;padding:0 5px;border-radius:5px;background:color-mix(in srgb,#2a78d6 22%,var(--surface));color:#174f9c;font-size:10.5px;font-weight:800}html[data-tema="escuro"] .pg-es{color:#9cc6ff}.pg-cc .pg-es{background:rgba(255,255,255,.7)}
+.pg-rs{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}.pg-rsd{display:grid;gap:8px}.pg-wk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border:1px solid var(--line);border-left:6px solid #6a1224;border-radius:12px;background:var(--surface);font-size:12.5px}.pg-wk>b{font-size:13px}.pg-wk>small{color:var(--muted);text-align:right}.pg-wk span{grid-column:1/-1;display:flex;justify-content:space-between}
+.pg-ve{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:12px}.pg-vg .pg-ga{border:0}.pg-vgn{margin:0;text-align:center;font-size:12.5px;color:var(--muted);font-weight:600}
+.pg-pa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:12px}.pg-tw2{max-height:60vh}.pg-t2 .pg-jt{white-space:normal;min-width:160px;max-width:320px}
+.pg-vz{margin:0;padding:14px;color:var(--muted)}
+.pg-rj{display:grid;gap:6px;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.pg-rj small{font-size:12px;color:var(--muted)}.pg-rjl{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:12.5px}.pg-rjl li{display:flex;justify-content:space-between;align-items:center;gap:8px}.pg-rjf{display:flex;flex-wrap:wrap;gap:8px;align-items:end;font-size:12px}.pg-rjf label{display:grid;gap:2px;font-weight:700}.pg-rjf input[type=date],.pg-rjf input[type=number]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit}.pg-rjf .pg-rjc{display:flex;gap:6px;align-items:center}
+#prdGPag .es-av{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:4px 18px;font-size:13px}#prdGPag .es-av summary{min-height:40px;display:flex;align-items:center;gap:8px;font-weight:800;cursor:pointer}#prdGPag .es-av summary b{min-width:22px;padding:1px 7px;border-radius:99px;background:#d99100;color:#fff;text-align:center}#prdGPag .es-av p{margin:0 0 8px;color:var(--muted)}#prdGPag .es-ls{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:12px}#prdGPag .es-ls span{padding:3px 8px;border-radius:7px;background:var(--sunken);font-size:12px;font-weight:700}
+#prdGPag :is(button,summary):focus-visible{outline:2px solid #1f86e0;outline-offset:2px}
+@media (max-width:1100px){.pg-mon,.pg-rs,.pg-ve,.pg-pa{grid-template-columns:minmax(0,1fr)}.pg-info{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.pg-info{grid-template-columns:repeat(2,minmax(0,1fr))}.pg-gs3{grid-template-columns:minmax(0,1fr)}.pg-gs3 .pg-ga svg{max-width:200px}.pg-ac{grid-template-columns:minmax(0,1fr)}#prdGPag .es-bar .ubar-r{width:100%}#prdGPag .es-bar .uprint{flex:1;justify-content:center}.pg-kv b{font-size:15px}}`;
+  document.head.appendChild(css);
+
+  /* só começa depois do login, quando o cadastro do site já foi lido */
+  let espera = 0; const vai = () => { clearTimeout(espera); if (!aqui()) return; if (!X.cadastro().cfgBase) { espera = setTimeout(vai, 400); return; } if ((!pronto || carregadoMes !== F.mes) && !ocup) carrega(false); else desenha(); };
+  window.addEventListener('hashchange', vai); new MutationObserver(() => { if (!sec.hidden) vai(); }).observe(sec, { attributes: true, attributeFilter: ['hidden'] });
+  X.mostrar(); if (!sec.hidden) vai();
+})();

@@ -1807,6 +1807,8 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     </div>
     <div id="fGere" class="ge-fil" hidden></div><!-- filtros da GERE, desenhados por gere-farol.js -->
     <div id="fGom" class="ge-fil" hidden></div><!-- filtros da Jornada em Campo, desenhados por goman-farol.js -->
+    <div id="fEsc" class="ge-fil" hidden></div><!-- filtros do Calendário das equipes, desenhados por escala-farol.js -->
+    <div id="fPrdG" class="ge-fil" hidden></div><!-- filtros da Produção GOMAN, desenhados por producao-farol.js -->
     <div id="fPz" style="display:grid;gap:14px" hidden>
     <div class="grp">Data limite</div>
     <div class="fld"><label for="pf-de">Data limite · de</label><input type="date" id="pf-de"></div>
@@ -2352,6 +2354,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     </div>
     <div class="panel" id="envGere" hidden></div>
     <div class="panel" id="envFm" hidden></div>
+    <div class="panel" id="envPrd" hidden></div>
     <div class="panel ct-imp"><div class="phd"><h3>Gestão de Contingência e Farol de Prazos</h3><small>o COI do dia já atualiza estas telas; use aqui só para enviar o relatório avulso</small></div>
       <div class="ct-imp-c">
         <input type="file" id="ct-arq" accept=".xlsx,.xls" hidden>
@@ -2455,6 +2458,8 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
   <!-- PÁGINA: REINCIDENTES · PAINEL -->
   <section data-pag="gere" id="gerePag" style="display:grid;gap:16px;min-width:0" hidden></section><!-- desenhada por gere-farol.js -->
   <section data-pag="gom-jornada" id="gomPag" style="display:grid;gap:16px;min-width:0" hidden></section><!-- desenhada por goman-farol.js -->
+  <section data-pag="esc-equipes" id="escPag" style="display:grid;gap:16px;min-width:0" hidden></section><!-- desenhada por escala-farol.js -->
+  <section data-pag="prod-goman" id="prdGPag" style="display:grid;gap:16px;min-width:0" hidden></section><!-- desenhada por producao-farol.js -->
   <section data-pag="not-painel" style="display:grid;gap:16px;min-width:0" hidden>
     <div class="ubar"><div class="ubar-t"><h2>Alerta de notificações</h2><span id="ntSub0">Notificações do SAMS aguardando resposta da CGB</span></div></div>
     <div class="panel nt-imp" id="ntImp" hidden>
@@ -4367,10 +4372,10 @@ setInterval(()=>{if(!document.hidden)try{topoAtualizar()}catch(e){}},60000);
 function mostrarPagina(){
   pintarPerfil();railAberto=pag().g;hierPintar();
   const p=pag().id;
-  document.querySelectorAll('[data-pag]').forEach(s=>s.hidden=s.dataset.pag!==(p==='gere-sv'?'gere':p));
+  document.querySelectorAll('[data-pag]').forEach(s=>s.hidden=s.dataset.pag!==(p==='gere-sv'?'gere':/^prod-goman/.test(p)?'prod-goman':p));
   const ind=indAtual();
   ['b-periodo','b-filtros','b-baixar','b-copiar'].forEach(id=>$(id).hidden=id==='b-copiar'?(!ind&&pag().id!=='inicio'):(!ind||((ind==='ader'||ind==='ini'||ind==='prd'||ind==='trf'||ind==='mix'||ind==='tm')&&id==='b-baixar')));
-  $('fDisp').hidden=ind!=='disp';$('fUps').hidden=ind!=='ups';$('fAder').hidden=ind!=='ader';$('fIni').hidden=ind!=='ini';$('fDef').hidden=ind!=='def';$('fPrd').hidden=ind!=='prd';$('fTrf').hidden=ind!=='trf';$('fMix').hidden=ind!=='mix';$('fTm').hidden=ind!=='tm';{const pc=p==='contingencia'||p==='prazos';if(pc){$('b-filtros').hidden=false;$('b-copiar').hidden=false}$('fCt').hidden=p!=='contingencia';$('fPz').hidden=p!=='prazos';$('fGere').hidden=p!=='gere'&&p!=='gere-sv';$('fGom').hidden=p!=='gom-jornada';if(p==='gere'||p==='gere-sv'||p==='gom-jornada')$('b-filtros').hidden=false}
+  $('fDisp').hidden=ind!=='disp';$('fUps').hidden=ind!=='ups';$('fAder').hidden=ind!=='ader';$('fIni').hidden=ind!=='ini';$('fDef').hidden=ind!=='def';$('fPrd').hidden=ind!=='prd';$('fTrf').hidden=ind!=='trf';$('fMix').hidden=ind!=='mix';$('fTm').hidden=ind!=='tm';{const pc=p==='contingencia'||p==='prazos';if(pc){$('b-filtros').hidden=false;$('b-copiar').hidden=false}$('fCt').hidden=p!=='contingencia';$('fPz').hidden=p!=='prazos';$('fGere').hidden=p!=='gere'&&p!=='gere-sv';$('fGom').hidden=p!=='gom-jornada';$('fEsc').hidden=p!=='esc-equipes';$('fPrdG').hidden=!/^prod-goman/.test(p);if(p==='gere'||p==='gere-sv'||p==='gom-jornada'||p==='esc-equipes'||/^prod-goman/.test(p))$('b-filtros').hidden=false}
   if(ind==='def'&&indAnt!=='def'&&DR)defDataRecente();indAnt=ind;
   if(ind==='ups'){pintarTopoUps();renderUPS()}else if(ind==='disp'){pintarAtivos()}else if(ind==='ader'){renderAder()}else if(ind==='ini'){renderIni()}else if(ind==='def'){renderDef()}else if(ind==='prd'){renderPrd()}else if(ind==='trf'){renderTrf()}else if(ind==='mix'){renderMix()}else if(ind==='tm'){renderTm()}
   renderRail();try{topoAtualizar()}catch(e){}
@@ -5977,7 +5982,7 @@ $('f-arq').addEventListener('change',e=>{receber(e.target.files);e.target.value=
 /* ---------- eventos ---------- */
 $('f-mes').addEventListener('change',()=>{$('f-dia').value='';preencherDias();render()});
 ['f-dia','f-base','f-ger','f-ct','f-est','f-tipo'].forEach(id=>$(id).addEventListener('change',()=>render()));
-$('b-limparf').onclick=()=>{if(pag().id==='gere'||pag().id==='gere-sv'){$('fGere').dispatchEvent(new Event('limpar'));return}if(pag().id==='gom-jornada'){$('fGom').dispatchEvent(new Event('limpar'));return}if(pag().id==='contingencia'){$('cf-x').click();return}if(pag().id==='prazos'){$('pf-x').click();return}if(indAtual()==='tm'){TMF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderTm();return}if(indAtual()==='mix'){MXF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});$('x-di').value='1';$('x-df').value='31';renderMix();return}if(indAtual()==='trf'){TF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderTrf();return}if(indAtual()==='prd'){PF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderPrd();return}if(indAtual()==='def'){DF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderDef();return}if(indAtual()==='ini'){IF_.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderIni();return}if(indAtual()==='ader'){AF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderAder();return}if(indAtual()==='ups'){UF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});uCls.clear();pintarClsUps();renderUPS();pintarTopoUps();return}['f-dia','f-base','f-ger','f-ct','f-est','f-tipo'].forEach(id=>{$(id).value='';$(id).classList.remove('on')});render()};
+$('b-limparf').onclick=()=>{if(pag().id==='gere'||pag().id==='gere-sv'){$('fGere').dispatchEvent(new Event('limpar'));return}if(pag().id==='gom-jornada'){$('fGom').dispatchEvent(new Event('limpar'));return}if(pag().id==='esc-equipes'){$('fEsc').dispatchEvent(new Event('limpar'));return}if(/^prod-goman/.test(pag().id)){$('fPrdG').dispatchEvent(new Event('limpar'));return}if(pag().id==='contingencia'){$('cf-x').click();return}if(pag().id==='prazos'){$('pf-x').click();return}if(indAtual()==='tm'){TMF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderTm();return}if(indAtual()==='mix'){MXF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});$('x-di').value='1';$('x-df').value='31';renderMix();return}if(indAtual()==='trf'){TF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderTrf();return}if(indAtual()==='prd'){PF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderPrd();return}if(indAtual()==='def'){DF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderDef();return}if(indAtual()==='ini'){IF_.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderIni();return}if(indAtual()==='ader'){AF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});renderAder();return}if(indAtual()==='ups'){UF.forEach(id=>{$(id).value='';$(id).classList.remove('on')});uCls.clear();pintarClsUps();renderUPS();pintarTopoUps();return}['f-dia','f-base','f-ger','f-ct','f-est','f-tipo'].forEach(id=>{$(id).value='';$(id).classList.remove('on')});render()};
 $('f-busca').addEventListener('input',()=>tabelaPref(filtrar()));
 document.querySelectorAll('th.sort').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;ordem=ordem.k===k?{k,dir:-ordem.dir}:{k,dir:['pct','rec','est','base','ger'].includes(k)?1:-1};tabelaPref(filtrar())}));
 
@@ -10169,4 +10174,6 @@ montarTrf=cargaEmbrulhar('montarTrf',montarTrf);montarBanco=cargaEmbrulhar('mont
 <script src="fm-farol.js"></script>
 <script src="gere-farol.js"></script>
 <script src="goman-farol.js"></script>
+<script src="escala-farol.js"></script>
+<script src="producao-farol.js"></script>
 </body></html>
