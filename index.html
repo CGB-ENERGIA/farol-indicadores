@@ -8100,7 +8100,7 @@ async function defBaseAtualiza(p){
   /* defeito que tinha período aberto e não veio no relatório: o período termina na véspera (não vira "resolvido" só por sumir) */
   for(const id in defBaseMap){if(vistos.has(id))continue;const ant=defBaseMap[id];if(!ant.t.some(q=>q[1]==null)&&!ant.fora.some(q=>q[1]==null))continue;
     const d=JSON.parse(JSON.stringify(ant)),vA=defDia(dia,-1);for(const arr of [d.t,d.fora])for(const q of arr.slice())if(q[1]==null){if(q[0]>vA)arr.splice(arr.indexOf(q),1);else q[1]=vA}
-    d.situacao='PÓS-TRATATIVA (STATUS FINAL NÃO INFORMADO)';d.motivo='não veio no relatório de '+dia;d.atualizado=new Date().toISOString();lote.push({id:'D'+id,dados:d});alt++}
+    /* já capitalizado ou cancelado: o status final é conhecido, segue RESOLVIDO; os demais ficam sem status final */const[sF,mF]=defClassifica(ant.status_atual);if(sF==='RESOLVIDO'){d.situacao=sF;d.motivo=mF;d.data_resolucao=d.data_resolucao||(d.sisco&&d.sisco.DATA_LIBERACAO)||null}else{d.situacao='PÓS-TRATATIVA (STATUS FINAL NÃO INFORMADO)';d.motivo='não veio no relatório de '+dia}d.atualizado=new Date().toISOString();lote.push({id:'D'+id,dados:d});alt++}
   await grava();
   await db.collection('defeitos_base').doc('META').set({ult:dia,arquivo:p.nome,linhas:p.linhas,cgb:p.cgb,atualizado:new Date().toISOString()});
   toast('Banco DEFEITOS atualizado: '+alt+' defeito(s) alterado(s).');
