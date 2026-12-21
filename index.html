@@ -7841,10 +7841,13 @@ async function prdTimeline(rec,d){
     +(x.real!=null&&Math.abs(tot-x.real)>0.5?'<p class="muted" style="margin:6px 0 0;font-size:11.5px"><b>Atenção:</b> a soma das atividades ('+brl(tot)+') difere da produção do dia ('+brl(x.real)+'). Isso ocorre quando o dia no banco SIGA ainda está incompleto (ex.: dia em andamento) ou quando os preços foram alterados depois do envio do dia.</p>':'');
 }
 /* Regra de meta do dia (mesma da UPS, ver UPSCalc.fatorMeta): plantão todos os dias; LGN, SDM, plantão moto e corte
-   seg a sex 1, sábado 0,5, domingo e feriado 0 */
+   seg a sex 1, sábado 0,5 (na Produção: 0 desde PRD_SAB_SO_PLANTAO), domingo e feriado 0 */
 /* meta diária em R$ do prefixo na data (o período pode ter meta própria) */
 function prdMetaV(pre,d,padrao){const v=prefEm(pre,d);return v&&v.pm!=null?v.pm:padrao}
-function prdFator(pre,d){
+/* Produção do dia segue o BI: desde PRD_SAB_SO_PLANTAO, sábado só as equipes de plantão têm meta (comerciais = 0). A UPS continua com meia meta no sábado */
+const PRD_SAB_SO_PLANTAO='2026-12-13';
+function prdFator(pre,d){const f=prdFator0(pre,d);return f>0&&f<1&&d>=PRD_SAB_SO_PLANTAO&&new Date(d+'T12:00:00Z').getUTCDay()===6?0:f}
+function prdFator0(pre,d){
   const pi=PCFG.idx&&PCFG.idx[pre];if(!pi)return 1;
   const wd=(new Date(d+'T12:00:00Z').getUTCDay()+6)%7;
   const pvF=prefEm(pre,d),fer=!!((cfg&&cfg.feriados&&cfg.feriados[d])||(typeof cad!=='undefined'&&cad&&cad.feriados&&cad.feriados[d])||(cfg&&cfg.mun&&pvF&&cfg.mun[String(pvF.b||'').toUpperCase()+'|'+d]));
