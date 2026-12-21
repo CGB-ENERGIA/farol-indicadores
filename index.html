@@ -8089,6 +8089,10 @@ function defAviso(){
   return h;
 }
 async function defBaseAtualiza(p){
+  /* o banco DEFEITOS precisa estar carregado inteiro antes de comparar: com ele vazio, cada defeito viraria novo e perderia o histórico (aconteceu em 21/12/2026) */
+  for(let i=0;defBase===null&&i<120;i++)await new Promise(r=>setTimeout(r,500));
+  if(defBase===null)throw new Error('O banco de defeitos ainda não carregou nesta tela. Nada foi gravado; envie o relatório de Defeitos de novo em instantes.');
+  if(defBaseMeta&&defBaseMeta.cgb>0&&!defBase.length)throw new Error('O banco de defeitos veio vazio nesta tela. Nada foi gravado; recarregue a página e envie de novo.');
   const dia=p.data,vistos=new Set();let alt=0;
   const lote=[],grava=async()=>{if(!lote.length)return;const l=lote.splice(0);const col=db.collection('defeitos_base');if(col.setMany)await col.setMany(l);else for(const y of l)await col.doc(y.id).set(y.dados)};
   for(const x of p.todos){vistos.add(x.id);const nd=defAplica(defBaseMap[x.id]||null,x,dia);if(nd){lote.push({id:'D'+x.id,dados:nd});alt++}}
