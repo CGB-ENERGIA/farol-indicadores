@@ -5872,8 +5872,8 @@ function lerArquivo(file){
       const r=Disp.agregarArquivo(rowsA,fonte);
       let datas=Object.keys(r.dias).sort(),vazio=false;
       if(!datas.length){const mm=file.name.match(/_(\d{2})_(\d{2})_(\d{2,4})/);const nAt=rowsA.slice(1).filter(x=>x&&x.some(v=>v!=null&&v!=='')).length;
-        if(mm&&nAt===0){const d=(mm[3].length===2?'20'+mm[3]:mm[3])+'-'+mm[2]+'-'+mm[1];r.dias[d]={};datas=[d];vazio=true}
-        else throw new Error(nAt?'Nenhuma atividade concluída ou não concluída encontrada':'Arquivo vazio e sem data no nome · renomeie como no SIGA (ex.: _08_11_26)')}
+        if(mm){ /* sem atividade concluída ou não concluída (só pendentes, ou arquivo vazio): entra como dia sem atividade, para o robô não travar */const d=(mm[3].length===2?'20'+mm[3]:mm[3])+'-'+mm[2]+'-'+mm[1];r.dias[d]={};datas=[d];vazio=true}
+        else throw new Error(nAt?'Nenhuma atividade concluída ou não concluída encontrada e sem data no nome · renomeie como no SIGA (ex.: _08_11_26)':'Arquivo vazio e sem data no nome · renomeie como no SIGA (ex.: _08_11_26)')}
       let ups=null,ader=null,ini=null;if((fonte==='MAN'||fonte==='OBRAS')&&ICFG){try{ini=iniDeLinhas(rowsA)}catch(e){ini=null}}let upsSc=null;if(fonte==='COI'&&UCFG){try{const ua=UPSCalc.agregarArquivo(UCFG,rowsA,Disp.parseData);ups=ua.dias;upsSc=ua.sc}catch(e){ups=null}try{ader=aderDeLinhas(rowsA)}catch(e){ader=null}}let prd=null,mix=null,tm=null;if(fonte==='COI'&&PCFG){try{prd=prdDeLinhas(rowsA)}catch(e){prd=null}try{mix=mixDeLinhas(rowsA).dias}catch(e){mix=null}try{tm=tmDeLinhas(rowsA).dias}catch(e){tm=null}}
       /* COI do dia de hoje (dia ainda aberto): atualiza a Produção do dia, o Mix e o TME/TMD (só contam atividades já concluídas ou não concluídas, então o parcial do dia é válido e o COI seguinte o substitui); a aderência também entra: equipe sem atividade no dia aparece como "Sem atividade" e não conta, então só pesa quem já tem checklist ou atividade; a UPS também (só pontua atividade já concluída ou não concluída; o COI seguinte reescreve o dia). Só a disponibilidade espera o dia fechar */
       let banco=null;try{banco=bancoDeLinhas(rowsA,fonte)}catch(e){banco=null}
