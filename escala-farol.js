@@ -9,8 +9,8 @@
 (function () {
   'use strict';
   const X = window.FAROL_EXT, sec = document.getElementById('escPag'), fil = document.getElementById('fEsc'); if (!X || !sec || !fil) return;
-  const { PAGINAS, GRUPO_ICO, GRUPO_SUB, pag, esc, dataBR } = X, G = 'Produção GOMAN', ID = 'esc-equipes';
-  { const i = PAGINAS.findIndex(p => p.g === 'Administração'); PAGINAS.splice(i < 0 ? PAGINAS.length : i, 0, { id: ID, nm: 'Calendário das equipes', sub: 'Em manutenção · quem trabalha em cada dia', ic: 'cal', g: G }); GRUPO_ICO[G] = 'cal'; GRUPO_SUB[G] = GRUPO_SUB[G] || 'Produção e quem trabalha em cada dia'; }
+  const { PAGINAS, GRUPO_ICO, GRUPO_SUB, pag, esc, dataBR } = X, G = 'Produção CGB', ID = 'esc-equipes';
+  { const i = PAGINAS.findIndex(p => p.g === 'Administração'); PAGINAS.splice(i < 0 ? PAGINAS.length : i, 0, { id: ID, nm: 'Calendário das equipes', sub: 'Em manutenção · quem trabalha em cada dia', ic: 'cal', g: G, fora: true }); GRUPO_ICO[G] = 'cal'; GRUPO_SUB[G] = GRUPO_SUB[G] || 'Produção e quem trabalha em cada dia'; }
 
   /* ---------- ajuda ---------- */
   const el = id => document.getElementById(id), num = v => Number(v || 0).toLocaleString('pt-BR');
@@ -134,11 +134,11 @@
   function desenha() {
     const topo = '<div class="ubar es-bar"><div class="ubar-l"><span class="ubar-ic">' + svg(IC.cal) + '</span><div class="ubar-t"><span class="ubar-tag">PRODUÇÃO</span><h2>Calendário das equipes</h2><span>Quem trabalha em cada dia de <b>' + mesTxt(F.mes) + '</b> · base da meta da produção</span></div></div>' + (pronto && !ocup ? '<div class="ubar-r"><button type="button" class="uprint es-mb" data-es="novo">' + svg(IC.ref) + '<span>Ler a escala de novo</span></button></div>' : '') + '</div>';
     const manut = '<p class="pg-mt" role="note"><b>Em manutenção</b> Esta tela ainda está sendo conferida com o Controle de Jornada. As quantidades podem mudar.</p>';
-    if (erro) { sec.innerHTML = topo + manut + '<div class="dcard"><p>' + esc(erro) + '</p><button type="button" class="btn" data-es="denovo">Tentar de novo</button></div>'; pintaFil(null); return; }
-    if (!pronto) { sec.innerHTML = topo + manut + '<div class="gm-sk" role="status" aria-label="Carregando"><i></i><i></i><i></i><i></i></div>'; return; }
+    if (erro) { sec.innerHTML = topo + (window.CGB_ABAS ? window.CGB_ABAS(ID) : '') + manut + '<div class="dcard"><p>' + esc(erro) + '</p><button type="button" class="btn" data-es="denovo">Tentar de novo</button></div>'; pintaFil(null); return; }
+    if (!pronto) { sec.innerHTML = topo + (window.CGB_ABAS ? window.CGB_ABAS(ID) : '') + manut + '<div class="gm-sk" role="status" aria-label="Carregando"><i></i><i></i><i></i><i></i></div>'; return; }
     const R = calcula(), at = FILT.filter(x => F[x[0]]), n = el('filtrosN'); if (pag().id === ID && n) { n.hidden = !at.length; n.textContent = at.length; }
     const ch = at.length ? '<div class="ct-fat"><span class="ct-fat-t">Filtros ativos:</span>' + at.map(x => '<button type="button" class="chipf ge-cx" data-es="tira" data-v="' + x[0] + '" aria-label="Tirar o filtro ' + x[1] + '">' + x[1] + ': ' + esc(lst(x[0]).map(x[3]).join(', ')) + '<span class="ge-x"> ✕</span></button>').join('') + '<button type="button" class="btn sm" data-es="limpa">Limpar filtros</button></div>' : '';
-    sec.innerHTML = topo + manut + '<p class="ge-nt ge-sit" role="status">' + situacaoFonte() + '</p>' + ch + cartoes(R) +
+    sec.innerHTML = topo + (window.CGB_ABAS ? window.CGB_ABAS(ID) : '') + manut + '<p class="ge-nt ge-sit" role="status">' + situacaoFonte() + '</p>' + ch + cartoes(R) +
       '<div class="pc es-pc"><div class="pch"><div><h4>Equipe × dia</h4><small>Número = pessoas trabalhando (x/y quando falta gente) · F folga · FE feriado · A férias/afastamento · ✖ falta</small></div></div>' + legenda() + detalhe(R) + grade(R) + '</div>' + conferencia(R) + regra();
     pintaFil(R);
   }

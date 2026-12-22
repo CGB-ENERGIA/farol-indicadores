@@ -17,14 +17,21 @@
 (function () {
   'use strict';
   const X = window.FAROL_EXT, sec = document.getElementById('prdGPag'), fil = document.getElementById('fPrdG'), envP = document.getElementById('envPrd'); if (!X || !sec || !fil) return;
-  const { PAGINAS, GRUPO_ICO, GRUPO_SUB, pag, esc, dataBR } = X, G = 'Produção GOMAN', ID = 'prod-goman';
+  const { PAGINAS, GRUPO_ICO, GRUPO_SUB, pag, esc, dataBR } = X, G = 'Produção CGB', ID = 'prod-goman';
   /* pasta Produção GOMAN no menu: Acompanhamento (Monitoramento, Gráficos), Tabelas (Diário e Semanal), Conferência (Controle dos Dados) */
-  const PGS = [{ id: ID, nm: 'Monitoramento', sub: 'Acompanhamento · dia, acumulado e projeção', ic: 'painel', g: G, v: 'mon', t: 'Monitoramento de Produção' },
-    { id: ID + '-graf', nm: 'Gráficos', sub: 'Acompanhamento · por mês, por dia e por equipe', ic: 'painel', g: G, v: 'gra', t: 'Gráficos' },
+  const PGS = [{ id: ID + '-res', nm: 'Produção CGB', sub: 'Em manutenção · GOMAN, GSTC e Fiscalização', ic: 'painel', g: G, v: 'res', t: 'Produtividade CGB' },
+    { id: ID + '-eq', nm: 'Equipes', sub: 'Acompanhamento · cada equipe', ic: 'painel', g: G, v: 'eqs', t: 'Equipes' },
+    { id: ID, nm: 'Monitoramento', sub: 'Acompanhamento · dia, acumulado e projeção', ic: 'painel', g: G, v: 'mon', t: 'Monitoramento de Produção' },
+    { id: ID + '-graf', nm: 'Gráficos', sub: 'Acompanhamento · por mês, por dia e por equipe', ic: 'painel', g: G, v: 'mon', t: 'Meta x Real' },
     { id: ID + '-tab', nm: 'Diário e Semanal', sub: 'Tabelas · equipe × dia', ic: 'lista', g: G, v: 'tab', t: 'Diário e Semanal' },
     { id: ID + '-conf', nm: 'Controle dos Dados', sub: 'Conferência · dados e avisos das planilhas', ic: 'alerta', g: G, v: 'pai', t: 'Controle dos Dados' }];
-  { const i = PAGINAS.findIndex(p => p.g === G || p.g === 'Administração'); PAGINAS.splice(i < 0 ? PAGINAS.length : i, 0, ...PGS.map(({ v, t, ...p }) => p)); GRUPO_ICO[G] = 'painel'; GRUPO_SUB[G] = 'Em manutenção · Relatório de Produção do Power BI'; }
+  { const i = PAGINAS.findIndex(p => p.g === G || p.g === 'Administração'); PAGINAS.splice(i < 0 ? PAGINAS.length : i, 0, ...PGS.map(({ v, t, ...p }, k) => k ? Object.assign(p, { fora: true }) : p)); GRUPO_ICO[G] = 'painel'; GRUPO_SUB[G] = 'Em manutenção · GOMAN, GSTC e Fiscalização'; }
   const aqui = () => PGS.find(p => p.id === pag().id);
+  /* um item só no menu; as telas são abas */
+  const ABAS = [[ID + '-res', 'Painel'], [ID + '-eq', 'Equipes'], [ID + '-conf', 'Conferência']];
+  const abas = at => '<nav class="tabs pg-abas pg-nav" aria-label="Telas da Produção CGB">' + ABAS.map(([id, t]) => '<a href="#' + id + '"' + (at === id || (id === ID + '-conf' && [ID, ID + '-graf', ID + '-tab', 'esc-equipes'].includes(at)) ? ' aria-current="page"' : '') + '>' + t + '</a>').join('') + '</nav>';
+  window.CGB_ABAS = abas;
+  const inicial = () => PGS.find(p => p.id === ID);
 
   /* ---------- ajuda ---------- */
   const el = id => document.getElementById(id), num = v => Number(v || 0).toLocaleString('pt-BR');
@@ -55,8 +62,8 @@
   const PREFIXO = /^[A-Z]{2}-[A-Z]{3}-[A-Z]\d{3}[A-Z]$/;
   /* coluna DU de dCALENDARIO no Power BI: a partir desta data o sábado deixa de ser dia útil; antes valia meio dia */
   const SAB_CORTE = '2026-12-16';
-  /* tipos de equipe cuja produção vem da aba DIÁRIO (as de poda vêm de outras planilhas, numa próxima etapa) */
-  const TIPOS_DIARIO = ['CONSTRUCAO', 'CONSTRUCAO SPOT', 'CONSTRUCAO SPOT STI', 'LV', 'LV SPOT', 'TAT', 'TEC LEVE'];
+  /* gerências do cadastro que formam a Produção CGB */
+  const AREAS = ['GOMAN', 'GSTC', 'GERE'], AREA_NM = { GOMAN: 'GOMAN', GSTC: 'GSTC', GERE: 'FISCALIZAÇÃO' };
   /* medida HORAS TRABALHADAS e META PROPORCIONAL do Power BI só valem para estes tipos */
   const TIPOS_HORA = ['CONSTRUCAO', 'CONSTRUCAO SPOT', 'LV', 'LV SPOT', 'TAT'];
   /* cores das medidas de cor do Power BI (COR % DIA, COR COLUNA, COR CÉLULAS DIÁRIO FINANC., COR DA BASE) */
@@ -87,6 +94,18 @@
       for (const [j, d] of dc) { if (d.slice(0, 7) !== ym) continue; const v = r[j], dd = d.slice(8); if (k === 'j') { if (v != null && String(v).trim()) o.j[dd] = String(v).trim().slice(0, 300); } else { const n = nr(v); if (n) o[k][dd] = Math.round(n * 10000) / 10000; } }
     }
     return { ym, eq };
+  }
+  /* planilha consolidada da GOMAN (abas OBRAS, CUSTEIO, EME, PODA): soma o Valor por prefixo e dia; devolve null se não for esse formato */
+  function lerConsolidado(wb) {
+    const por = {}; let abas = 0;
+    for (const n of wb.SheetNames) {
+      const L = aoa(wb.Sheets[n]), H = (L[0] || []).map(limpo), iD = H.indexOf('DATA'), iE = H.indexOf('EQUIPE'), iV = H.indexOf('VALOR'), iS = H.indexOf('SERVICO'), iQ = H.indexOf('QTD.'), iM = H.indexOf('MUNICIPIO');
+      if (iD < 0 || iE < 0 || iV < 0) continue; abas++;
+      for (const r of L.slice(1)) { if (!r) continue; const d = isoDe(r[iD]) || isoDe(String(r[iD] || '').slice(0, 10)), e = String(r[iE] || '').trim().toUpperCase(), v = nr(r[iV]); if (!d || !e || !v) continue;
+        const o = (por[d.slice(0, 7)] = por[d.slice(0, 7)] || {}), x = (o[e] = o[e] || { p: {}, h: {}, j: {} }); x.p[d.slice(8)] = Math.round(((x.p[d.slice(8)] || 0) + v) * 100) / 100;
+        const sn = String((iS >= 0 && r[iS]) || '').trim().slice(0, 80); if (sn) { const l = ((x.s = x.s || {})[d.slice(8)] = x.s[d.slice(8)] || []), mu = String((iM >= 0 && r[iM]) || '').trim().slice(0, 40), a = l.find(z => z[0] === sn && z[3] === mu), qt = nr(iQ >= 0 ? r[iQ] : 0); if (a) { a[1] += qt; a[2] = Math.round((a[2] + v) * 100) / 100; } else l.push([sn, qt, Math.round(v * 100) / 100, mu]); } }
+    }
+    return abas ? por : null;
   }
   /* EQUIPES E FREQUÊNCIA: tabela CONTROLE_EQUIPES (cadastro + frequência) e tabela de faltas FALTAS_DISP_GERE_GSTC_TECLEVE */
   function lerEquipes(wb) {
@@ -132,20 +151,37 @@
   }
 
   /* ---------- estado ---------- */
-  let ESC = null, CAD = null, MET = null, FER = null, CFG = null, PRDS = {}, ocup = false, erro = '', pronto = false, carregadoMes = '', msA = '';
-  const F = { mes: hoje().slice(0, 7), dia: '', vis: 'prev', esc: 'sim', vg: 'mes', vt: 'dia', med: 'META', base: '', tp: '', te: '', co: '', ct: '', sp: '', eq: '', pmin: '', pmax: '' };
+  let PRES = {}, SIG = {}, FIS = {}, ESC = null, FAL_GERE = {}, CAD = null, MET = null, FER = null, CFG = null, PRDS = {}, ocup = false, erro = '', pronto = false, carregadoMes = '', msA = '';
+  const F = { mes: hoje().slice(0, 7), dia: '', ar: '', vis: 'prev', esc: 'sim', vg: 'mes', vt: 'dia', med: 'META', base: '', tp: '', te: '', co: '', ct: '', sp: '', eq: '', pmin: '', pmax: '' };
   const lst = k => F[k] ? F[k].split('|') : [], bate = (k, v) => !F[k] || lst(k).includes(v);
-  const FILT = [['base', 'Base', 'Todas'], ['tp', 'Tipo', 'Todos'], ['te', 'Tipo de equipe', 'Todos'], ['co', 'Coordenador', 'Todos'], ['ct', 'Contrato', 'Todos'], ['sp', 'Spot', 'Todos'], ['eq', 'Equipe', 'Todas']];
+  const FILT = [['ar', 'Área', 'Todas'], ['base', 'Base', 'Todas'], ['tp', 'Tipo', 'Todos'], ['te', 'Tipo de equipe', 'Todos'], ['co', 'Coordenador', 'Todos'], ['ct', 'Contrato', 'Todos'], ['sp', 'Spot', 'Todos'], ['eq', 'Equipe', 'Todas']];
   const botoes = (k, ops) => '<div class="tabs pg-abas" role="group" aria-label="O que mostrar">' + ops.map(([v, t]) => '<button type="button" data-pg="' + k + '" data-v="' + v + '" aria-pressed="' + (F[k] === v) + '">' + t + '</button>').join('') + '</div>';
   const MEDS = ['META x REAL', 'PRODUÇÃO', 'FALTAS', 'JUSTIFICATIVA', 'HORAS', 'META', 'META PROP.', 'PRODUÇÃO PROP.'];
 
+  /* R$ do COI já calculado pela Produção do dia: { prefixo: { 'AAAA-MM-DD': valor } } */
+  async function lerCoi() {
+    const o = {}; let q = 'doc?c=prod';
+    for (let n = 0; n < 30; n++) {
+      const j = await api(q);
+      for (const d of j.docs || []) { let e = d.dados && d.dados.eq; if (typeof e === 'string') e = JSON.parse(e); for (const r in e || {}) (o[r] = o[r] || {})[d.id] = Number(e[r][0]) || 0; }
+      if (!j.proximo) break; const u = j.docs[j.docs.length - 1]; q = 'doc?c=prod&a=' + encodeURIComponent(u.atualizado) + '&i=' + encodeURIComponent(u.id);
+    }
+    return o;
+  }
+  /* em quais dias cada prefixo aparece no SIGA (relatórios COI, MAN e OBRAS já salvos): { prefixo: { 'dd': 1 } } */
+  async function lerPresenca(ym) {
+    const o = {}, ids = [], h = hoje();
+    for (const d of diasDe(ym)) if (d <= h) for (const f of ['COI', 'MAN', 'OBRAS']) ids.push(d + '_' + f);
+    for (let i = 0; i < ids.length; i += 8) await Promise.all(ids.slice(i, i + 8).map(async id => { const j = await api('doc?c=dias&id=' + id); for (const r in (j.existe && j.dados.eq) || {}) (o[r] = o[r] || {})[id.slice(8, 10)] = 1; }));
+    return o;
+  }
   async function carrega(novo) {
     ocup = true; erro = ''; desenha();
     try {
       const doc = (c, id) => api('doc?c=' + c + '&id=' + encodeURIComponent(id)).then(j => j.existe ? j.dados : null);
       const y = F.mes.slice(0, 4), mesesAno = Array.from({ length: +F.mes.slice(5) }, (_, i) => y + '-' + String(i + 1).padStart(2, '0'));
-      const [e, c, m, fe, cf, ...ps] = await Promise.all([api('escala-equipes?de=' + F.mes + '-01&ate=' + fimMes(F.mes) + (novo ? '&novo=1' : '')).catch(x => ({ ligado: true, erro: x.message })), doc('prd_cad', 'atual'), doc('prd_metas', 'atual'), doc('prd_fer', 'atual').catch(() => null), doc('prd_cfg', 'atual').catch(() => null), ...mesesAno.map(ym => doc('prd_goman', ym))]);
-      ESC = e; CAD = c; MET = m; FER = fe; CFG = cf; PRDS = {}; mesesAno.forEach((ym, i) => { PRDS[ym] = ps[i]; }); pronto = true; carregadoMes = F.mes;
+      const [fg, pr, sg, fs, e, c, m, fe, cf, ...ps] = await Promise.all([api('doc?c=gere_faltas').then(j => Object.fromEntries((j.docs || []).map(d => [d.id, d.dados]))), lerPresenca(F.mes), lerCoi(), api('gere?de=' + mais(F.mes + '-01', -1).slice(0, 7) + '-01&ate=' + fimMes(F.mes)).then(j => j.dias || {}), api('escala-equipes?de=' + F.mes + '-01&ate=' + fimMes(F.mes) + (novo ? '&novo=1' : '')).catch(x => ({ ligado: true, erro: x.message })), doc('prd_cad', 'atual'), doc('prd_metas', 'atual'), doc('prd_fer', 'atual').catch(() => null), doc('prd_cfg', 'atual').catch(() => null), ...mesesAno.map(ym => doc('prd_goman', ym))]);
+      FAL_GERE = fg; PRES = pr; SIG = sg; FIS = fs; ESC = e; CAD = c; MET = m; FER = fe; CFG = cf; PRDS = {}; mesesAno.forEach((ym, i) => { PRDS[ym] = ps[i]; }); pronto = true; carregadoMes = F.mes;
     } catch (x) { erro = x.message; }
     ocup = false; desenha();
   }
@@ -159,8 +195,13 @@
   }
   const duCal = d => ferNac(d) || wd(d) === 0 ? 0 : wd(d) === 6 ? (d >= SAB_CORTE ? 0 : 0.5) : 1;
   const duSS = d => ferNac(d) || wd(d) === 0 || wd(d) === 6 ? 0 : 1;
+  /* Fiscalização: as faltas são as do GERE (planilha, lançamento no site ou motivo do SIGA); falta ou indisponibilidade sem nenhum serviço no dia */
+  function faltaGere(r, d, u) {
+    const e = FIS[d] && FIS[d].eq[r]; if (e && e[3]) return 0;
+    const o = window.GERE_OCORRE && window.GERE_OCORRE(r, d, e, FAL_GERE); return o && (o.g === 'FALTA' || o.g === 'IND') ? u : 0;
+  }
   /* reajuste sobre o realizado (coluna REALIZADO AJUSTADO): períodos cadastrados pelo administrador; nunca vale para equipes DISP */
-  function reaj(d, q) { const l = (CFG && CFG.reaj) || []; for (const r of l) if (d >= r.de && (!r.ate || d <= r.ate) && q.tp !== 'DISP' && (r.spot || !limpo(q.te).includes('SPOT'))) return (Number(r.p) || 0) / 100; return 0; }
+  function reaj(d, q) { const l = (CFG && CFG.reaj) || []; for (const r of l) if (d >= r.de && (!r.ate || d <= r.ate) && q.tp !== 'DISP' && (!r.areas || r.areas.includes(q.ar)) && (r.spot || !limpo(q.te).includes('SPOT'))) return (Number(r.p) || 0) / 100; return 0; }
 
   /* ---------- situação na escala do Controle de Jornada ---------- */
   function escala(r, d) {
@@ -174,34 +215,38 @@
 
   /* ---------- equipes e linhas de cada dia (tabela fFREQUENCIA do Power BI) ---------- */
   function prodDoMes(ym) {
-    const P = {}, arqs = (PRDS[ym] && PRDS[ym].f) || {};
-    for (const a in arqs) for (const r in arqs[a].eq) { const o = P[r] = P[r] || { p: {}, h: {}, j: {}, arqs: [] }, e = arqs[a].eq[r]; o.arqs.push(a); for (const k of ['p', 'h']) for (const dd in e[k]) o[k][dd] = (o[k][dd] || 0) + e[k][dd]; for (const dd in e.j) o.j[dd] = o.j[dd] ? o.j[dd] + ' · ' + e.j[dd] : e.j[dd]; }
+    const P = {}, arqs = (PRDS[ym] && PRDS[ym].f) || {}, temC = Object.values(arqs).some(a => a.consol);
+    for (const a in arqs) for (const r in arqs[a].eq) { const o = P[r] = P[r] || { p: {}, h: {}, j: {}, arqs: [] }, e = arqs[a].eq[r]; o.arqs.push(a); for (const k of temC && !arqs[a].consol ? ['h'] : ['p', 'h']) for (const dd in e[k]) o[k][dd] = (o[k][dd] || 0) + e[k][dd]; for (const dd in e.s || {}) (o.s = o.s || {})[dd] = (o.s[dd] || []).concat(e.s[dd]); for (const dd in e.j) o.j[dd] = o.j[dd] ? o.j[dd] + ' · ' + e.j[dd] : e.j[dd]; }
     return P;
   }
   const contrato = cc => { const s = String(cc || ''), a = s.indexOf('.'), b = a < 0 ? -1 : s.indexOf('.', a + 1); return b > a ? s.slice(a + 1, b) : ''; };
   function equipesDo(ym, P) {
     const eqs = (CAD && CAD.eq) || {}, fq = (CAD && CAD.fq && CAD.fq[ym]) || {}, L = [];
     for (const r in eqs) {
-      const [cod, b, te, sub, g, td, tp, co, cc] = eqs[r]; if (limpo(g) !== 'GOMAN') continue;
-      const f = fq[r] || '', tem = P[r] && Object.values(P[r].p).some(v => v); if (!/[A-Z]/.test(f) && !tem) continue;
-      L.push({ r, cod, b, te, sub, td, tp: limpo(tp), co: co || '', ct: contrato(cc), sp: X.spotDe ? X.spotDe(r) || 'Demais equipes' : 'Demais equipes', f, ok: TIPOS_DIARIO.includes(limpo(te)), prod: P[r] || null });
+      const [cod, b, te, sub, g, td, tp, co, cc] = eqs[r]; const ar = limpo(g); if (!AREAS.includes(ar)) continue;
+      const coi = ar === 'GSTC' && SIG[r] ? Object.keys(SIG[r]).filter(d => d.startsWith(ym)) : [];
+      /* realizado: GOMAN pela planilha, GSTC pelo SIGA (COI) */
+      const prod = ar === 'GSTC' ? (coi.length ? { p: Object.fromEntries(coi.map(d => [d.slice(8), SIG[r][d]])), h: {}, j: {}, arqs: [] } : null) : ar === 'GOMAN' ? P[r] || null : null;
+      const f = fq[r] || '', tem = prod && Object.values(prod.p).some(v => v); if (!/[A-Z]/.test(f) && !tem) continue;
+      L.push({ r, ar, cod, b, te, sub, td, tp: limpo(tp), co: co || '', ct: contrato(cc), sp: X.spotDe ? X.spotDe(r) || 'Demais equipes' : 'Demais equipes', f, ok: true, prod });
     }
     return L.sort((a, b) => a.b.localeCompare(b.b) || a.te.localeCompare(b.te) || a.r.localeCompare(b.r));
   }
-  const passaFiltro = q => q.ok && bate('base', q.b) && bate('tp', q.tp) && bate('te', q.te) && bate('co', q.co) && bate('ct', q.ct) && bate('sp', q.sp) && bate('eq', q.r);
+  const passaFiltro = q => q.ok && bate('ar', q.ar) && bate('base', q.b) && bate('tp', q.tp) && bate('te', q.te) && bate('co', q.co) && bate('ct', q.ct) && bate('sp', q.sp) && bate('eq', q.r);
   /* uma linha por equipe e dia; comEsc = trocar a frequência pela escala onde houver escala */
   function linhasDo(ym, comEsc) {
-    const D = diasDe(ym), H = hoje(), P = prodDoMes(ym), Q = equipesDo(ym, P), metas = (MET && MET.m) || {}, fal = (CAD && CAD.fal && CAD.fal[ym]) || {}, falj = (CAD && CAD.falj && CAD.falj[ym]) || {};
+    const D = diasDe(ym), H = hoje(), P = prodDoMes(ym), Q = equipesDo(ym, P), metas = Object.fromEntries(Object.entries((MET && MET.m) || {}).map(([k, v]) => [limpo(k), v])), fal = (CAD && CAD.fal && CAD.fal[ym]) || {}, falj = (CAD && CAD.falj && CAD.falj[ym]) || {};
     const duMes = D.reduce((a, d) => a + duCal(d), 0), ssMes = D.reduce((a, d) => a + duSS(d), 0), nMes = D.length, real = F.vis === 'real', escOk = comEsc && ym === carregadoMes;
     const L = Q.filter(passaFiltro).map(q => {
-      const mm = (metas[q.sub] || {})[ym], metaM = typeof mm === 'number' ? mm : 0, T = limpo(q.td), todos = T === 'TODOS OS DIAS', ss = T === 'DU SEG SEX';
+      /* como no Power BI, o subtipo casa sem diferenciar maiúsculas */
+      const mm = (metas[limpo(q.sub)] || {})[ym], metaM = typeof mm === 'number' ? mm : 0, T = limpo(q.td), todos = T === 'TODOS OS DIAS', ss = T === 'DU SEG SEX';
       const uD = d => todos ? 1 : ss ? duSS(d) : duCal(d);
       const pre = D.map((d, i) => { const fc = q.f.charAt(i).replace('.', ''), dd = d.slice(8), pv = q.prod ? q.prod.p[dd] || 0 : 0, e = escOk ? escala(q.r, d) : null;
         const fe = e ? (e.meta ? 'X' : (pv && q.tp !== 'DISP' ? 'P' : '')) : fc; return { d, dd, fc, fe, e, pv, dist: ferDist(q.te, q.b, d) }; });
       const DUm = (todos ? nMes : ss ? ssMes : duMes) - (todos ? 0 : pre.filter(x => x.fe && x.dist).length), DUr = todos ? nMes : duMes;
       const DUmB = (todos ? nMes : ss ? ssMes : duMes) - (todos ? 0 : pre.filter(x => x.fc && x.dist).length);
       const ds = pre.map(x => {
-        const u = uD(x.d), uR = todos ? 1 : duCal(x.d), futuro = x.d >= H, falta = fal[q.r + '|' + x.dd] || 0;
+        const u = uD(x.d), uR = todos ? 1 : duCal(x.d), futuro = x.d >= H, falta = q.ar === 'GERE' ? faltaGere(q.r, x.d, uR) : fal[q.r + '|' + x.dd] || 0;
         const val = q.tp === 'PROD' ? x.pv : (DUr ? metaM / DUr * uR - metaM / DUr * falta : 0), aj = 1 + reaj(x.d, q);
         const conta = (fe, du) => { const base = du > 0 ? metaM / du * u * (x.dist ? 0 : 1) : 0;
           const meta = fe === 'X' || fe === 'M' ? base : 0, rr = futuro ? 0 : (fe === 'X' || fe === 'P' ? val : 0);
@@ -223,10 +268,25 @@
     const o = { mDia: somaDias(L, dia, 'm'), rDia: somaDias(L, dia, 'r'), mAc: somaDias(L, ate, 'm'), rAc: somaDias(L, ate, 'r'), mPj: somaDias(L, mes, 'm'), rPj: rProj, mBAc: somaDias(L, ate, 'mB'), mBPj: somaDias(L, mes, 'mB'), ini };
     o.pDia = div1(o.rDia, o.mDia); o.pAc = div1(o.rAc, o.mAc); o.pPj = div1(o.rPj, o.mPj); return o;
   }
+  /* dia de corte de cada área: último dia útil com pelo menos metade do normal de equipes informadas (mais o fim de semana logo depois, se tiver dado) */
+  function cortes(ym) {
+    const P = prodDoMes(ym), eqs = (CAD && CAD.eq) || {}, H = hoje(), D = diasDe(ym).filter(d => d < H), o = {};
+    for (const ar of AREAS) {
+      const n = D.map(d => { const dd = d.slice(8);
+        if (ar === 'GERE') return FIS[d] ? Object.keys(FIS[d].eq).length : 0;
+        return Object.keys(eqs).filter(r => limpo(eqs[r][4]) === ar && (ar === 'GSTC' ? SIG[r] && SIG[r][d] : P[r] && P[r].p[dd])).length; });
+      const u = n.filter((v, i) => v && wd(D[i]) > 0 && wd(D[i]) < 6).sort((a, b) => a - b), med = u[u.length >> 1] || 0;
+      let c = -1; n.forEach((v, i) => { if (wd(D[i]) > 0 && wd(D[i]) < 6 && v >= med / 2 && v) c = i; });
+      while (c >= 0 && c + 1 < D.length && (wd(D[c + 1]) === 0 || wd(D[c + 1]) === 6) && n[c + 1]) c++;
+      o[ar] = c >= 0 ? D[c] : null;
+    }
+    return o;
+  }
   function calcula() {
     const R = linhasDo(F.mes, F.esc === 'sim'), H = R.H, ult = R.D[R.D.length - 1];
     const padrao = F.mes === H.slice(0, 7) ? (mais(H, -1) >= R.D[0] ? mais(H, -1) : R.D[0]) : F.mes < H.slice(0, 7) ? ult : R.D[0];
-    R.D0 = F.dia && F.dia.slice(0, 7) === F.mes ? F.dia : padrao; R.M = medidas(R.L, R.D0);
+    R.corte = cortes(F.mes); const usados = (F.ar ? lst('ar') : AREAS).map(a => R.corte[a]).filter(Boolean).sort();
+    R.D0 = F.dia && F.dia.slice(0, 7) === F.mes ? F.dia : usados[0] || padrao; R.M = medidas(R.L, R.D0);
     return R;
   }
 
@@ -261,8 +321,7 @@
     const M = R.M, D0 = R.D0, ini = M.ini, dus = R.D.filter(d => d <= D0).reduce((a, d) => a + duCal(d), 0), duM = R.D.reduce((a, d) => a + duCal(d), 0);
     const info = [['DATA', dataBR(D0).slice(0, 6) + D0.slice(2, 4)], ['DIAS ÚTEIS', num(duM)], ['DIAS NO MÊS', num(R.D.length)], ['DIAS ÚTEIS ATÉ DATA', num(dus)], ['DIAS CORRIDOS', num(+D0.slice(8))]];
     const real = F.vis === 'real', qn = {}; R.L.forEach(l => { const x = l.ds.find(y => y.d === D0); if (x && (real ? x.fe === 'X' || x.fe === 'P' : x.fe)) qn[l.q.sub] = (qn[l.q.sub] || 0) + 1; });
-    const grupos = {}; R.L.forEach(l => { (grupos[l.q.te] = grupos[l.q.te] || []).push(l); });
-    const linha = (nome, ls, cls) => { const m = medidas(ls, D0), td = (v, p) => '<td class="n">' + brl(v) + '</td>', tp = p => '<td class="n"><b style="color:' + pCor(p, C.tOk, C.tAb) + '">' + pct(p) + '</b></td>';
+        const linha = (nome, ls, cls) => { const m = medidas(ls, D0), td = (v, p) => '<td class="n">' + brl(v) + '</td>', tp = p => '<td class="n"><b style="color:' + pCor(p, C.tOk, C.tAb) + '">' + pct(p) + '</b></td>';
       return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th scope="row">' + esc(nome) + '</th>' + td(m.mDia) + td(m.rDia) + tp(m.pDia) + td(m.mAc) + td(m.rAc) + tp(m.pAc) + td(m.mPj) + td(m.rPj) + tp(m.pPj) + '</tr>'; };
     return '<div class="pg-info" role="list">' + info.map(([k, v]) => '<span role="listitem"><small>' + k + '</small><b>' + v + '</b></span>').join('') + '</div>' +
       '<div class="pg-mon"><div class="pg-kv">' +
@@ -271,7 +330,62 @@
       '<div class="pg-qn" aria-label="Quantidade de equipes por subtipo em ' + dSem(D0) + '">' + (Object.keys(qn).length ? Object.keys(qn).sort().map(s => '<span>' + esc(s) + ' <b>' + qn[s] + '</b></span>').join('') : '<span>Nenhuma equipe com frequência em ' + dSem(D0) + '</span>') + '</div>' +
       '<div class="pc">' + titulo('Monitoramento de produção das equipes', 'Dia = ' + dSem(D0) + ' · acumulado de ' + dSem(ini) + ' até ' + dSem(D0) + ' · projeção para o mês inteiro') +
       '<div class="tw"><table class="pg-t1"><thead><tr><th scope="col">Tipo de equipe</th><th scope="col" class="n">Meta dia</th><th scope="col" class="n">Real dia</th><th scope="col" class="n">% dia</th><th scope="col" class="n">Meta acumulada</th><th scope="col" class="n">Real acumulado</th><th scope="col" class="n">% acum.</th><th scope="col" class="n">Meta projetada</th><th scope="col" class="n">Real projetado</th><th scope="col" class="n">% proj.</th></tr></thead><tbody>' +
-      Object.keys(grupos).sort().map(t => linha(t, grupos[t])).join('') + linha('Total', R.L, 'pg-tt') + '</tbody></table></div></div>';
+      AREAS.map(a => { const da = R.L.filter(l => l.q.ar === a); if (!da.length) return ''; const tp = [...new Set(da.map(l => l.q.te))].sort(); return linha(AREA_NM[a], da, 'pg-ar') + tp.map(t => linha(t, da.filter(l => l.q.te === t))).join(''); }).join('') + linha('Total CGB', R.L, 'pg-tt') + '</tbody></table></div></div>';
+  }
+
+  /* ---------- Produtividade: o que está na meta, onde está o desvio e o que cobrar ---------- */
+  function porEquipe(R) {
+    const D0 = R.D0;
+    return R.L.map(l => {
+      const q = l.q, o = { q, r: q.r, m: 0, re: 0, mMes: 0, util: 0, resta: 0, com: 0, zero: 0, semApont: [], semSinal: 0, rSemSinal: 0 };
+      for (const x of l.ds) {
+        const dd = x.d.slice(8); o.mMes += x.m; if (x.d > D0) { if (x.m > 0) o.resta++; continue; }
+        o.m += x.m; o.re += x.r; if (x.m > 0) o.util++; if (x.r > 0) o.com++; else if (x.m > 0) o.zero++;
+        if (q.tp === 'DISP') continue;
+        const viu = PRES[q.r] && PRES[q.r][dd];
+        if (q.ar === 'GOMAN' && viu && !x.pv) o.semApont.push(dd);
+        if (x.m > 0 && !viu && !x.pv) { o.semSinal++; o.rSemSinal += x.m; }
+      }
+      return o;
+    });
+  }
+  const soma = (L, k) => L.reduce((a, x) => a + x[k], 0);
+  const barra = p => '<span class="pg-bar" aria-hidden="true"><i style="width:' + Math.min(100, p / 1.2 * 100).toFixed(1) + '%;background:' + (p >= 0.99999 ? C.gOk : p >= 0.9 ? '#d99100' : C.gAb) + '"></i><u></u></span>';
+  const marca = p => '<b style="color:' + (p >= 0.99999 ? C.tOk : p >= 0.9 ? '#a86f00' : C.tAb) + '">' + (p >= 0.99999 ? '▲ ' : '▼ ') + pct1(p) + '</b>';
+  function cartao(nome, es, R, ar) {
+    const m = soma(es, 'm'), re = soma(es, 're'), mm = soma(es, 'mMes'), p = div1(re, m), du = R.D.filter(d => d > R.D0).reduce((a, d) => a + duCal(d), 0), feitos = R.D.filter(d => d <= R.D0).reduce((a, d) => a + duCal(d), 0), falta = mm - re;
+    return '<article class="pg-cd"><small>' + nome + ' · até ' + dataBR(R.D0).slice(0, 5) + '</small><strong>' + mil(re) + '</strong><span>' + marca(p) + ' da meta de ' + mil(m) + '</span>' + barra(p) +
+      '<dl><div><dt>Meta do mês</dt><dd>' + mil(mm) + '</dd></div><div><dt>Falta para o mês</dt><dd>' + (falta > 0 ? mil(falta) : 'batida') + '</dd></div><div><dt>Feito por dia útil</dt><dd>' + mil(feitos ? re / feitos : 0) + '</dd></div><div><dt>Precisa por dia útil</dt><dd>' + (du && falta > 0 ? mil(falta / du) : '—') + '</dd></div></dl></article>';
+  }
+  function pagPro(R) {
+    const E = porEquipe(R), D0 = R.D0, areas = AREAS.filter(a => E.some(e => e.q.ar === a));
+    const cds = cartao('CGB', E, R) + areas.map(a => cartao(AREA_NM[a], E.filter(e => e.q.ar === a), R, a)).join('');
+    const dif = e => e.re - e.m, abaixo = E.filter(e => e.m > 0 && dif(e) < 0).sort((a, b) => dif(a) - dif(b));
+    const tot = -abaixo.reduce((a, e) => a + dif(e), 0), top = abaixo.slice(0, 10), t10 = -top.reduce((a, e) => a + dif(e), 0);
+    const sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length), nsa = sa.reduce((a, e) => a + e.semApont.length, 0);
+    const ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal), nss = soma(ss, 'semSinal'), rss = soma(ss, 'rSemSinal');
+    const lista = (ls, f) => '<ol>' + ls.map(e => '<li><b>' + esc(e.r.replace(/^MA-/, '')) + '</b><span>' + f(e) + '</span></li>').join('') + '</ol>';
+    const acoes = '<div class="pg-ac3"><article><h4>' + (top.length ? top.length + ' equipes somam ' + mil(t10) + ' do que falta' : 'Ninguém abaixo da meta') + '</h4><small>' + pl(abaixo.length, 'equipe abaixo', 'equipes abaixo') + ' da meta até ' + dSem(D0) + ', somando ' + mil(tot) + '</small>' + lista(top, e => mil(-dif(e)) + ' abaixo · ' + pct1(div1(e.re, e.m))) + '</article>' +
+      '<article><h4>' + pl(nsa, 'dia de equipe sem apontamento', 'dias de equipe sem apontamento') + '</h4><small>GOMAN: a equipe aparece no SIGA e não tem valor na planilha. Cobrar o apontamento.</small>' + lista(sa.slice(0, 10), e => pl(e.semApont.length, 'dia', 'dias') + ': ' + e.semApont.slice(0, 6).join(', ') + (e.semApont.length > 6 ? '…' : '')) + '</article>' +
+      '<article><h4>' + mil(rss) + ' de meta sem sinal da equipe</h4><small>' + pl(nss, 'dia de equipe', 'dias de equipe') + ' com meta, sem SIGA e sem produção. Conferir se era folga: se era, a meta está cobrando demais.</small>' + lista(ss.slice(0, 10), e => pl(e.semSinal, 'dia', 'dias') + ' · ' + mil(e.rSemSinal)) + '</article></div>';
+    const bs = [...new Set(E.map(e => e.q.b))].filter(Boolean).sort();
+    const cel = es => { if (!es.length) return '<td class="n">—</td>'; const m = soma(es, 'm'), re = soma(es, 're'); if (!m) return '<td class="n">sem meta</td>'; return '<td class="n" title="' + brl(re) + ' de ' + brl(m) + '">' + marca(div1(re, m)) + '<small>' + mil(re) + ' · ' + es.length + ' eq.</small></td>'; };
+    const base = '<div class="pc">' + titulo('Atingimento por base', 'Realizado ÷ meta até ' + dSem(D0) + ' · embaixo, o realizado e a quantidade de equipes') + '<div class="tw"><table class="pg-t1 pg-bs bk-t"><thead><tr><th scope="col">Base</th>' + areas.map(a => '<th scope="col" class="n">' + AREA_NM[a] + '</th>').join('') + '<th scope="col" class="n">Total</th></tr></thead><tbody>' + bs.map(b => { const es = E.filter(e => e.q.b === b); return '<tr><th scope="row">' + esc(b) + '</th>' + areas.map(a => cel(es.filter(e => e.q.ar === a))).join('') + cel(es) + '</tr>'; }).join('') + '</tbody></table></div></div>';
+    const rk = E.filter(e => e.m > 0 || e.re > 0).sort((a, b) => div1(a.re, a.m) - div1(b.re, b.m) || dif(a) - dif(b));
+    const tab = '<div class="pc">' + titulo('Ranking das equipes', pl(rk.length, 'equipe', 'equipes') + ' · da mais distante da meta para a melhor · use os Filtros para ver uma área ou base') + '<p><button type="button" class="btn sm" data-pg="xlsx">Baixar em Excel</button></p><div class="tw pg-tw2"><table class="pg-t1 pg-rk bk-t"><thead><tr><th scope="col">Equipe</th><th scope="col">Área · base</th><th scope="col">Tipo</th><th scope="col" class="n">Meta</th><th scope="col" class="n">Realizado</th><th scope="col">Atingimento</th><th scope="col" class="n">Diferença</th><th scope="col" class="n">Dias com produção</th><th scope="col" class="n">Média por dia</th><th scope="col" class="n">Dias zerados</th></tr></thead><tbody>' +
+      rk.map(e => '<tr><th scope="row">' + esc(e.r) + '</th><td>' + esc(AREA_NM[e.q.ar] + ' · ' + e.q.b) + '</td><td>' + esc(e.q.te) + '</td><td class="n">' + brl0(e.m) + '</td><td class="n">' + brl0(e.re) + '</td><td>' + (e.m ? marca(div1(e.re, e.m)) + barra(div1(e.re, e.m)) : 'sem meta') + '</td><td class="n">' + (dif(e) >= 0 ? '+' : '−') + ' ' + brl0(Math.abs(dif(e))) + '</td><td class="n">' + e.com + '</td><td class="n">' + (e.com ? brl0(e.re / e.com) : '—') + '</td><td class="n">' + e.zero + '</td></tr>').join('') + '</tbody></table></div></div>';
+    const ate = '<p class="pg-ef">Último dia completo de cada área: ' + areas.map(a => '<b>' + AREA_NM[a] + '</b> ' + (R.corte[a] ? dSem(R.corte[a]) : 'sem dado')).join(' · ') + '. Os números abaixo vão até <b>' + dSem(D0) + '</b>, para comparar as áreas pelo mesmo período.</p>';
+    return ate + '<div class="pg-cds">' + cds + '</div>' + acoes + base + tab;
+  }
+  function baixar() {
+    const R = calcula(), E = porEquipe(R), n = v => Math.round(v * 100) / 100;
+    const linhas = E.map(e => ({ Equipe: e.r, 'Área': AREA_NM[e.q.ar], Base: e.q.b, Tipo: e.q.te, Subtipo: e.q.sub, 'Meta até a data': n(e.m), 'Realizado até a data': n(e.re), 'Atingimento %': e.m ? n(e.re / e.m * 100) : '', 'Diferença': n(e.re - e.m), 'Meta do mês': n(e.mMes), 'Dias com produção': e.com, 'Dias zerados': e.zero, 'Dias sem apontamento': e.semApont.join(', '), 'Dias com meta sem sinal': e.semSinal }));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(linhas), 'Equipes'); XLSX.writeFile(wb, 'produtividade-cgb-ate-' + R.D0 + '.xlsx');
+  }
+  /* resumo do apontamento da GOMAN contra o SIGA, na tela Controle dos Dados */
+  function apontamento(R) {
+    const E = porEquipe(R).filter(e => e.q.ar === 'GOMAN' && e.q.tp !== 'DISP'), nunca = E.filter(e => e.re > 0 && !PRES[e.r]).map(e => e.r);
+    return nunca.length ? '<details class="es-av"><summary><b>' + nunca.length + '</b>equipes com produção na planilha que não aparecem no SIGA no mês</summary><p>Conferir o prefixo ou se o relatório do SIGA cobre essas equipes.</p><div class="es-ls">' + nunca.map(x => '<span>' + esc(x) + '</span>').join('') + '</div></details>' : '';
   }
 
   /* ---------- página 2: Resultado Financeiro ---------- */
@@ -368,24 +482,28 @@
   /* ---------- conferência e textos ---------- */
   function conferencia(R) {
     const cadR = new Set(R.Q.map(q => q.r)), todos = (CAD && CAD.eq) || {}, P = R.P;
+    const coiFora = Object.keys(SIG).filter(r => !todos[r]).map(r => ({ r, v: Object.entries(SIG[r]).filter(([d]) => d.startsWith(F.mes)).reduce((a, [, v]) => a + v, 0) })).filter(x => x.v).sort((a, b) => b.v - a.v);
+    const semFis = R.Q.filter(q => q.ar === 'GERE' && !Object.values(FIS).some(d => d.eq[q.r])).map(q => q.r);
     const foraCad = Object.keys(P).filter(r => !cadR.has(r)).sort().map(r => ({ r, v: Object.values(P[r].p).reduce((a, b) => a + b, 0), noCad: !!todos[r] })).filter(x => x.v || !x.noCad);
     const repet = Object.keys(P).filter(r => P[r].arqs.length > 1).sort().map(r => r + ' (' + P[r].arqs.join(' e ') + ')');
-    const semPlan = R.Q.filter(q => q.ok && q.tp !== 'DISP' && !q.prod && /[XM]/.test(q.f)).map(q => q.r), semMeta = [...new Set(R.L.filter(l => l.semMeta).map(l => l.q.sub))], poda = R.Q.filter(q => !q.ok).map(q => q.r + ' · ' + q.te);
+    const semPlan = R.Q.filter(q => q.ar === 'GOMAN' && q.tp !== 'DISP' && !q.prod && /[XM]/.test(q.f)).map(q => q.r), semMeta = [...new Set(R.L.filter(l => l.semMeta).map(l => l.q.sub))], semCoi = R.Q.filter(q => q.ar === 'GSTC' && q.tp !== 'DISP' && !q.prod && /[XM]/.test(q.f)).map(q => q.r);
     const it = (t, l, s, cor) => l.length ? '<details class="es-av"><summary><b' + (cor ? ' style="background:' + cor + '"' : '') + '>' + l.length + '</b>' + t + '</summary><p>' + s + '</p><div class="es-ls">' + l.map(r => '<span>' + esc(r) + '</span>').join('') + '</div></details>' : '';
-    return it('equipes nas planilhas de produção fora do cadastro do Power BI neste mês', foraCad.map(x => x.r + (x.v ? ' · ' + mil(x.v) : '') + (x.noCad ? ' (sem frequência no mês)' : '')), 'Estas linhas da aba DIÁRIO não entram na conta, como no Power BI: a equipe precisa estar na EQUIPES E FREQUÊNCIA, na gerência GOMAN, com frequência no mês. Confira o prefixo (nome digitado errado some com a produção).', '#c8102e') +
+    return it('equipes nas planilhas de produção fora do cadastro do Power BI neste mês', foraCad.map(x => x.r + (x.v ? ' · ' + mil(x.v) : '') + (x.noCad ? ' (sem frequência no mês)' : '')), 'Estes valores das planilhas não entram na conta, como no Power BI: a equipe precisa estar na EQUIPES E FREQUÊNCIA, com frequência no mês. Confira o prefixo (nome digitado errado some com a produção).', '#c8102e') +
       it('equipes que estão em mais de um arquivo', repet, 'O valor é somado, como no Power BI. Confira se não é a mesma produção lançada duas vezes.') +
       it('equipes do cadastro sem planilha de produção no mês', semPlan, 'Têm meta, mas nenhuma planilha enviada traz a produção delas: o realizado fica zero.') +
       it('subtipos sem meta para o mês na planilha METAS', semMeta, 'Sem meta do mês, a meta destas equipes fica zero.') +
-      it('equipes de poda ficam para a próxima etapa', poda, 'A produção da poda vem das planilhas de poda (pasta Produção Poda), que ainda não entram nesta tela.', '#8a7f82');
+      it('equipes da GSTC sem R$ no SIGA (COI) no mês', semCoi, 'Têm meta, mas nenhum serviço com preço no COI salvo no site.') +
+      it('prefixos com R$ no COI fora do cadastro', coiFora.map(x => x.r + ' · ' + mil(x.v)), 'Este valor não entra no total.', '#c8102e') +
+      it('equipes de fiscalização que não aparecem no FIS do mês', semFis, 'Sem aparecer no FIS, contam como falta: realizado zero.');
   }
   function fontes() {
     if (ocup) return 'Lendo as bases da produção e a escala…';
     const p = [], doMes = PRDS[F.mes], arqs = doMes && doMes.f ? Object.values(doMes.f) : [], u = arqs.map(a => a.em).sort().pop();
     p.push(arqs.length ? '<b>' + pl(arqs.length, 'planilha', 'planilhas') + '</b> de produção de ' + mesTxt(F.mes) + ' (último envio ' + horaDe(u) + ')' : '<b>nenhuma planilha de produção</b> de ' + mesTxt(F.mes) + ' enviada');
-    p.push(CAD ? 'equipes e frequência de ' + horaDe(CAD.em) : '<b>EQUIPES E FREQUÊNCIA não enviada</b>');
+    p.push('GSTC pelo SIGA (COI) · Fiscalização com as faltas do GERE'); p.push(CAD ? 'equipes e frequência de ' + horaDe(CAD.em) : '<b>EQUIPES E FREQUÊNCIA não enviada</b>');
     p.push(MET ? 'metas de ' + horaDe(MET.em) : '<b>METAS não enviada</b>');
     p.push(FER ? 'feriados de ' + horaDe(FER.em) : 'feriados do cadastro da Central (a planilha FERIADOS do Power BI não foi enviada)');
-    const rj = (CFG && CFG.reaj) || []; p.push(rj.length ? 'reajuste do realizado: ' + rj.map(r => num(r.p) + '% de ' + dataBR(r.de) + (r.ate ? ' a ' + dataBR(r.ate) : ' em diante')).join(', ') : '<b>sem reajuste sobre o realizado</b> (o Power BI aplica; cadastre em Atualizar com o SIGA)');
+    const rj = (CFG && CFG.reaj) || []; p.push(rj.length ? 'reajuste do realizado: ' + rj.map(r => num(r.p) + '% de ' + dataBR(r.de) + (r.ate ? ' a ' + dataBR(r.ate) : ' em diante') + (r.areas ? ' (só ' + r.areas.join(', ') + ')' : '')).join(', ') : '<b>sem reajuste sobre o realizado</b> (o Power BI aplica; cadastre em Atualizar com o SIGA)');
     return 'Bases: ' + p.join(' · ') + '.';
   }
   function faixaEscala(R) {
@@ -398,21 +516,21 @@
 
   /* ---------- tela ---------- */
   function desenha() {
-    if (!sec.isConnected) return; const pg = aqui() || PGS[0];
-    const topo = '<div class="ubar es-bar"><div class="ubar-l"><span class="ubar-ic">' + svg(IC.prd) + '</span><div class="ubar-t"><span class="ubar-tag">PRODUÇÃO GOMAN · ' + pg.sub.split(' · ')[0].toUpperCase() + '</span><h2>' + pg.t + '</h2><span><b>' + mesTxt(F.mes) + '</b> · visão ' + (F.vis === 'real' ? 'REAL' : 'PREVISTO') + ' · ' + (F.esc === 'sim' ? 'meta pela escala' : 'igual ao Power BI') + '</span></div></div>' + (pronto && !ocup ? '<div class="ubar-r"><button type="button" class="uprint es-mb" data-pg="novo">' + svg(IC.ref) + '<span>Ler de novo</span></button></div>' : '') + '</div>';
+    if (!sec.isConnected) return; const pg = aqui() || inicial();
+    const topo = '<div class="ubar es-bar"><div class="ubar-l"><span class="ubar-ic">' + svg(IC.prd) + '</span><div class="ubar-t"><span class="ubar-tag">PRODUÇÃO CGB · ' + pg.sub.split(' · ')[0].toUpperCase() + '</span><h2>' + pg.t + '</h2><span><b>' + mesTxt(F.mes) + '</b> · visão ' + (F.vis === 'real' ? 'REAL' : 'PREVISTO') + ' · ' + (F.esc === 'sim' ? 'meta pela escala' : 'igual ao Power BI') + '</span></div></div>' + (pronto && !ocup ? '<div class="ubar-r"><button type="button" class="uprint es-mb" data-pg="novo">' + svg(IC.ref) + '<span>Ler de novo</span></button></div>' : '') + '</div>';
     const manut = '<p class="pg-mt" role="note"><b>Em manutenção</b> Esta tela ainda está sendo conferida com o Power BI "Relatório de Produção". Os números podem mudar; para cobrar e fechar a produção, continue usando o Power BI.</p>';
     if (erro) { sec.innerHTML = topo + manut + '<div class="dcard"><p>' + esc(erro) + '</p><button type="button" class="btn" data-pg="denovo">Tentar de novo</button></div>'; pintaFil(null); return; }
     if (!pronto) { sec.innerHTML = topo + manut + '<div class="gm-sk" role="status" aria-label="Carregando"><i></i><i></i><i></i><i></i></div>'; return; }
     const R = calcula(), at = FILT.filter(x => F[x[0]]), n = el('filtrosN'); if (aqui() && n) { n.hidden = !at.length; n.textContent = at.length; }
     const ch = at.length ? '<div class="ct-fat"><span class="ct-fat-t">Filtros ativos:</span>' + at.map(x => '<button type="button" class="chipf ge-cx" data-pg="tira" data-v="' + x[0] + '" aria-label="Tirar o filtro ' + x[1] + '">' + x[1] + ': ' + esc(lst(x[0]).join(', ')) + '<span class="ge-x"> ✕</span></button>').join('') + '<button type="button" class="btn sm" data-pg="limpa">Limpar filtros</button></div>' : '';
-        const corpo = !R.L.length ? '<div class="dcard"><p>' + (CAD && MET ? 'Nenhuma equipe com esses filtros em ' + mesTxt(F.mes) + '.' : 'Envie as bases em <b>Atualizar com o SIGA</b> (planilhas de produção, EQUIPES E FREQUÊNCIA, METAS e FERIADOS) para a produção aparecer.') + '</p></div>' : ({ mon: pagMon, gra: pagGra, tab: pagTab, pai: pagPai })[pg.v](R);
-    sec.innerHTML = topo + manut + '<p class="ge-nt ge-sit" role="status">' + fontes() + '</p>' + faixaEscala(R) + ch + '<p class="pg-ctx">' + pl(R.L.length, 'equipe', 'equipes') + ' · data escolhida <b>' + dSem(R.D0) + '</b> · troque a data, a visão e os filtros no botão Filtros</p>' + corpo + (pg.v === 'pai' ? conferencia(R) : '');
+        const corpo = !R.L.length ? '<div class="dcard"><p>' + (CAD && MET ? 'Nenhuma equipe com esses filtros em ' + mesTxt(F.mes) + '.' : 'Envie as bases em <b>Atualizar com o SIGA</b> (planilhas de produção, EQUIPES E FREQUÊNCIA, METAS e FERIADOS) para a produção aparecer.') + '</p></div>' : ({ res: x => window.CGB.painel ? window.CGB.painel(x) : pagPro(x), eqs: x => window.CGB.equipes(x), mon: x => pagMon(x) + pagGra(x), gra: pagGra, tab: pagTab, pai: pagPai })[pg.v](R);
+    sec.innerHTML = topo + abas(pg.id) + manut + (['res', 'eqs'].includes(pg.v) ? '' : '<p class="ge-nt ge-sit" role="status">' + fontes() + '</p>' + faixaEscala(R) + ch + '<p class="pg-ctx">' + pl(R.L.length, 'equipe', 'equipes') + ' · data escolhida <b>' + dSem(R.D0) + '</b> · troque a data, a visão e os filtros no botão Filtros</p>') + corpo + (pg.v === 'pai' ? apontamento(R) + conferencia(R) + '<p class="pg-mais"><a class="btn sm" href="#prod-goman">Tabela meta x real</a> <a class="btn sm" href="#prod-goman-tab">Grade equipe × dia</a> <a class="btn sm" href="#esc-equipes">Calendário das equipes</a></p>' : '');
     pintaFil(R);
   }
   function pintaFil(R) {
     const Q = R ? R.Q.filter(q => q.ok) : [], un = f => [...new Set(Q.map(f))].filter(Boolean).sort((a, b) => a.localeCompare(b));
     const outros = k => q => FILT.every(([j]) => j === k || j === 'eq' || bate(j, j === 'base' ? q.b : q[j]));
-    const op = { base: un(q => q.b), tp: un(q => q.tp), te: un(q => q.te), co: un(q => q.co), ct: un(q => q.ct), sp: ['Spot BDC', 'Spot STI', 'Demais equipes'], eq: Q.filter(q => outros('eq')(q) || lst('eq').includes(q.r)).map(q => q.r) };
+    const op = { ar: un(q => q.ar), base: un(q => q.b), tp: un(q => q.tp), te: un(q => q.te), co: un(q => q.co), ct: un(q => q.ct), sp: ['Spot BDC', 'Spot STI', 'Demais equipes'], eq: Q.filter(q => outros('eq')(q) || lst('eq').includes(q.r)).map(q => q.r) };
     const a = document.activeElement, fo = a && fil.contains(a) ? a.id : '', D = diasDe(F.mes), D0 = R ? R.D0 : '';
     const sel = (id, t, v, ops) => '<div class="fld"><label for="' + id + '">' + t + '</label><select id="' + id + '">' + ops.map(([k, x]) => '<option value="' + esc(k) + '"' + (k === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>';
     fil.innerHTML = '<div class="grp">Período e visão</div><div class="fld"><label for="pg-mes">Mês</label><input type="month" id="pg-mes" value="' + F.mes + '"></div>' +
@@ -430,7 +548,7 @@
   const AC = {
     vg: v => { F.vg = v; desenha(); const b = sec.querySelector('[data-pg="vg"][data-v="' + v + '"]'); if (b) b.focus({ preventScroll: true }); },
     vt: v => { F.vt = v; desenha(); const b = sec.querySelector('[data-pg="vt"][data-v="' + v + '"]'); if (b) b.focus({ preventScroll: true }); },
-    novo: () => carrega(true), denovo: () => carrega(false),
+    xlsx: () => baixar(), novo: () => carrega(true), denovo: () => carrega(false),
     tira: k => { F[k] = ''; desenha(); }, limpa: () => { FILT.forEach(([k]) => { F[k] = ''; }); F.pmin = F.pmax = ''; desenha(); }
   };
   sec.addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b && AC[b.dataset.pg]) AC[b.dataset.pg](b.dataset.v, b); });
@@ -459,7 +577,7 @@
   }
   function pintaReaj(cfg) {
     const box = envP && envP.querySelector('.pg-rj'); if (!box) return; const l = (cfg && cfg.reaj) || [];
-    box.querySelector('.pg-rjl').innerHTML = l.length ? l.map((r, i) => '<li><span>' + num(r.p) + '% · de ' + dataBR(r.de) + (r.ate ? ' a ' + dataBR(r.ate) : ' em diante') + (r.spot ? ' · inclui Spot' : ' · fora as Spot') + '</span><button type="button" class="btn sm" data-rj="tira" data-i="' + i + '">Tirar</button></li>').join('') : '<li>Nenhum reajuste cadastrado: o realizado entra sem reajuste.</li>';
+    box.querySelector('.pg-rjl').innerHTML = l.length ? l.map((r, i) => '<li><span>' + num(r.p) + '% · de ' + dataBR(r.de) + (r.ate ? ' a ' + dataBR(r.ate) : ' em diante') + (r.spot ? ' · inclui Spot' : ' · fora as Spot') + (r.areas ? ' · só ' + esc(r.areas.join(', ')) : '') + '</span><button type="button" class="btn sm" data-rj="tira" data-i="' + i + '">Tirar</button></li>').join('') : '<li>Nenhum reajuste cadastrado: o realizado entra sem reajuste.</li>';
     box.dataset.l = JSON.stringify(l);
   }
   async function gravaReaj(l) { await api('doc?c=prd_cfg', { body: { id: 'atual', dados: { em: new Date().toISOString(), reaj: l } } }); pintaReaj({ reaj: l }); pronto = false; }
@@ -467,10 +585,10 @@
     if (!envP || !X.envio) return; const q = X.ehAdm() ? 'a' : ''; envP.hidden = !q; if (!q) { envP.dataset.q = ''; envP.innerHTML = ''; return; }
     if (envP.dataset.q !== q) {
       envP.dataset.q = q; const c = X.envio.card;
-      envP.innerHTML = '<div class="phd"><h3>Produção GOMAN</h3><small>as mesmas planilhas que o Power BI lê · cada cartão salva na hora, para todos</small></div><div class="ba-g">' +
-        c({ k: 'dia', t: 'Planilhas de produção', a: 'As planilhas "12. PRODUÇÃO …" da pasta do mês (pode mandar várias de uma vez). Lê só a aba DIÁRIO; cada arquivo substitui o envio anterior do mesmo arquivo', x: '.xlsm,.xlsx,.xls', m: 1, p: 1 }) +
+      envP.innerHTML = '<div class="phd"><h3>Produção CGB</h3><small>as mesmas planilhas que o Power BI lê · cada cartão salva na hora, para todos</small></div><div class="ba-g">' +
+        c({ k: 'dia', t: 'Planilhas de produção', a: 'As planilhas "12. PRODUÇÃO …" da pasta do mês (pode mandar várias de uma vez). Ou a planilha "Produção Todos os contratos" (abas Obras, Custeio, EME e Poda). Cada arquivo substitui o envio anterior do mesmo arquivo', x: '.xlsm,.xlsx,.xls', m: 1, p: 1 }) +
         c({ k: 'cad', t: 'EQUIPES E FREQUÊNCIA', a: 'A planilha do Power BI (Bancos de Dados): cadastro das equipes, frequência e faltas das equipes de disponibilidade', x: '.xlsx,.xlsm' }) +
-        c({ k: 'met', t: 'METAS', a: 'A planilha METAS do Power BI (Bancos de Dados): meta do mês por subtipo de equipe', x: '.xlsx,.xlsm' }) +
+        c({ k: 'met', t: 'METAS HC', a: 'A planilha METAS HC do Power BI (Bancos de Dados), não a METAS: meta do mês por subtipo de equipe', x: '.xlsx,.xlsm' }) +
         c({ k: 'fer', t: 'FERIADOS', a: 'A planilha FERIADOS do Power BI (Bancos de Dados): feriados e feriados municipais por base, usados nos dias úteis', x: '.xlsx,.xlsm' }) + '</div>' +
         '<div class="pg-rj"><b>Reajuste sobre o realizado</b><small>O Power BI aumenta o realizado por um percentual em alguns períodos (coluna REALIZADO AJUSTADO). Nunca vale para equipes de disponibilidade.</small><ul class="pg-rjl"></ul>' +
         '<div class="pg-rjf"><label>De <input type="date" class="pg-rjde"></label><label>Até (vazio = em diante) <input type="date" class="pg-rjate"></label><label>Percentual <input type="number" step="0.001" inputmode="decimal" class="pg-rjp" placeholder="ex.: 2,5"></label><label class="pg-rjc"><input type="checkbox" class="pg-rjs"> vale também para as equipes Spot</label><button type="button" class="btn sm primary" data-rj="poe">Cadastrar</button></div><small class="pg-rjm" role="status"></small></div>';
@@ -481,11 +599,14 @@
     const por = {}, sem = []; let n = 0;
     for (const f of fs) {
       avisa('dia', 'Lendo ' + f.name + '…');
-      const r = lerDiario(await livro(f), f.name), nome = f.name.replace(/\.(xlsm|xlsx|xls)$/i, ''); n++;
+      const wb = await livro(f), nome = f.name.replace(/\.(xlsm|xlsx|xls)$/i, ''); n++;
+      const c = !wb.Sheets['DIÁRIO'] && lerConsolidado(wb);
+      if (c) { for (const ym in c) { for (const e in c[ym]) if (!PREFIXO.test(e)) sem.push(e); (por[ym] = por[ym] || {})[nome] = { em: new Date().toISOString(), consol: true, eq: c[ym] }; } continue; }
+      const r = lerDiario(wb, f.name);
       for (const e in r.eq) if (!PREFIXO.test(e)) sem.push(e);
       (por[r.ym] = por[r.ym] || {})[nome] = { em: new Date().toISOString(), eq: r.eq };
     }
-    for (const ym in por) { avisa('dia', 'Gravando ' + mesTxt(ym) + '…'); const j = await api('doc?c=prd_goman&id=' + ym), d = j.existe ? j.dados : { f: {} }; d.f = d.f || {}; Object.assign(d.f, por[ym]); await api('doc?c=prd_goman', { body: { id: ym, dados: d } }); }
+    for (const ym in por) { avisa('dia', 'Gravando ' + mesTxt(ym) + '…'); const j = await api('doc?c=prd_goman&id=' + ym), d = j.existe ? j.dados : { f: {} }; d.f = d.f || {}; if (Object.values(por[ym]).some(a => a.consol)) for (const k in d.f) if (d.f[k].consol) delete d.f[k]; Object.assign(d.f, por[ym]); await api('doc?c=prd_goman', { body: { id: ym, dados: d } }); }
     avisa('dia', pl(n, 'planilha gravada', 'planilhas gravadas') + ' (' + Object.keys(por).map(mesTxt).join(', ') + ').' + (sem.length ? ' Linhas sem prefixo de equipe: ' + [...new Set(sem)].join(', ') + '.' : ''));
   }
   async function enviaCad(f) { avisa('cad', 'Lendo ' + f.name + '…'); const r = lerEquipes(await livro(f)); avisa('cad', 'Gravando…'); await api('doc?c=prd_cad', { body: { id: 'atual', dados: Object.assign({ em: new Date().toISOString(), arq: f.name }, r) } }); avisa('cad', pl(Object.keys(r.eq).length, 'equipe gravada', 'equipes gravadas') + ', com a frequência de ' + Object.keys(r.fq).sort().map(mesTxt).join(', ') + '.'); }
@@ -508,6 +629,8 @@
     document.addEventListener('farol:envios', pintaEnvio);
   }
 
+  window.CGB = { F, esc, dSem, dataBR, brl, brl0, mil, pct1, AREAS, AREA_NM, duCal, porEquipe, linhasDo, mesTxt, desenha: () => desenha(), viu: (r, dd) => !!(PRES[r] && PRES[r][dd]),
+    mesAnterior: ym => { const a = mais(ym + '-01', -1).slice(0, 7); return a.slice(0, 4) === ym.slice(0, 4) ? a : ''; }, temMes: ym => !!PRDS[ym] };
   const css = document.createElement('style'); css.textContent = `
 .pg-mt{margin:0;padding:10px 14px;border:1px solid #d99100;border-left:6px solid #d99100;border-radius:10px;background:color-mix(in srgb,#d99100 12%,var(--surface));font-size:13px;line-height:1.45}.pg-mt b{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:99px;background:#d99100;color:#1d1416;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
 #prdGPag{--pg-ink:#1d1416;--pg-navy:#09124F}html[data-tema="escuro"] #prdGPag{--pg-ink:#f1e9eb;--pg-navy:#6b7bdc}
@@ -523,6 +646,7 @@
 .pg-qn{display:flex;flex-wrap:wrap;gap:6px}.pg-qn span{padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:12px;font-weight:600}.pg-qn b{margin-left:4px;color:#6a1224}html[data-tema="escuro"] .pg-qn b{color:#ff9fb0}
 #prdGPag .tw{overflow:auto;border:1px solid var(--line);border-radius:12px}
 .pg-t1{width:100%;border-collapse:collapse;font-size:12.5px}.pg-t1 th,.pg-t1 td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.pg-t1 thead th{position:sticky;top:0;background:#6a1224;color:#fff;font-size:11.5px;letter-spacing:.03em;z-index:1}.pg-t1 .n{text-align:right;font-variant-numeric:tabular-nums}.pg-t1 tbody th{font-weight:700}
+.pg-t1 .pg-ar th,.pg-t1 .pg-ar td{font-weight:800;border-top:2px solid #6a1224;background:var(--sunken)}
 .pg-t1 .pg-tt th,.pg-t1 .pg-tt td,.pg-pv .pg-tt th,.pg-pv .pg-tt td{font-weight:800;background:color-mix(in srgb,#6a1224 12%,var(--surface))}
 .pg-lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;font-weight:600;color:var(--muted)}.pg-lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.pg-lg i.ln{height:3px;width:16px;vertical-align:3px}
 .pg-cv{overflow-x:auto}.pg-cv svg{width:100%;height:auto;display:block}.pg-gl{stroke:var(--line)}.pg-ya{font-size:10.5px;text-anchor:end;fill:var(--muted)}.pg-xa{font-size:10.5px;text-anchor:middle;fill:var(--fg);font-weight:600}.pg-xs{fill:var(--muted);font-weight:500}.pg-xr{text-anchor:end}.pg-bl{font-size:10.5px;text-anchor:middle;fill:var(--fg);font-weight:700}
@@ -536,6 +660,12 @@
 .pg-rs{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}.pg-rsd{display:grid;gap:8px}.pg-wk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border:1px solid var(--line);border-left:6px solid #6a1224;border-radius:12px;background:var(--surface);font-size:12.5px}.pg-wk>b{font-size:13px}.pg-wk>small{color:var(--muted);text-align:right}.pg-wk span{grid-column:1/-1;display:flex;justify-content:space-between}
 .pg-ve{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:12px}.pg-vg .pg-ga{border:0}.pg-vgn{margin:0;text-align:center;font-size:12.5px;color:var(--muted);font-weight:600}
 .pg-pa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:12px}.pg-tw2{max-height:60vh}.pg-t2 .pg-jt{white-space:normal;min-width:160px;max-width:320px}
+.pg-nav{display:flex;gap:6px;overflow-x:auto}.pg-nav a{display:flex;align-items:center;min-height:40px;padding:0 18px;border-radius:10px;white-space:nowrap;font-weight:800;font-size:13.5px;text-decoration:none;color:inherit;border:1px solid var(--line);background:var(--surface)}.pg-nav a[aria-current]{background:#6a1224;border-color:#6a1224;color:#fff}
+.pg-cds{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.pg-cd{display:grid;gap:6px;align-content:start;padding:16px;border-radius:16px;background:linear-gradient(150deg,#6a1224,#24060d);color:#fff}.pg-cd>small{font-size:11.5px;font-weight:800;letter-spacing:.06em;opacity:.85;text-transform:uppercase}.pg-cd strong{font-size:30px;font-variant-numeric:tabular-nums}.pg-cd>span{font-size:13px}.pg-cd>span b{color:#fff!important}.pg-cd dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 0}.pg-cd dt{font-size:11px;opacity:.75}.pg-cd dd{margin:0;font-weight:800;font-size:14.5px}
+.pg-bar{position:relative;display:block;height:8px;min-width:90px;border-radius:99px;background:color-mix(in srgb,currentColor 18%,transparent)}.pg-bar i{display:block;height:100%;border-radius:99px}.pg-cd .pg-bar i{filter:brightness(1.6)}.pg-bar u{position:absolute;left:83.3%;top:-3px;bottom:-3px;width:2px;background:currentColor}
+.pg-ac3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.pg-ac3 article{display:grid;gap:8px;align-content:start;padding:14px;border:1px solid var(--line);border-top:5px solid #c8102e;border-radius:14px;background:var(--surface)}.pg-ac3 h4{margin:0;font-size:15px}.pg-ac3 small{font-size:12px;color:var(--muted)}.pg-ac3 ol{margin:0;padding-left:20px;display:grid;gap:4px;font-size:12.5px}.pg-ac3 li span{display:block;color:var(--muted)}
+.pg-bs td small{display:block;font-size:11px;color:var(--muted)}.pg-rk .pg-bar{margin-top:3px}html[data-tema="escuro"] #prdGPag .pg-t1 b[style]{filter:brightness(1.7)}
+@media (max-width:1100px){.pg-ac3{grid-template-columns:minmax(0,1fr)}}
 .pg-vz{margin:0;padding:14px;color:var(--muted)}
 .pg-rj{display:grid;gap:6px;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.pg-rj small{font-size:12px;color:var(--muted)}.pg-rjl{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:12.5px}.pg-rjl li{display:flex;justify-content:space-between;align-items:center;gap:8px}.pg-rjf{display:flex;flex-wrap:wrap;gap:8px;align-items:end;font-size:12px}.pg-rjf label{display:grid;gap:2px;font-weight:700}.pg-rjf input[type=date],.pg-rjf input[type=number]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit}.pg-rjf .pg-rjc{display:flex;gap:6px;align-items:center}
 #prdGPag .es-av{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:4px 18px;font-size:13px}#prdGPag .es-av summary{min-height:40px;display:flex;align-items:center;gap:8px;font-weight:800;cursor:pointer}#prdGPag .es-av summary b{min-width:22px;padding:1px 7px;border-radius:99px;background:#d99100;color:#fff;text-align:center}#prdGPag .es-av p{margin:0 0 8px;color:var(--muted)}#prdGPag .es-ls{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:12px}#prdGPag .es-ls span{padding:3px 8px;border-radius:7px;background:var(--sunken);font-size:12px;font-weight:700}

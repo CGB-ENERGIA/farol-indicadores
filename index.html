@@ -3542,7 +3542,7 @@ function renderRail(){
   if(railAberto===null)railAberto=atual.g;
   const badge=p=>(p.id==='atualizar'&&falta?'<span class="count" title="Relatórios faltando no último dia">'+falta+'</span>':'')+(p.id==='conferencia'&&nAv?'<span class="count" title="Avisos de conferência">'+nAv+'</span>':'');
   const item=p=>'<a href="#'+p.id+'" title="'+p.nm+'"'+(atual.id===p.id?' aria-current="page"':'')+'><span class="mi">'+ico(p.ic)+'</span><span class="rt"><b>'+p.nm+'</b><small>'+p.sub+'</small></span>'+badge(p)+'</a>';
-  const grupos=[];for(const p of visiveis()){let g=grupos.find(x=>x.g===p.g);if(!g)grupos.push(g={g:p.g,ps:[]});g.ps.push(p)}
+  const grupos=[];for(const p of visiveis()){if(p.fora)continue;/* fora do menu: abre pelas abas da própria tela */let g=grupos.find(x=>x.g===p.g);if(!g)grupos.push(g={g:p.g,ps:[]});g.ps.push(p)}
   /* Visão geral primeiro, depois as áreas e por fim a Administração */
   const ordem=g=>g.g==='Geral'?[-1,0]:g.g==='Administração'?[99,0]:areaDe(g.g);grupos.sort((a,b)=>{const x=ordem(a),y=ordem(b);return x[0]-y[0]||x[1]-y[1]});
   let h='<div class="rail-lista">',area='';
@@ -3551,7 +3551,7 @@ function renderRail(){
     if(g.g==='Administração'){h+='<div class="rail-sec"><span>Administração</span></div>'+g.ps.map(item).join('');continue}
     const nomeArea=areaDe(g.g)[2];if(nomeArea!==area){area=nomeArea;h+='<div class="rail-sec"><span>'+area+'</span></div>'}
     if(g.ps.length===1){const p=g.ps[0];
-      h+='<a href="#'+p.id+'" title="'+g.g+'"'+(atual.id===p.id?' aria-current="page"':'')+'><span class="mi">'+ico(GRUPO_ICO[g.g]||p.ic)+'</span><span class="rt"><b>'+g.g+'</b><small>'+(GRUPO_SUB[g.g]||p.sub)+'</small></span></a>';continue}
+      h+='<a href="#'+p.id+'" title="'+g.g+'"'+(atual.g===g.g?' aria-current="page"':'')+'><span class="mi">'+ico(GRUPO_ICO[g.g]||p.ic)+'</span><span class="rt"><b>'+g.g+'</b><small>'+(GRUPO_SUB[g.g]||p.sub)+'</small></span></a>';continue}
     const ab=railAberto===g.g,temAtual=g.ps.some(p=>p.id===atual.id);
     h+='<div class="mg'+(ab?' aberto':'')+(temAtual?' cur':'')+'"><button type="button" class="mg-hd" data-mg="'+g.g+'" aria-expanded="'+ab+'" title="'+g.g+'"><span class="mi">'+ico(GRUPO_ICO[g.g]||'painel')+'</span><span class="rt"><b>'+g.g+'</b><small>'+(GRUPO_SUB[g.g]||'')+'</small></span><svg class="mg-sv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="mg-it"'+(ab?'':' hidden')+'>'+g.ps.map(item).join('')+'</div></div>';
   }
@@ -10228,4 +10228,5 @@ montarTrf=cargaEmbrulhar('montarTrf',montarTrf);montarBanco=cargaEmbrulhar('mont
 <script src="goman-farol.js"></script>
 <script src="escala-farol.js"></script>
 <script src="producao-farol.js"></script>
+<script src="producao-painel.js"></script>
 </body></html>

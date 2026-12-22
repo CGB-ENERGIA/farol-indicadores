@@ -235,14 +235,16 @@
   const ehFeriado = (d, b) => !!((cad.feriados || {})[d] || (cfgBase && cfgBase.feriados && cfgBase.feriados[d]) || (cad.feriadosMun || {})[d + '|' + b]);
 
   /* ocorrência da equipe no dia: registro manual vale sobre a planilha, que vale sobre o SIGA. Conta uma vez só. */
-  function ocorrencia(r, d, e) {
-    const it = (JUST[d.slice(0, 7)] || {}).itens || {}, L = [], pre = r + '|' + d;
+  function ocorrencia(r, d, e, J = JUST) {
+    const it = (J[d.slice(0, 7)] || {}).itens || {}, L = [], pre = r + '|' + d;
     for (const k in it) if (k === pre || k.startsWith(pre + '|')) L.push(Object.assign({ k }, it[k]));
     const man = L.filter(x => x.o === 'M'), pla = L.find(x => x.o === 'P'), si = ((e && e[7]) || []).map(x => ({ o: 'S', t: x[2], i: x[0], f: x[1] })).sort((a, b) => (b.t ? 1 : 0) - (a.t ? 1 : 0))[0];
     const p = man[0] || pla || si; if (!p) return null;
     const c = p.o === 'M' ? { m: p.m, g: GR_DE[p.m] || 'IND' } : classifica(p.t), cs = si && si.t && p.o !== 'S' ? classifica(si.t) : null;
     return { o: p.o, t: p.t || '', m: c.m, g: c.g, k: p.k || '', man, siga: si ? si.t || '(sem motivo)' : '', div: cs && p.o === 'P' && cs.m !== c.m && c.g !== 'PROD' ? cs.m : '', ini: si ? si.i : null };
   }
+  /* a Produção CGB usa a mesma regra de falta da Fiscalização */
+  window.GERE_OCORRE = ocorrencia;
   /* trocar de tela, filtro ou ordem não muda os dados: a conta de cada equipe em cada dia é reaproveitada. Envio, lançamento, período novo ou cadastro novo refazem tudo */
   let BASE = null, reusa = false;
   function calcula() {
