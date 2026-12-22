@@ -51,6 +51,90 @@
     return '<section class="cg-bx cg-2 cg-area"><h4>' + AREA_NM[ar] + ' ' + sinal(div(t.re, t.m)) + '</h4><small><b>' + mil(t.re) + '</b> de ' + mil(t.m) + ' até o dia · meta do mês ' + mil(t.mm) + ' · falta ' + mil(Math.max(0, t.mm - t.re)) + ' · ' + t.ok + ' de ' + t.n + ' equipes na meta</small>' +
       fr.map(g => bala(esc(g.k), div(g.re, g.m), (FRENTE[g.k] ? FRENTE[g.k] + ' · ' : '') + mil(g.re) + ' de ' + mil(g.m) + ' · ' + g.ok + ' de ' + g.n + ' equipes na meta')).join('') + '</section>'; }).join('');
 
+  /* ---------- gráficos que respondem perguntas diferentes ---------- */
+  const PAL = ['#c8102e', '#eb8a1e', '#2a78d6'];
+  const svg = (W, H, s, aria, min) => '<div class="cg-svg"><svg viewBox="0 0 ' + W + ' ' + H + '" style="min-width:' + (min || 520) + 'px" role="img" aria-label="' + esc(aria) + '">' + s + '</svg></div>';
+  const txt = (x, y, t, cls, anc) => '<text x="' + x + '" y="' + y + '" class="' + (cls || 'cg-ex') + '"' + (anc ? ' style="text-anchor:' + anc + '"' : '') + '>' + esc(t) + '</text>';
+  /* rosca: de onde vem o dinheiro */
+  function rosca(gs) {
+    const tot = soma(gs, 're'); if (!tot) return '<p class="cg-vz">Sem produção.</p>'; let a = 0;
+    const arco = gs.map((g, i) => { const f = g.re / tot, s = '<circle r="70" cx="100" cy="100" fill="none" stroke="' + PAL[i % 3] + '" stroke-width="34" pathLength="100" stroke-dasharray="' + (f * 100).toFixed(2) + ' 100" stroke-dashoffset="' + (-a * 100).toFixed(2) + '" transform="rotate(-90 100 100)"><title>' + esc(AREA_NM[g.k] + ': ' + brl(g.re)) + '</title></circle>'; a += f; return s; }).join('');
+    return '<div class="cg-rosca"><svg viewBox="0 0 200 200" role="img" aria-label="Participação de cada área">' + arco + txt(100, 98, mil(tot), 'cg-ct') + txt(100, 116, 'realizado') + '</svg><ul>' + gs.map((g, i) => '<li><i style="background:' + PAL[i % 3] + '"></i><b>' + AREA_NM[g.k] + '</b> ' + pct1(g.re / tot) + '<small>' + mil(g.re) + '</small></li>').join('') + '</ul></div>';
+  }
+  /* cascata: o que levou da meta ao realizado */
+  function cascata(gs) {
+    const meta = soma(gs, 'm'), real = soma(gs, 're'), passos = gs.map(g => [g.k, g.re - g.m]).sort((a, b) => b[1] - a[1]); if (!meta) return '<p class="cg-vz">Sem meta.</p>';
+    let ac = meta; const barras = [['META', 0, meta, '#6b6265']].concat(passos.map(([k, v]) => { const de = ac; ac += v; return [k, de, ac, v >= 0 ? COR.ok : COR.ab, v]; }), [['REALIZADO', 0, real, '#8c1a30']]);
+    const lo = Math.min(meta, real, ...barras.slice(1, -1).flatMap(b => [b[1], b[2]])) * 0.93, hi = Math.max(meta, real, ...barras.slice(1, -1).flatMap(b => [b[1], b[2]])) * 1.02;
+    const W = Math.max(760, barras.length * 62), H = 280, cw = W / barras.length, y = v => 20 + 190 * (1 - (Math.max(lo, v) - lo) / (hi - lo));
+    return svg(W, H, barras.map((b, i) => { const x = i * cw, y1 = y(Math.max(b[1], b[2])), y2 = y(Math.min(b[1], b[2])) ; return '<g><title>' + esc(b[0] + ': ' + (b[4] == null ? brl(b[2]) : (b[4] >= 0 ? '+' : '-') + brl(Math.abs(b[4])))) + '</title><rect x="' + (x + cw * .18) + '" y="' + y1 + '" width="' + cw * .64 + '" height="' + Math.max(2, (b[4] == null ? 210 : y2) - y1) + '" rx="2" fill="' + b[3] + '"/></g>' + txt(x + cw / 2, y1 - 5, b[4] == null ? mil(b[2]).replace('R$ ', '') : (b[4] >= 0 ? '+' : '-') + mil(Math.abs(b[4])).replace('R$ ', ''), 'cg-ey', 'middle') + '<text transform="translate(' + (x + cw / 2) + ' 224) rotate(-35)" class="cg-ex" style="text-anchor:end">' + esc(b[0]) + '</text>'; }).join(''), 'Da meta ao realizado, por tipo de equipe', W > 760 ? W * .8 : 600) + '<p class="cg-lg">O eixo não começa no zero, para as diferenças aparecerem.</p>';
+  }
+  /* halteres: antes e agora, média por dia útil */
+  function halteres(linhas, na, nb) {
+    if (!linhas.length) return '<p class="cg-vz">Falta o mês anterior.</p>';
+    const W = 760, H = 34 * linhas.length + 24, mx = Math.max(...linhas.flatMap(l => [l[1], l[2]])) * 1.05, x = v => 170 + v / mx * 480;
+    return svg(W, H, linhas.map((l, i) => { const y = 20 + i * 34, up = l[2] >= l[1]; return '<g><title>' + esc(l[0] + ': ' + brl(l[1]) + ' → ' + brl(l[2]) + ' por dia útil') + '</title>' + txt(160, y + 4, l[0], 'cg-ex', 'end') + '<line x1="' + x(l[1]) + '" x2="' + x(l[2]) + '" y1="' + y + '" y2="' + y + '" stroke="' + (up ? COR.ok : COR.ab) + '" stroke-width="4"/><circle cx="' + x(l[1]) + '" cy="' + y + '" r="6" fill="#8a7f82"/><circle cx="' + x(l[2]) + '" cy="' + y + '" r="7" fill="' + (up ? COR.ok : COR.ab) + '"/>' + txt(670, y + 4, (up ? '▲ +' : '▼ ') + pct1(l[1] ? l[2] / l[1] - 1 : 0), 'cg-ex', 'start') + '</g>'; }).join(''), 'Média por dia útil, mês anterior e atual') + '<p class="cg-lg"><span><i style="background:#8a7f82"></i>' + na + '</span><span><i style="background:' + COR.ok + '"></i>' + nb + ' (subiu)</span><span><i style="background:' + COR.ab + '"></i>' + nb + ' (caiu)</span></p>';
+  }
+  /* pontos: constância x resultado, com quadrantes */
+  function pontos(es) {
+    if (!es.length) return '<p class="cg-vz">Sem equipes.</p>';
+    const W = 760, H = 340, x = v => 46 + Math.min(1, v) * 690, y = v => 14 + 290 * (1 - Math.min(2, v) / 2);
+    let s = ''; for (const v of [0, .5, 1, 1.5, 2]) s += '<line class="cg-gl" x1="46" x2="736" y1="' + y(v) + '" y2="' + y(v) + '"/>' + txt(40, y(v) + 4, v * 100 + '%', 'cg-ey');
+    for (const v of [0, .25, .5, .75, 1]) s += txt(x(v), 322, v * 100 + '%');
+    s += '<line class="cg-meta" x1="46" x2="736" y1="' + y(1) + '" y2="' + y(1) + '"/><line class="cg-meta" x1="' + x(.8) + '" x2="' + x(.8) + '" y1="14" y2="304"/>' + txt(730, 26, 'constante e acima da meta', 'cg-ey') + txt(730, 298, 'constante, mas rende pouco', 'cg-ey') + txt(52, 26, 'rende muito em poucos dias', 'cg-ey', 'start') + txt(52, 298, 'falha e não bate a meta', 'cg-ey', 'start');
+    s += es.map(e => { const c = e.util ? e.com / e.util : 0, q = e.re / e.m; return '<circle class="cg-pt" data-eq="' + esc(e.r) + '" cx="' + x(c).toFixed(1) + '" cy="' + y(q).toFixed(1) + '" r="5" fill="' + COR[tom(q)] + '"><title>' + esc(curto(e.r) + ' · ' + pct1(q) + ' da meta · produziu em ' + e.com + ' de ' + e.util + ' dias') + '</title></circle>'; }).join('');
+    return svg(W, H + 8, s + txt(391, 340, 'dias com produção (dos dias com meta)'), 'Constância e atingimento de cada equipe') ;
+  }
+  /* Pareto: poucas equipes explicam quanto do que falta? */
+  function pareto(es) {
+    const ls = es.filter(e => e.re < e.m - .5).map(e => [curto(e.r), e.m - e.re, e.r]).sort((a, b) => b[1] - a[1]); if (!ls.length) return '<p class="cg-vz">Nenhuma equipe abaixo da meta.</p>';
+    const tot = ls.reduce((a, l) => a + l[1], 0), top = ls.slice(0, 20), W = 760, H = 300, cw = 690 / top.length, mx = top[0][1]; let ac = 0, linha = '';
+    const bs = top.map((l, i) => { ac += l[1]; const x = 46 + i * cw, h = l[1] / mx * 190, py = 14 + 190 * (1 - ac / tot); linha += (i ? 'L' : 'M') + (x + cw / 2).toFixed(1) + ' ' + py.toFixed(1); return '<rect class="cg-pt" data-eq="' + esc(l[2]) + '" x="' + (x + cw * .15) + '" y="' + (204 - h) + '" width="' + cw * .7 + '" height="' + h + '" rx="2" fill="#c8102e"><title>' + esc(l[0] + ': faltam ' + brl(l[1])) + '</title></rect><text transform="translate(' + (x + cw / 2 + 4) + ' 216) rotate(-55)" class="cg-ex" style="text-anchor:end">' + esc(l[0]) + '</text>'; }).join('');
+    return '<p class="cg-lg"><b>' + top.length + ' equipes somam ' + pct1(ac / tot) + ' de tudo o que falta (' + mil(ac) + ' de ' + mil(tot) + ').</b></p>' + svg(W, H, bs + '<path d="' + linha + '" fill="none" stroke="var(--fg)" stroke-width="2"/>' + txt(40, 18, '100%', 'cg-ey') + txt(40, 208, '0', 'cg-ey'), 'Pareto do que falta para a meta') + '<p class="cg-lg"><span><i style="background:#c8102e"></i>falta de cada equipe</span><span>linha: soma acumulada (%)</span></p>';
+  }
+  /* histograma: como as equipes se espalham */
+  function histograma(es) {
+    const F5 = [['<60%', 0, .6], ['60-70', .6, .7], ['70-80', .7, .8], ['80-90', .8, .9], ['90-100', .9, .99999], ['100-110', .99999, 1.1], ['110-120', 1.1, 1.2], ['120-140', 1.2, 1.4], ['>140%', 1.4, 1e9]];
+    const n = F5.map(([, a, b]) => es.filter(e => { const q = e.re / e.m; return q >= a && q < b; }).length), mx = Math.max(1, ...n), W = 760, H = 250, cw = W / F5.length;
+    return svg(W, H, F5.map((f, i) => { const h = n[i] / mx * 190; return '<rect x="' + (i * cw + 3) + '" y="' + (214 - h) + '" width="' + (cw - 6) + '" height="' + h + '" rx="3" fill="' + (f[1] >= .99 ? COR.ok : f[1] >= .9 ? COR.at : COR.ab) + '"><title>' + n[i] + ' equipes</title></rect>' + txt(i * cw + cw / 2, 208 - h, String(n[i])) + txt(i * cw + cw / 2, 232, f[0]); }).join(''), 'Quantas equipes em cada faixa da meta') + '<p class="cg-lg">Quantidade de equipes em cada faixa da meta.</p>';
+  }
+  /* um mini gráfico por tipo de equipe, todos na mesma escala */
+  function minis(L, dias) {
+    const tipos = [...new Set(L.map(l => l.q.te))].sort();
+    return '<div class="cg-minis">' + tipos.map(t => { const v = dias.map(d => { let m = 0, r = 0; for (const l of L) if (l.q.te === t) for (const x of l.ds) if (x.d === d) { m += x.m; r += x.r; } return [m, r, d]; }).filter(z => z[0] > 0 && ![0, 6].includes(new Date(z[2] + 'T12:00:00Z').getUTCDay())); if (v.length < 2) return '';
+      const x = i => 4 + i / (v.length - 1) * 192, y = q => 6 + 58 * (1 - Math.max(.4, Math.min(1.6, q)) / 1.2 + .4 / 1.2), tm = v.reduce((a, z) => a + z[0], 0), tr = v.reduce((a, z) => a + z[1], 0), u = v[v.length - 1];
+      return '<figure><figcaption><b>' + esc(t) + '</b>' + sinal(tr / tm) + '</figcaption><svg viewBox="0 0 200 70" role="img" aria-label="' + esc(t + ', por dia útil') + '"><line class="cg-meta" x1="4" x2="196" y1="' + y(1) + '" y2="' + y(1) + '"/><path d="' + v.map((z, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(z[1] / z[0]).toFixed(1)).join('') + '" fill="none" stroke="' + COR[tom(tr / tm)] + '" stroke-width="2.5"/><circle cx="196" cy="' + y(u[1] / u[0]) + '" r="3.5" fill="' + COR[tom(u[1] / u[0])] + '"/></svg></figure>'; }).join('') + '</div><p class="cg-lg">Linha = % da meta em cada dia útil · tracejado = 100%.</p>';
+  }
+
+  /* ---------- painéis visuais ---------- */
+  /* placar: um anel por área e um grande para a CGB */
+  function anel(rot, re, m, mm, extra, attr) {
+    const p = div(re, m), c = { ok: '#3ddc62', at: '#ffb31a', ab: '#ff3b55' }[tom(p)], arco = v => (Math.min(1, v) * 100).toFixed(1) + ' 100';
+    return '<figure class="cg-anel"' + (attr || '') + '><svg viewBox="0 0 120 120" role="img" aria-label="' + esc(rot + ': ' + pct1(p) + ' da meta') + '"><circle cx="60" cy="60" r="50" class="cg-tr"/><circle cx="60" cy="60" r="50" pathLength="100" class="cg-ar" stroke="' + c + '" stroke-dasharray="' + arco(p) + '" transform="rotate(-90 60 60)"/>' + (p > 1 ? '<circle cx="60" cy="60" r="38" pathLength="100" class="cg-ar cg-ex2" stroke="#fff" stroke-dasharray="' + arco(p - 1) + '" transform="rotate(-90 60 60)"/>' : '') + '<text x="60" y="66" class="cg-an">' + Math.round(p * 100) + '%</text></svg><figcaption><b>' + esc(rot) + '</b><span>' + mil(re) + ' de ' + mil(m) + '</span><span>mês: ' + Math.round(div(re, mm) * 100) + '% feito</span>' + (extra ? '<span>' + extra + '</span>' : '') + '</figcaption></figure>';
+  }
+  function placar(E) {
+    const t = e => ({ re: soma(e, 're'), m: soma(e, 'm'), mm: soma(e, 'mMes'), n: e.filter(x => x.m > 0).length, ok: e.filter(x => x.m > 0 && x.re >= x.m - .5).length }), g = t(E);
+    return '<section class="cg-placar cg-2">' + anel('CGB', g.re, g.m, g.mm, g.ok + ' de ' + g.n + ' equipes na meta') + AREAS.map(a => { const x = t(E.filter(e => e.q.ar === a)); return x.m ? anel(AREA_NM[a], x.re, x.m, x.mm, x.ok + ' de ' + x.n + ' equipes na meta') : ''; }).join('') + '</section>';
+  }
+  /* parede: cada equipe é um quadrado; a cor diz como está */
+  const calor = q => q >= 1.2 ? '#0b7a2a' : q >= .99999 ? '#27b04a' : q >= .9 ? '#ffb31a' : q >= .7 ? '#f26a1b' : '#d5102f';
+  function parede(E) {
+    const com = E.filter(e => e.m > 0), bloco = (ar) => { const es = com.filter(e => e.q.ar === ar).sort((a, b) => b.re / b.m - a.re / a.m); if (!es.length) return ''; const bs = [...new Set(es.map(e => e.q.b))].sort();
+      return '<div class="cg-par-a"><h5>' + AREA_NM[ar] + ' <small>' + es.length + ' equipes</small></h5>' + bs.map(b => '<div class="cg-par-l"><span>' + esc(b) + '</span><div>' + es.filter(e => e.q.b === b).map((e, i) => '<button type="button" data-eq="' + esc(e.r) + '" style="background:' + calor(e.re / e.m) + ';--i:' + i + '" title="' + esc(curto(e.r) + ' · ' + e.q.te + ' · ' + pct1(e.re / e.m) + ' · ' + mil(e.re)) + '" aria-label="' + esc(curto(e.r) + ' ' + pct1(e.re / e.m)) + '">' + Math.round(e.re / e.m * 100) + '</button>').join('') + '</div></div>').join('') + '</div>'; };
+    return '<div class="cg-par">' + AREAS.map(bloco).join('') + '</div><p class="cg-lg">' + [['120% ou mais', 1.3], ['bateu a meta', 1], ['90 a 99%', .95], ['70 a 89%', .8], ['abaixo de 70%', .5]].map(([t, q]) => '<span><i style="background:' + calor(q) + '"></i>' + t + '</span>').join('') + '<span>número = % da meta · toque para abrir</span></p>';
+  }
+  /* calendário: o mês inteiro, cada dia colorido pelo resultado */
+  function calendario(D, D0, porDia) {
+    const ini = new Date(D[0] + 'T12:00:00Z').getUTCDay(), vazios = (ini + 6) % 7;
+    return '<div class="cg-cal">' + ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(d => '<b>' + d + '</b>').join('') + '<i></i>'.repeat(vazios) + D.map((d, i) => { const [m, r] = porDia[i], passou = d <= D0, q = m ? r / m : null;
+      return '<div class="cg-dia' + (passou ? '' : ' cg-fut') + '"' + (passou && q != null ? ' style="background:' + calor(q) + ';color:' + (q >= .9 && q < 1 ? '#1d1416' : '#fff') + '"' : '') + ' title="' + esc(dSem(d) + (passou ? ' · ' + brl(r) + ' de ' + brl(m) : ' · meta ' + brl(m))) + '"><em>' + d.slice(8) + '</em><strong>' + (passou ? (q != null ? Math.round(q * 100) + '%' : r ? mil(r).replace('R$ ', '') : '–') : (m ? mil(m).replace('R$ ', '') : '–')) + '</strong><small>' + (passou ? mil(r).replace('R$ ', '') : 'meta') + '</small></div>'; }).join('') + '</div><p class="cg-lg">Colorido = dias já contados (% da meta do dia) · apagado = meta que ainda vem. Sábado e domingo sem meta mostram o valor feito.</p>';
+  }
+  /* pódio */
+  function podio(es, rot, fmt) {
+    if (es.length < 3) return '';
+    return '<div class="cg-pod">' + [[1, '2º'], [0, '1º'], [2, '3º']].map(([i, n]) => '<button type="button" class="cg-p' + i + '" data-eq="' + esc(es[i].r) + '"><strong>' + esc(curto(es[i].r)) + '</strong><span>' + fmt(es[i]) + '</span><small>' + esc(es[i].q.te + ' · ' + es[i].q.b) + '</small><i>' + n + '</i></button>').join('') + '</div>';
+  }
+
   /* ---------- Destaques e avisos ---------- */
   function destaques(R) {
     const E = G.porEquipe(R), comp = E.filter(e => e.m > 0 && e.q.tp !== 'DISP' && e.util >= 3), pc = e => e.re / e.m, med = e => e.com ? e.re / e.com : 0;
@@ -59,13 +143,23 @@
     const ars = agrupa(E, e => e.q.ar).sort((a, b) => div(b.re, b.m) - div(a.re, a.m)), bs = agrupa(E, e => e.q.b).sort((a, b) => div(b.re, b.m) - div(a.re, a.m));
     const kp = (t, e, v) => e ? '<button type="button" class="cg-kp" data-eq="' + esc(e.r) + '"><small>' + t + '</small><strong>' + esc(curto(e.r)) + '</strong><span>' + v + '</span></button>' : '';
     const sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length), ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal);
-    return '<div class="cg-kps cg-4">' + kp('Melhor atingimento', top[0], top[0] ? pct1(pc(top[0])) + ' da meta' : '') + kp('Maior produção', vol[0], vol[0] ? mil(vol[0].re) : '') + kp('Maior média por dia', media[0], media[0] ? mil(med(media[0])) + ' por dia' : '') + kp('Mais distante da meta', pior[0], pior[0] ? pct1(pc(pior[0])) + ' da meta' : '') + '</div><div class="cg-grid">' +
+    return '<div class="cg-kps cg-4">' + kp('Melhor atingimento', top[0], top[0] ? pct1(pc(top[0])) + ' da meta' : '') + kp('Maior produção', vol[0], vol[0] ? mil(vol[0].re) : '') + kp('Maior média por dia', media[0], media[0] ? mil(med(media[0])) + ' por dia' : '') + kp('Mais distante da meta', pior[0], pior[0] ? pct1(pc(pior[0])) + ' da meta' : '') + '</div><div class="cg-grid">' + box('Pódio do mês', 'Quem mais passou da meta', podio(top, 'meta', e => pct1(pc(e)) + ' da meta'), 1) + box('Pódio de produção', 'Quem mais produziu em valor', podio(vol, 'valor', e => mil(e.re)), 1) +
+      box('Constância × resultado', 'Cada ponto é uma equipe; toque para abrir', pontos(comp), 1) +
+      box('Onde está o que falta', 'As 20 maiores faltas e quanto elas somam', pareto(comp), 1) +
+      box('Como as equipes se espalham', 'Faixas da meta até o dia', histograma(comp), 1) +
       box('10 melhores', 'Pelo % da meta até o dia', lista(top, e => pct1(pc(e)))) + box('10 piores', 'Toque para ver o dia a dia', lista(pior, e => pct1(pc(e)))) +
       box('Quem mais produziu', 'Valor realizado no mês', lista(vol, e => mil(e.re))) + box('Maior média por dia', 'Só dias em que houve produção', lista(media, e => mil(med(e)))) +
       AREAS.map(ar => box('Melhores: ' + AREA_NM[ar], 'Pelo % da meta', lista(top.filter(e => e.q.ar === ar), e => pct1(pc(e)), 5)) ).join('') +
       box('Ranking das áreas', '', ars.map(g => bala(AREA_NM[g.k], div(g.re, g.m), mil(g.re) + ' de ' + mil(g.m))).join('')) + box('Ranking das bases', '', bs.map(g => bala(esc(g.k), div(g.re, g.m), mil(g.re) + ' de ' + mil(g.m))).join('')) +
       box('Aviso: trabalhou e não apontou', 'GOMAN: aparece no SIGA e não tem valor na planilha', lista(sa, e => e.semApont.length + ' dia(s)', 8)) + box('Aviso: meta sem sinal da equipe', 'Sem SIGA e sem produção: conferir se era folga', lista(ss, e => e.semSinal + ' dia(s)', 8)) +
       '</div><p class="cg-lg">Equipes de disponibilidade e com menos de 3 dias de meta ficam fora dos rankings.</p>';
+  }
+
+  function ritmo(R, dias) {
+    const ant = G.mesAnterior(F.mes); if (!ant || !G.temMes(ant)) return halteres([]);
+    const A = G.linhasDo(ant, false), du = ds => ds.reduce((a, d) => a + duCal(d), 0), soDe = (LL, t, f) => { let r = 0; for (const l of LL) if (l.q.te === t) for (const x of l.ds) if (f(x.d)) r += x.r; return r; };
+    const da = du(A.D), db = du(dias), D0 = R.D0; if (!da || !db) return halteres([]);
+    return halteres([...new Set(R.L.map(l => l.q.te))].filter(t => t !== 'PODA').map(t => [t, soDe(A.L, t, () => true) / da, soDe(R.L, t, d => d <= D0) / db]).filter(l => l[1] && l[2]).sort((a, b) => b[1] - a[1]), G.mesTxt(ant), G.mesTxt(F.mes));
   }
 
   function painel(R) {
@@ -106,7 +200,10 @@
     const abaixo = comM.filter(e => e.re < e.m - 0.5).sort((a, b) => (a.re - a.m) - (b.re - b.m));
     const chamar = (ls, f) => ls.length ? '<div class="cg-ls">' + ls.slice(0, 8).map(e => '<button type="button" data-eq="' + esc(e.r) + '"><b>' + esc(curto(e.r)) + '</b><span>' + f(e) + '</span></button>').join('') + '</div>' : '<p class="cg-vz">Nada a cobrar.</p>';
     const sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length), ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal);
-    return frase + kpis + '<div class="cg-grid">' + cartoesArea(E) +
+    return frase + kpis + '<div class="cg-grid">' + placar(E) + box('O mês num olhar', 'Cada quadro é um dia', calendario(D, D0, porDia), 1) + cartoesArea(E) +
+      box('De onde vem a produção', 'Parte de cada área no realizado', rosca(agrupa(E, e => e.q.ar))) + box('Da meta ao realizado', 'Quem somou (verde) e quem tirou (vermelho), por tipo de equipe', cascata(agrupa(E, e => e.q.te))) +
+      box('Tendência de cada tipo de equipe', 'Um gráfico por tipo, mesma escala', minis(L, dias), 1) +
+      box('Ritmo: mês anterior × este mês', 'Média por dia útil de cada tipo de equipe (sem poda)', ritmo(R, dias), 1) +
       box('Produção dia a dia', 'Coluna = realizado · linha = meta', colunas(dias, porDia.slice(0, dias.length).map(x => x[0]), porDia.slice(0, dias.length).map(x => x[1]), 'Realizado e meta por dia'), 1) +
       box('Acumulado do mês', 'Onde estamos e onde vamos fechar', curva(D, D0, porDia.map(x => x[0]), porDia.map(x => x[1])), 1) + dia +
       box('Por base', 'Toque para ver só ela', balas(grupo(e => e.q.b), k => k, 'base')) +
@@ -123,7 +220,7 @@
     const D0 = R.D0, de = F.de && F.de <= D0 ? F.de : '', Rp = de ? Object.assign({}, R, { L: R.L.map(l => Object.assign({}, l, { ds: l.ds.filter(x => x.d >= de) })) }) : R, E = G.porEquipe(Rp), ult = R.D.filter(d => d <= D0 && d >= de).slice(-14);
     const ls = E.filter(e => e.m > 0 || e.re > 0).sort((a, b) => div(a.re, a.m || 1) - div(b.re, b.m || 1));
     const risco = e => { const l = R.L.find(x => x.q.r === e.r); return '<span class="cg-rs">' + ult.map(d => { const x = l.ds.find(y => y.d === d), q = x && x.m ? x.r / x.m : null; return '<i class="' + (q == null ? (x && x.r ? 'cg-c-ok' : '') : 'cg-c-' + tom(q)) + '" title="' + esc(dSem(d) + ' · ' + brl(x ? x.r : 0)) + '"></i>'; }).join('') + '</span>'; };
-    return '<p class="cg-lg">Período: <b>' + dSem(de || R.D[0]) + '</b> até <b>' + dSem(D0) + '</b></p><div class="cg-bar"><button type="button" class="btn sm" data-pg="xlsx">Baixar em Excel</button><span>' + ls.length + ' equipes · da mais distante da meta para a melhor · quadradinhos: últimos 14 dias</span></div><div class="cg-eqs">' +
+    return '<p class="cg-lg">Período: <b>' + dSem(de || R.D[0]) + '</b> até <b>' + dSem(D0) + '</b></p><div class="cg-bar"><button type="button" class="btn sm" data-pg="xlsx">Baixar em Excel</button><span>' + ls.length + ' equipes · da mais distante da meta para a melhor · quadradinhos: últimos 14 dias</span></div>' + box('Parede das equipes', 'Todas de uma vez, por área e base, da melhor para a pior', parede(E), 1) + '<div class="cg-eqs">' +
       ls.map(e => { const p = div(e.re, e.m); return '<button type="button" class="cg-eq cg-b-' + (e.m ? tom(p) : 'ok') + '" data-eq="' + esc(e.r) + '"><span><b>' + esc(curto(e.r)) + '</b>' + (e.m ? sinal(p) : '') + '</span><small>' + esc(AREA_NM[e.q.ar] + ' · ' + e.q.b + ' · ' + e.q.te) + '</small><small>' + mil(e.re) + ' de ' + mil(e.m) + '</small>' + risco(e) + '</button>'; }).join('') + '</div>';
   }
 
@@ -172,9 +269,21 @@
 .cg-eqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}.cg-eq{display:grid;gap:4px;text-align:left;font:inherit;padding:12px;border:1px solid var(--line);border-left:7px solid;border-radius:12px;background:var(--surface);color:var(--fg);cursor:pointer}.cg-eq[hidden]{display:none}.cg-eq.cg-b-ok{border-left-color:#1f9d3a}.cg-eq.cg-b-at{border-left-color:#ffb31a}.cg-eq.cg-b-ab{border-left-color:#c8102e}.cg-eq>span:first-child{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.cg-eq small{font-size:11.5px;color:var(--muted)}.cg-rs{display:flex;gap:2px}.cg-rs i{flex:1;height:12px;border-radius:3px;background:var(--sunken)}
 .cg-dlg{width:min(860px,96vw);max-height:92vh;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--fg)}.cg-dlg::backdrop{background:rgba(10,2,4,.6)}.cg-dlg header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:12px;padding:14px 18px;background:linear-gradient(135deg,#6a1224,#2c0710);color:#fff}.cg-dlg h3{margin:0}.cg-dlg header small{opacity:.85}.cg-dlg header button{width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer}.cg-dc{display:grid;gap:12px;padding:16px 18px}
 .cg-dl{list-style:none;margin:0;padding:0;display:grid;gap:8px}.cg-dl>li{border:1px solid var(--line);border-radius:10px;padding:8px 12px}.cg-dl>li>div{display:grid;grid-template-columns:1.2fr 1fr auto;gap:8px;font-size:13px}.cg-dl ul{margin:6px 0 0;padding-left:18px;font-size:12px}.cg-dl small{color:var(--muted)}.cg-dl p{margin:6px 0 0;font-size:12px}
+.cg-ct{font-size:19px;font-weight:900;text-anchor:middle;fill:var(--fg)}.cg-pt{cursor:pointer}.cg-pt:hover{stroke:var(--fg);stroke-width:2}
+.cg-rosca{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}.cg-rosca svg{width:200px;height:200px}.cg-rosca ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}.cg-rosca li{font-size:14px}.cg-rosca i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}.cg-rosca small{display:block;margin-left:18px;color:var(--muted)}
+.cg-minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.cg-minis figure{margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:12px}.cg-minis figcaption{display:flex;justify-content:space-between;font-size:12.5px}.cg-minis svg{display:block;width:100%;height:auto}
+.cg-placar{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:10px;padding:18px;border-radius:20px;color:#fff;background:radial-gradient(70% 120% at 15% 0,rgba(255,80,100,.45),transparent 60%),radial-gradient(60% 120% at 95% 100%,rgba(90,170,255,.3),transparent 60%),linear-gradient(135deg,#6a1224,#1c040a)}
+.cg-anel{min-width:0;margin:0;display:grid;justify-items:center;gap:6px;text-align:center}.cg-anel svg{width:100%;max-width:170px;height:auto}.cg-anel:first-child svg{max-width:220px}.cg-tr{fill:none;stroke:rgba(255,255,255,.13);stroke-width:11}.cg-ar{fill:none;stroke-width:11;stroke-linecap:round;filter:drop-shadow(0 0 5px currentColor);animation:cg-arco 1.1s cubic-bezier(.2,.7,.2,1) both}.cg-ex2{stroke-width:4;opacity:.85}.cg-an{fill:#fff;font-size:27px;font-weight:900;text-anchor:middle}.cg-anel figcaption{display:grid;gap:1px;font-size:11.5px}.cg-anel figcaption b{font-size:14px;letter-spacing:.06em}.cg-anel figcaption span{opacity:.82}
+.cg-par{display:grid;gap:14px}.cg-par h5{margin:0 0 6px}.cg-par h5 small{color:var(--muted);font-weight:600}.cg-par-l{display:grid;grid-template-columns:42px 1fr;gap:8px;align-items:start;margin-bottom:4px}.cg-par-l>span{font-size:11.5px;font-weight:900;color:var(--muted);padding-top:8px}.cg-par-l>div{display:flex;flex-wrap:wrap;gap:4px}.cg-par button{width:34px;height:34px;border:0;border-radius:8px;color:#fff;font:800 11px/1 inherit;cursor:pointer;animation:cg-surge .35s ease-out both;animation-delay:calc(var(--i) * 12ms)}.cg-par button:hover,.cg-par button:focus-visible{transform:scale(1.35);box-shadow:0 4px 14px rgba(0,0,0,.45);position:relative;z-index:1}
+.cg-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.cg-cal>b{font-size:11px;text-transform:uppercase;color:var(--muted);text-align:center}.cg-dia{display:grid;gap:1px;padding:8px 6px;border-radius:12px;background:var(--sunken);min-height:66px;align-content:space-between;animation:cg-surge .4s ease-out both}.cg-dia em{font-style:normal;font-size:11px;font-weight:800;opacity:.85}.cg-dia strong{font-size:18px;line-height:1.1;text-align:center}.cg-dia small{font-size:10.5px;text-align:center;opacity:.9}.cg-fut{background:transparent;border:1px dashed var(--line);color:var(--muted)}.cg-fut strong{font-size:13px}
+.cg-pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;max-width:720px;width:100%;margin:0 auto}.cg-pod button{display:grid;gap:3px;justify-items:center;font:inherit;color:#fff;border:0;border-radius:14px 14px 6px 6px;padding:14px 6px 8px;cursor:pointer;animation:cg-sobe .6s cubic-bezier(.2,.8,.2,1) both}.cg-pod strong{font-size:15px}.cg-pod span{font-size:19px;font-weight:900}.cg-pod small{font-size:11px;opacity:.85}.cg-pod i{font-style:normal;font-size:34px;font-weight:900;opacity:.55}.cg-p0{min-height:200px;background:linear-gradient(180deg,#e8a915,#8a5a00)}.cg-p1{min-height:168px;background:linear-gradient(180deg,#8d99a6,#4b535c)}.cg-p2{min-height:146px;background:linear-gradient(180deg,#c0703a,#6e3715)}
+.cg-bl em{animation:cg-larga .8s ease-out both}.cg-bx{animation:cg-surge .45s ease-out both}.cg-bx:hover{box-shadow:0 8px 26px rgba(106,18,36,.16)}
+@keyframes cg-arco{from{stroke-dasharray:0 100}}@keyframes cg-surge{from{opacity:0;transform:translateY(8px)}}@keyframes cg-larga{from{width:0}}@keyframes cg-sobe{from{opacity:0;transform:translateY(40px)}}
+@media (prefers-reduced-motion:reduce){#prdGPag *{animation:none!important}}
+@media print{#prdGPag *{animation:none!important}}
 .cg-vz{margin:0;color:var(--muted);font-size:12.5px}
 @media (max-width:600px){.cg-bl.cg-v{grid-template-columns:minmax(0,1fr) auto}.cg-v>span{grid-column:1/-1;white-space:normal}.cg-kp strong{font-size:20px}}
-@media (max-width:900px){.cg-grid{grid-template-columns:minmax(0,1fr)}.cg-4{grid-template-columns:repeat(2,minmax(0,1fr))}.cg-fr{font-size:15px}}`;
+@media (max-width:900px){.cg-grid{grid-template-columns:minmax(0,1fr)}.cg-4{grid-template-columns:repeat(2,minmax(0,1fr))}.cg-fr{font-size:15px}.cg-placar{grid-template-columns:repeat(3,minmax(0,1fr))}.cg-placar>:first-child{grid-column:1/-1}.cg-anel figcaption b{font-size:11.5px;letter-spacing:0}.cg-anel figcaption{font-size:10.5px}.cg-cal{gap:3px}.cg-dia{padding:5px 2px;min-height:52px}.cg-dia strong{font-size:12.5px}.cg-dia small{display:none}.cg-fut strong{font-size:10px}.cg-pod strong{font-size:12px}.cg-pod span{font-size:14px}}`;
   document.head.appendChild(css);
   if (!sec.hidden) G.desenha();
 })();
