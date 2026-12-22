@@ -7,7 +7,7 @@
   const sec = document.getElementById('prdGPag');
   const soma = (L, k) => L.reduce((a, x) => a + x[k], 0), div = (a, b) => b ? a / b : 0, curto = r => r.replace(/^MA-/, '');
   const rs = v => 'R$ ' + (v >= 999500 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi' : v >= 1000 ? (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: v < 10000 ? 1 : 0 }) + ' mil' : Math.round(v).toLocaleString('pt-BR'));
-  const tom = p => p >= 0.99999 ? 'ok' : p >= 0.9 ? 'at' : 'ab', COR = { ok: '#1f9d3a', at: '#d99100', ab: '#c8102e' };
+  const tom = p => p >= 0.99999 ? 'ok' : p >= 0.9 ? 'at' : 'ab', COR = { ok: '#10b453', at: '#ffa800', ab: '#f0133c' };
   const sinal = p => '<b class="cg-' + tom(p) + '">' + (p >= 0.99999 ? '▲ ' : '▼ ') + pct1(p) + '</b>';
   const dm = d => d.slice(8) + '/' + d.slice(5, 7);
   const box = (t, sub, corpo, larg) => '<section class="cg-bx' + (larg ? ' cg-2' : '') + '"><h4>' + t + '</h4>' + (sub ? '<small>' + sub + '</small>' : '') + corpo + '</section>';
@@ -54,7 +54,7 @@
       fr.map(g => bala(esc(g.k), div(g.re, g.m), (FRENTE[g.k] ? FRENTE[g.k] + ' · ' : '') + mil(g.re) + ' de ' + mil(g.m) + ' · ' + g.ok + ' de ' + g.n + ' equipes na meta') + quem(Ea.filter(e => e.q.te === g.k && e.m > 0))).join('') + '</section>'; }).join('');
 
   /* ---------- gráficos que respondem perguntas diferentes ---------- */
-  const PAL = ['#c8102e', '#eb8a1e', '#2a78d6'];
+  const PAL = ['#f0133c', '#ff9500', '#0a7cff'];
   const svg = (W, H, s, aria, min) => '<div class="cg-svg"><svg viewBox="0 0 ' + W + ' ' + H + '" style="min-width:' + (min || 520) + 'px" role="img" aria-label="' + esc(aria) + '">' + s + '</svg></div>';
   const txt = (x, y, t, cls, anc) => '<text x="' + x + '" y="' + y + '" class="' + (cls || 'cg-ex') + '"' + (anc ? ' style="text-anchor:' + anc + '"' : '') + '>' + esc(t) + '</text>';
   /* rosca: de onde vem o dinheiro */
@@ -108,6 +108,35 @@
       return '<figure><figcaption><b>' + esc(t) + '</b>' + '<b>' + rs(tr) + '</b></figcaption><figcaption>' + '<b>' + rs(tr) + '</b></figcaption><figcaption>' + sinal(tr / tm) + '</figcaption><svg viewBox="0 0 200 70" role="img" aria-label="' + esc(t + ', por dia útil') + '"><line class="cg-meta" x1="4" x2="196" y1="' + y(1) + '" y2="' + y(1) + '"/><path d="' + v.map((z, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(z[1] / z[0]).toFixed(1)).join('') + '" fill="none" stroke="' + COR[tom(tr / tm)] + '" stroke-width="2.5"/><circle cx="196" cy="' + y(u[1] / u[0]) + '" r="3.5" fill="' + COR[tom(u[1] / u[0])] + '"/></svg></figure>'; }).join('') + '</div><p class="cg-lg">Linha = % da meta em cada dia útil · tracejado = 100%.</p>';
   }
 
+  /* ---------- estilo shadcn: área empilhada, meia-lua e radar ---------- */
+  function areaDias(L, D, D0) {
+    const dias = D.filter(d => d <= D0); if (dias.length < 2) return '<p class="cg-vz">Poucos dias.</p>';
+    const ars = AREAS.filter(a => L.some(l => l.q.ar === a)), v = dias.map(d => ars.map(a => { let r = 0; for (const l of L) if (l.q.ar === a) for (const x of l.ds) if (x.d === d) r += x.r; return r; }));
+    const mx = Math.max(1, ...v.map(z => z.reduce((a, b) => a + b, 0))) * 1.08, W = 760, H = 270, x = i => 72 + i / (dias.length - 1) * 674, y = n => 232 - n / mx * 218;
+    let s = '<defs>' + ars.map((a, k) => '<linearGradient id="cgG' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + PAL[k] + '" stop-opacity=".9"/><stop offset="1" stop-color="' + PAL[k] + '" stop-opacity=".25"/></linearGradient>').join('') + '</defs>';
+    for (const f of [0, .5, 1]) s += '<line class="cg-gl" x1="72" x2="746" y1="' + y(mx / 1.08 * f) + '" y2="' + y(mx / 1.08 * f) + '"/>' + txt(66, y(mx / 1.08 * f) + 4, rs(mx / 1.08 * f), 'cg-ey');
+    let base = dias.map(() => 0);
+    ars.forEach((a, k) => { const topo = base.map((b, i) => b + v[i][k]); s += '<path fill="url(#cgG' + k + ')" stroke="' + PAL[k] + '" stroke-width="2" d="' + topo.map((t, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(t).toFixed(1)).join('') + base.map((b, i) => 'L' + x(i).toFixed(1) + ' ' + y(b).toFixed(1)).reverse().join('') + 'Z"/>'; base = topo; });
+    const passo = 674 / (dias.length - 1);
+    s += dias.map((d, i) => { if (i % Math.ceil(dias.length / 10) === 0) s += txt(x(i), 252, d.slice(8)); return '<rect class="cg-hv" x="' + (x(i) - passo / 2) + '" y="10" width="' + passo + '" height="222" data-tip="' + esc([dSem(d)].concat(ars.map((a, k) => AREA_NM[a] + ': ' + brl(v[i][k])), ['Total: ' + brl(base[i])]).join('|')) + '"/>'; }).join('');
+    return svg(W, H, s, 'Produção por dia, empilhada por área') + '<p class="cg-lg">' + ars.map((a, k) => '<span><i style="background:' + PAL[k] + '"></i>' + AREA_NM[a] + '</span>').join('') + '<span>toque num dia para ver os valores</span></p>';
+  }
+  function meiaLua(E) {
+    const gs = agrupa(E, e => e.q.ar), meta = soma(E, 'mMes'), feito = soma(E, 're'); if (!meta) return '<p class="cg-vz">Sem meta.</p>';
+    const tot = Math.max(meta, feito); let a = 0;
+    const arco = gs.map((g, i) => { const f = g.re / tot * 50, s = '<circle class="cg-hv" cx="150" cy="150" r="110" fill="none" stroke="' + PAL[i % 3] + '" stroke-width="44" pathLength="100" stroke-dasharray="' + f.toFixed(2) + ' 100" stroke-dashoffset="' + (-a).toFixed(2) + '" transform="rotate(180 150 150)" data-tip="' + esc(AREA_NM[g.k] + '|' + brl(g.re)) + '"/>'; a += f; return s; }).join('');
+    return '<div class="cg-meia"><svg viewBox="0 0 300 185" role="img" aria-label="Quanto da meta do mês já foi feito"><path d="M40 150A110 110 0 0 1 260 150" fill="none" stroke="var(--sunken)" stroke-width="44"/>' + arco + txt(150, 128, rs(feito), 'cg-ct') + txt(150, 148, pct1(feito / meta) + ' da meta do mês') + txt(150, 178, meta > feito ? 'falta ' + rs(meta - feito) : 'meta do mês batida') + '</svg></div><p class="cg-lg">' + gs.map((g, i) => '<span><i style="background:' + PAL[i % 3] + '"></i>' + AREA_NM[g.k] + ' ' + rs(g.re) + '</span>').join('') + '</p>';
+  }
+  function radar(E) {
+    const gs = agrupa(E, e => e.q.b).sort((a, b) => a.k.localeCompare(b.k)); if (gs.length < 3) return '<p class="cg-vz">Precisa de 3 bases ou mais.</p>';
+    const n = gs.length, C = 180, R = 120, mx = Math.max(1.2, ...gs.map(g => g.re / g.m)), pt = (i, q) => { const t = -Math.PI / 2 + i / n * 2 * Math.PI, r = q / mx * R; return [(C + r * Math.cos(t)).toFixed(1), (C + r * Math.sin(t)).toFixed(1)]; };
+    const pol = f => gs.map((g, i) => pt(i, f(g)).join(',')).join(' ');
+    let s = [.5, 1].map(q => '<polygon points="' + pol(() => q) + '" fill="none" class="' + (q === 1 ? 'cg-meta' : 'cg-gl') + '"/>').join('') + gs.map((g, i) => '<line class="cg-gl" x1="' + C + '" y1="' + C + '" x2="' + pt(i, mx)[0] + '" y2="' + pt(i, mx)[1] + '"/>').join('');
+    s += '<polygon points="' + pol(g => g.re / g.m) + '" fill="rgba(200,16,46,.35)" stroke="#c8102e" stroke-width="2.5"/>';
+    s += gs.map((g, i) => { const q = g.re / g.m, a = pt(i, q), l = pt(i, mx * 1.2); return '<circle class="cg-dot" cx="' + a[0] + '" cy="' + a[1] + '" r="7" fill="' + COR[tom(q)] + '" data-tip="' + esc(g.k + '|' + brl(g.re) + ' de ' + brl(g.m) + '|' + pct1(q) + ' da meta') + '"/>' + txt(l[0], +l[1], g.k, 'cg-ey', 'middle') + txt(l[0], +l[1] + 13, rs(g.re)); }).join('');
+    return '<div class="cg-radar"><svg viewBox="0 0 360 360" role="img" aria-label="Atingimento por base">' + s + '</svg></div><p class="cg-lg">Tracejado = 100% da meta. Quanto mais para fora, melhor.</p>';
+  }
+
   /* ---------- painéis visuais ---------- */
   /* placar: um anel por área e um grande para a CGB */
   function anel(rot, re, m, mm, extra, attr) {
@@ -119,7 +148,7 @@
     return '<section class="cg-placar cg-2">' + anel('CGB', g.re, g.m, g.mm, g.ok + ' de ' + g.n + ' equipes na meta') + AREAS.map(a => { const x = t(E.filter(e => e.q.ar === a)); return x.m ? anel(AREA_NM[a], x.re, x.m, x.mm, x.ok + ' de ' + x.n + ' equipes na meta') : ''; }).join('') + '</section>';
   }
   /* parede: cada equipe é um quadrado; a cor diz como está */
-  const calor = q => q >= 1.2 ? '#0b7a2a' : q >= .99999 ? '#27b04a' : q >= .9 ? '#ffb31a' : q >= .7 ? '#f26a1b' : '#d5102f';
+  const calor = q => q >= 1.2 ? '#00893a' : q >= .99999 ? '#12c25a' : q >= .9 ? '#ffb800' : q >= .7 ? '#ff6a00' : '#f4002f';
   function parede(E) {
     const com = E.filter(e => e.m > 0), bloco = (ar) => { const es = com.filter(e => e.q.ar === ar).sort((a, b) => b.re / b.m - a.re / a.m); if (!es.length) return ''; const bs = [...new Set(es.map(e => e.q.b))].sort();
       return '<div class="cg-par-a"><h5>' + AREA_NM[ar] + ' <small>' + es.length + ' equipes</small></h5>' + bs.map(b => '<div class="cg-par-l"><span>' + esc(b) + '</span><div>' + es.filter(e => e.q.b === b).map((e, i) => '<button type="button" data-eq="' + esc(e.r) + '" style="background:' + calor(e.re / e.m) + ';--i:' + i + '" title="' + esc(curto(e.r) + ' · ' + e.q.te + ' · ' + pct1(e.re / e.m) + ' · ' + mil(e.re)) + '" aria-label="' + esc(curto(e.r) + ' ' + pct1(e.re / e.m)) + '"><b>' + esc(curto(e.r)) + '</b><span>' + esc(rs(e.re)) + '</span></button>').join('') + '</div></div>').join('') + '</div>'; };
@@ -202,7 +231,7 @@
     const abaixo = comM.filter(e => e.re < e.m - 0.5).sort((a, b) => (a.re - a.m) - (b.re - b.m));
     const chamar = (ls, f) => ls.length ? '<div class="cg-ls">' + ls.slice(0, 8).map(e => '<button type="button" data-eq="' + esc(e.r) + '"><b>' + esc(curto(e.r)) + '</b><span>' + f(e) + '</span></button>').join('') + '</div>' : '<p class="cg-vz">Nada a cobrar.</p>';
     const sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length), ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal);
-    return frase + kpis + '<div class="cg-grid">' + placar(E) + box('O mês num olhar', 'Cada quadro é um dia', calendario(D, D0, porDia), 1) + cartoesArea(E) +
+    return frase + kpis + '<div class="cg-grid">' + placar(E) + box('Produção dia a dia por área', 'As cores somam o total do dia', areaDias(L, D, D0), 1) + box('Meta do mês', 'Quanto já foi feito e quanto falta', meiaLua(E)) + box('Radar das bases', '% da meta até o dia em cada base', radar(E)) + box('O mês num olhar', 'Cada quadro é um dia', calendario(D, D0, porDia), 1) + cartoesArea(E) +
       box('De onde vem a produção', 'Parte de cada área no realizado', rosca(agrupa(E, e => e.q.ar))) + box('Da meta ao realizado', 'Quem somou (verde) e quem tirou (vermelho), por tipo de equipe', cascata(agrupa(E, e => e.q.te))) +
       box('Tendência de cada tipo de equipe', 'Um gráfico por tipo, mesma escala', minis(L, dias), 1) +
       box('Ritmo: mês anterior × este mês', 'Média por dia útil de cada tipo de equipe (sem poda)', ritmo(R, dias), 1) +
@@ -218,6 +247,15 @@
   }
 
   /* ---------- Equipes: um cartão por equipe, com o risquinho dos últimos dias ---------- */
+  function dica(ev) {
+    let t = document.getElementById('cgTip'); const a = ev.target.closest && ev.target.closest('[data-tip]');
+    if (!a) { if (t) t.hidden = true; return; }
+    if (!t) { t = document.createElement('div'); t.id = 'cgTip'; document.body.appendChild(t); }
+    const l = a.getAttribute('data-tip').split('|'); t.innerHTML = '<b>' + esc(l[0]) + '</b>' + l.slice(1).map(esc).join('<br>'); t.hidden = false;
+    t.style.left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, ev.clientX + 14)) + 'px'; t.style.top = Math.max(8, ev.clientY - t.offsetHeight - 12) + 'px';
+  }
+  document.addEventListener('mousemove', dica); addEventListener('scroll', () => { const t = document.getElementById('cgTip'); if (t) t.hidden = true; }, true);
+
   function equipes(R) {
     const D0 = R.D0, de = F.de && F.de <= D0 ? F.de : '', Rp = de ? Object.assign({}, R, { L: R.L.map(l => Object.assign({}, l, { ds: l.ds.filter(x => x.d >= de) })) }) : R, E = G.porEquipe(Rp), ult = R.D.filter(d => d <= D0 && d >= de).slice(-14);
     const ls = E.filter(e => e.m > 0 || e.re > 0).sort((a, b) => div(a.re, a.m || 1) - div(b.re, b.m || 1));
@@ -243,6 +281,7 @@
   }
   let ULT = null;
   sec.addEventListener('click', ev => {
+    dica(ev);
     const q = ev.target.closest('[data-eq]'); if (q && ULT) { ficha(ULT, q.dataset.eq); return; }
     const f = ev.target.closest('[data-fil]'); if (f) { F[f.dataset.fil] = F[f.dataset.fil] === f.dataset.v ? '' : f.dataset.v; G.desenha(); }
   });
@@ -285,6 +324,16 @@
 @media print{#prdGPag *{animation:none!important}}
 .cg-quem summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);padding:3px 0}.cg-quem>div{display:flex;flex-wrap:wrap;gap:5px;padding:4px 0 8px}.cg-quem button{font:inherit;font-size:12px;background:var(--sunken);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer}.cg-quem i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
 .cg-par button b{display:block;font-size:11px}.cg-par button span{display:block;font-size:10px;font-weight:600;opacity:.92}
+.cg-hv{fill:transparent;cursor:pointer}.cg-dot{cursor:pointer;stroke:var(--fg);stroke-width:1}circle.cg-hv[r="110"]{fill:none}rect.cg-hv:hover{fill:rgba(128,128,128,.16)}.cg-meia svg,.cg-radar svg{display:block;width:100%;max-width:420px;margin:0 auto;height:auto}
+#cgTip[hidden]{display:none}#cgTip{position:fixed;z-index:60;pointer-events:none;background:#1d0a10;color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:8px 11px;font-size:12.5px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:nowrap}#cgTip b{display:block}
+/* acabamento moderno */
+.cg-bx{position:relative;overflow:hidden;border-top:0;padding-top:20px;box-shadow:0 2px 14px rgba(20,10,14,.07)}.cg-bx::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,#8c0f2e,#f0133c 35%,#ff9500 68%,#0a7cff)}
+.cg-bx h4{font-weight:900;letter-spacing:-.01em}.cg-bx:hover{box-shadow:0 12px 32px rgba(240,19,60,.14)}
+.cg-kp{box-shadow:0 2px 12px rgba(20,10,14,.06);background:linear-gradient(160deg,var(--surface) 55%,rgba(240,19,60,.07))}
+.cg-bl em,.cg-bl i b:not([class]){filter:saturate(1.35) brightness(1.04)}.cg-bl i{height:14px}
+#prdGPag .cg-svg rect[fill]{rx:5px}#prdGPag .cg-svg rect[fill],#prdGPag .cg-pt{filter:drop-shadow(0 2px 4px rgba(0,0,0,.18))}
+.cg-par button,.cg-dia:not(.cg-fut){background-image:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,0) 55%,rgba(0,0,0,.12));box-shadow:0 2px 6px rgba(0,0,0,.14)}
+.cg-dot{filter:drop-shadow(0 0 5px rgba(0,0,0,.3))}
 .cg-vz{margin:0;color:var(--muted);font-size:12.5px}
 @media (max-width:600px){.cg-bl.cg-v{grid-template-columns:minmax(0,1fr) auto}.cg-v>span{grid-column:1/-1;white-space:normal}.cg-kp strong{font-size:20px}}
 @media (max-width:900px){.cg-grid{grid-template-columns:minmax(0,1fr)}.cg-4{grid-template-columns:repeat(2,minmax(0,1fr))}.cg-fr{font-size:15px}.cg-placar{grid-template-columns:repeat(3,minmax(0,1fr))}.cg-placar>:first-child{grid-column:1/-1}.cg-anel figcaption b{font-size:11.5px;letter-spacing:0}.cg-an{font-size:17px}.cg-an2{fill:#fff;font-size:10px;font-weight:700;text-anchor:middle;opacity:.9}.cg-anel figcaption{font-size:10.5px}.cg-cal{gap:3px}.cg-dia{padding:5px 2px;min-height:52px}.cg-dia strong{font-size:9.5px;white-space:nowrap;letter-spacing:-.02em}.cg-dia small{display:none}.cg-fut strong{font-size:8.5px}.cg-pod strong{font-size:12px}.cg-pod span{font-size:14px}}`;
