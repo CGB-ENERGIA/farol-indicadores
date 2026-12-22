@@ -2728,6 +2728,9 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     return null;
   }
   function classificar(cfg, a) {
+    /* mesmas regras da Produção do dia (prdPreco): MTREINC executada = miscelânea técnica; emergencial com Abrangência em branco = Consumidor */
+    if (a.Servico === 'MTREINC') a = Object.assign({}, a, { Servico: 'MISTEC - Miscelanea Técnica', Executada: /(^|- )EXECUTADO$/.test(a.Executada) ? 'EXECUTADO' : a.Executada });
+    if ((a.Servico === 'Assistência NR' || a.Servico === 'SEMFLENG - Serviço Emergencial-Falta de  Energia') && !String(a.Abrangencia || '').trim()) a = Object.assign({}, a, { Abrangencia: 'Consumidor' });
     const k = chave(cfg, a);
     const dp = k != null ? cfg.depara[U(k)] : null;
     if (U(a.Servico + a.Executada) === U('MISTEC - Miscelanea TécnicaEXECUTADO') && (!dp || dp.p !== 1)) return { k, cl: 'MISC TÉCNICA' };
