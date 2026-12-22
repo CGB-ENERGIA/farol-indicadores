@@ -9152,9 +9152,9 @@ function mixDeLinhas(rows){
     const K=g(r,iK),R=g(r,c.R),U=g(r,c.U),BJ=g(r,c.BJ),BK=g(r,c.BK),Q=g(r,c.Q);
     const o=dias[d]||(dias[d]={n:{},m:{},c:{},b:{}});o.b[rec]=bs;n++;
     if(Q==='NORMAL ATE A MEDICAO')o.n[rec]=(o.n[rec]||0)+1;
-    const precisa=K==='MISTEC - Miscelanea Técnica'||K==='SUSPFORN - Corte';if(!precisa)continue;
+    const misc=K==='MISTEC - Miscelanea Técnica'||K==='MTREINC',precisa=misc||K==='SUSPFORN - Corte';if(!precisa)continue;
     const p=prdPreco(rec,g(r,c.os),K,R,U,BJ,BK,Q,st,g(r,c.M),g(r,c.AV));
-    if(K==='MISTEC - Miscelanea Técnica'&&BK!=='EXSVGDIS'){const gc=BK||'(em branco)';const e=(o.m[rec]||(o.m[rec]={}))[gc]||(o.m[rec][gc]=[0,0]);e[0]+=p;e[1]++}
+    if(misc&&BK!=='EXSVGDIS'){const gc=BK||'(em branco)';const e=(o.m[rec]||(o.m[rec]={}))[gc]||(o.m[rec][gc]=[0,0]);e[0]+=p;e[1]++}
     if(K==='SUSPFORN - Corte'){const T=c.T<0?(R?'Executado':''):g(r,c.T);const t=T==='Executado'&&R==='SUSPENSÃO - AUTO RELIGADO'?BJ:T==='Executado'?R:U;const L=MX_TC[t];
       if(L){const e=(o.c[rec]||(o.c[rec]={}))[L]||(o.c[rec][L]=[0,0,0]);e[0]++;e[1]+=p;if(p)e[2]++}}
   }
