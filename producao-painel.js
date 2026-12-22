@@ -36,17 +36,42 @@
     if (k >= 0 && k < D.length - 1) s += '<path d="M' + x(k) + ' ' + y(rA[k]) + 'L' + x(D.length - 1) + ' ' + y(proj) + '" fill="none" stroke="#c8102e" stroke-width="2" stroke-dasharray="3 5"/><circle cx="' + x(D.length - 1) + '" cy="' + y(proj) + '" r="4" fill="#c8102e"/>';
     return '<div class="cg-svg"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Acumulado do mês">' + s + '</svg></div><p class="cg-lg"><span><i style="background:#c8102e"></i>realizado</span><span><i class="ln"></i>meta</span><span>pontilhado: se seguir no mesmo ritmo, fecha em <b>' + mil(proj) + '</b> de ' + mil(mA[mA.length - 1]) + '</span></p>';
   }
-  function seletores(R) {
+  function seletores(R, periodo) {
     const Q = R.Q, un = f => [...new Set(Q.map(f))].filter(Boolean).sort();
     const sel = (k, t, todos, ops) => '<label>' + t + '<select data-cg="' + k + '"><option value="">' + todos + '</option>' + ops.map(([v, x]) => '<option value="' + esc(v) + '"' + (F[k] === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label>';
     return '<div class="cg-sel">' + sel('ar', 'Área', 'CGB inteira', AREAS.map(a => [a, AREA_NM[a]])) + sel('co', 'Coordenador', 'Todos', un(q => q.co).map(v => [v, v])) + sel('base', 'Base', 'Todas', un(q => q.b).map(v => [v, v])) +
-      sel('dia', 'Até o dia', 'Último dia completo', R.D.filter(d => d < R.H).map(d => [d, dSem(d)]).reverse()) + '</div>';
+      (periodo ? sel('de', 'De', 'Início do mês', R.D.filter(d => d < R.H).map(d => [d, dSem(d)])) : '') + sel('dia', 'Até o dia', 'Último dia completo', R.D.filter(d => d < R.H).map(d => [d, dSem(d)]).reverse()) + '</div>';
   }
   /* o que as equipes fizeram: serviços da planilha da GOMAN nos dias escolhidos */
   function servicos(ls, dias) {
     const o = {};
     for (const l of ls) for (const x of l.ds) if (dias(x.d)) for (const [n, q, v] of (l.q.prod && l.q.prod.s && l.q.prod.s[x.d.slice(8)]) || []) { const s = o[n] = o[n] || [n, 0, 0]; s[1] += v; s[2] += q; }
     return Object.values(o).sort((a, b) => b[1] - a[1]);
+  }
+
+  /* um quadro por área, com cada frente de trabalho (construção, poda, linha viva...) explicada */
+  const FRENTE = { 'CONSTRUÇÃO': 'obras de rede', 'CONSTRUÇÃO SPOT': 'obras pontuais (SPOT)', LV: 'linha viva: serviço com a rede energizada', PODA: 'poda de árvores', TAT: 'turma de atendimento', PLANTÃO: 'atendimento de emergência', LGN: 'ligação nova', 'CR/RI': 'corte e religação', SDM: 'substituição de medidor', 'TÉC LEVE': 'técnico leve', INSP: 'fiscalização de campo' };
+  const agrupa = (E, f) => { const o = {}; for (const e of E) { const k = f(e); if (!k) continue; const g = o[k] = o[k] || { k, m: 0, re: 0, mm: 0, n: 0, ok: 0 }; g.m += e.m; g.re += e.re; g.mm += e.mMes; g.n++; if (e.m > 0 && e.re >= e.m - 0.5) g.ok++; } return Object.values(o).filter(g => g.m > 0); };
+  const cartoesArea = E => AREAS.map(ar => { const Ea = E.filter(e => e.q.ar === ar), t = agrupa(Ea, e => ar)[0]; if (!t) return '';
+    const fr = agrupa(Ea, e => e.q.te).sort((a, b) => b.mm - a.mm);
+    return '<section class="cg-bx cg-2 cg-area"><h4>' + AREA_NM[ar] + ' ' + sinal(div(t.re, t.m)) + '</h4><small><b>' + mil(t.re) + '</b> de ' + mil(t.m) + ' até o dia · meta do mês ' + mil(t.mm) + ' · falta ' + mil(Math.max(0, t.mm - t.re)) + ' · ' + t.ok + ' de ' + t.n + ' equipes na meta</small>' +
+      fr.map(g => bala(esc(g.k), div(g.re, g.m), (FRENTE[g.k] ? FRENTE[g.k] + ' · ' : '') + mil(g.re) + ' de ' + mil(g.m) + ' · ' + g.ok + ' de ' + g.n + ' equipes na meta')).join('') + '</section>'; }).join('');
+
+  /* ---------- Destaques e avisos ---------- */
+  function destaques(R) {
+    const E = G.porEquipe(R), comp = E.filter(e => e.m > 0 && e.q.tp !== 'DISP' && e.util >= 3), pc = e => e.re / e.m, med = e => e.com ? e.re / e.com : 0;
+    const lista = (ls, f, n) => ls.length ? '<div class="cg-ls">' + ls.slice(0, n || 10).map((e, i) => '<button type="button" data-eq="' + esc(e.r) + '"><b>' + (i + 1) + 'º ' + esc(curto(e.r)) + '</b><span>' + esc(e.q.te + ' · ' + e.q.b) + '</span><b>' + f(e) + '</b></button>').join('') + '</div>' : '<p class="cg-vz">Sem equipes.</p>';
+    const top = comp.slice().sort((a, b) => pc(b) - pc(a)), pior = top.slice().reverse(), vol = comp.slice().sort((a, b) => b.re - a.re), media = comp.slice().sort((a, b) => med(b) - med(a));
+    const ars = agrupa(E, e => e.q.ar).sort((a, b) => div(b.re, b.m) - div(a.re, a.m)), bs = agrupa(E, e => e.q.b).sort((a, b) => div(b.re, b.m) - div(a.re, a.m));
+    const kp = (t, e, v) => e ? '<button type="button" class="cg-kp" data-eq="' + esc(e.r) + '"><small>' + t + '</small><strong>' + esc(curto(e.r)) + '</strong><span>' + v + '</span></button>' : '';
+    const sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length), ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal);
+    return seletores(R) + '<div class="cg-kps cg-4">' + kp('Melhor atingimento', top[0], top[0] ? pct1(pc(top[0])) + ' da meta' : '') + kp('Maior produção', vol[0], vol[0] ? mil(vol[0].re) : '') + kp('Maior média por dia', media[0], media[0] ? mil(med(media[0])) + ' por dia' : '') + kp('Mais distante da meta', pior[0], pior[0] ? pct1(pc(pior[0])) + ' da meta' : '') + '</div><div class="cg-grid">' +
+      box('10 melhores', 'Pelo % da meta até o dia', lista(top, e => pct1(pc(e)))) + box('10 piores', 'Toque para ver o dia a dia', lista(pior, e => pct1(pc(e)))) +
+      box('Quem mais produziu', 'Valor realizado no mês', lista(vol, e => mil(e.re))) + box('Maior média por dia', 'Só dias em que houve produção', lista(media, e => mil(med(e)))) +
+      AREAS.map(ar => box('Melhores: ' + AREA_NM[ar], 'Pelo % da meta', lista(top.filter(e => e.q.ar === ar), e => pct1(pc(e)), 5)) ).join('') +
+      box('Ranking das áreas', '', ars.map(g => bala(AREA_NM[g.k], div(g.re, g.m), mil(g.re) + ' de ' + mil(g.m))).join('')) + box('Ranking das bases', '', bs.map(g => bala(esc(g.k), div(g.re, g.m), mil(g.re) + ' de ' + mil(g.m))).join('')) +
+      box('Aviso: trabalhou e não apontou', 'GOMAN: aparece no SIGA e não tem valor na planilha', lista(sa, e => e.semApont.length + ' dia(s)', 8)) + box('Aviso: meta sem sinal da equipe', 'Sem SIGA e sem produção: conferir se era folga', lista(ss, e => e.semSinal + ' dia(s)', 8)) +
+      '</div><p class="cg-lg">Equipes de disponibilidade e com menos de 3 dias de meta ficam fora dos rankings.</p>';
   }
 
   function painel(R) {
@@ -87,27 +112,24 @@
     const abaixo = comM.filter(e => e.re < e.m - 0.5).sort((a, b) => (a.re - a.m) - (b.re - b.m));
     const chamar = (ls, f) => ls.length ? '<div class="cg-ls">' + ls.slice(0, 8).map(e => '<button type="button" data-eq="' + esc(e.r) + '"><b>' + esc(curto(e.r)) + '</b><span>' + f(e) + '</span></button>').join('') + '</div>' : '<p class="cg-vz">Nada a cobrar.</p>';
     const sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length), ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal);
-    return seletores(R) + frase + kpis + '<div class="cg-grid">' +
+    return seletores(R) + frase + kpis + '<div class="cg-grid">' + cartoesArea(E) +
       box('Produção dia a dia', 'Coluna = realizado · linha = meta', colunas(dias, porDia.slice(0, dias.length).map(x => x[0]), porDia.slice(0, dias.length).map(x => x[1]), 'Realizado e meta por dia'), 1) +
       box('Acumulado do mês', 'Onde estamos e onde vamos fechar', curva(D, D0, porDia.map(x => x[0]), porDia.map(x => x[1])), 1) + dia +
-      box('Por área', 'Toque para ver só ela', balas(grupo(e => e.q.ar), k => AREA_NM[k], 'ar')) + box('Por base', 'Toque para ver só ela', balas(grupo(e => e.q.b), k => k, 'base')) +
+      box('Por base', 'Toque para ver só ela', balas(grupo(e => e.q.b), k => k, 'base')) +
       box('Por coordenador', 'Toque para ver só a carteira dele', balas(grupo(e => e.q.co), k => k, 'co')) + box('Por tipo de equipe', 'Do mais distante da meta para o melhor', balas(grupo(e => e.q.te), k => k)) +
-      box('Como as equipes estão', 'Quantas em cada faixa da meta acumulada', dist, 1) +
       box('Base × dia', 'Número = % da meta do dia · verde bateu, amarelo perto, vermelho longe', mapa, 1) +
       box('Mês anterior × este mês', 'Comparação justa, pela média por dia útil', mensal, 1) +
       box('O que mais rendeu no mês (GOMAN)', 'Serviços por valor apontado', barras(mes.slice(0, 10), x => mil(x[1]))) +
       box('O que mais se fez no mês (GOMAN)', 'Serviços por quantidade', barras(mes.slice().sort((a, b) => b[2] - a[2]).slice(0, 10).map(x => [x[0], x[2]]), x => x[1].toLocaleString('pt-BR', { maximumFractionDigits: 0 }))) +
-      box('Maiores faltas para a meta', 'Toque na equipe para abrir o dia a dia', chamar(abaixo, e => mil(e.m - e.re) + ' abaixo · ' + pct1(e.re / e.m))) +
-      box('Trabalhou e não apontou', 'GOMAN: aparece no SIGA e não tem valor na planilha', chamar(sa, e => e.semApont.length + (e.semApont.length === 1 ? ' dia' : ' dias'))) +
-      box('Meta sem sinal da equipe', 'Sem SIGA e sem produção: conferir se era folga', chamar(ss, e => e.semSinal + (e.semSinal === 1 ? ' dia' : ' dias') + ' · ' + mil(e.rSemSinal)), 1) + '</div>';
+      '</div>';
   }
 
   /* ---------- Equipes: um cartão por equipe, com o risquinho dos últimos dias ---------- */
   function equipes(R) {
-    const E = G.porEquipe(R), D0 = R.D0, ult = R.D.filter(d => d <= D0).slice(-14);
+    const D0 = R.D0, de = F.de && F.de <= D0 ? F.de : '', Rp = de ? Object.assign({}, R, { L: R.L.map(l => Object.assign({}, l, { ds: l.ds.filter(x => x.d >= de) })) }) : R, E = G.porEquipe(Rp), ult = R.D.filter(d => d <= D0 && d >= de).slice(-14);
     const ls = E.filter(e => e.m > 0 || e.re > 0).sort((a, b) => div(a.re, a.m || 1) - div(b.re, b.m || 1));
     const risco = e => { const l = R.L.find(x => x.q.r === e.r); return '<span class="cg-rs">' + ult.map(d => { const x = l.ds.find(y => y.d === d), q = x && x.m ? x.r / x.m : null; return '<i class="' + (q == null ? (x && x.r ? 'cg-c-ok' : '') : 'cg-c-' + tom(q)) + '" title="' + esc(dSem(d) + ' · ' + brl(x ? x.r : 0)) + '"></i>'; }).join('') + '</span>'; };
-    return seletores(R) + '<div class="cg-bar"><input type="search" id="cg-q" placeholder="Procurar prefixo" aria-label="Procurar equipe"><button type="button" class="btn sm" data-pg="xlsx">Baixar em Excel</button><span>' + ls.length + ' equipes · da mais distante da meta para a melhor · quadradinhos: últimos 14 dias</span></div><div class="cg-eqs">' +
+    return seletores(R, 1) + '<p class="cg-lg">Período: <b>' + dSem(de || R.D[0]) + '</b> até <b>' + dSem(D0) + '</b></p><div class="cg-bar"><input type="search" id="cg-q" placeholder="Procurar prefixo" aria-label="Procurar equipe"><button type="button" class="btn sm" data-pg="xlsx">Baixar em Excel</button><span>' + ls.length + ' equipes · da mais distante da meta para a melhor · quadradinhos: últimos 14 dias</span></div><div class="cg-eqs">' +
       ls.map(e => { const p = div(e.re, e.m); return '<button type="button" class="cg-eq cg-b-' + (e.m ? tom(p) : 'ok') + '" data-eq="' + esc(e.r) + '"><span><b>' + esc(curto(e.r)) + '</b>' + (e.m ? sinal(p) : '') + '</span><small>' + esc(AREA_NM[e.q.ar] + ' · ' + e.q.b + ' · ' + e.q.te) + '</small><small>' + mil(e.re) + ' de ' + mil(e.m) + '</small>' + risco(e) + '</button>'; }).join('') + '</div>';
   }
 
@@ -136,6 +158,7 @@
   sec.addEventListener('input', ev => { if (ev.target.id !== 'cg-q') return; const t = ev.target.value.trim().toUpperCase(); sec.querySelectorAll('.cg-eq').forEach(c => { c.hidden = !c.dataset.eq.includes(t); }); });
 
   G.painel = R => { ULT = R; return painel(R); };
+  G.destaques = R => { ULT = R; return destaques(R); };
   G.equipes = R => { ULT = R; return equipes(R); };
 
   const css = document.createElement('style'); css.textContent = `
@@ -152,7 +175,7 @@
 #prdGPag .cg-mapa td.cg-c-ok,.cg-rs i.cg-c-ok{background:#1f9d3a;color:#fff}#prdGPag .cg-mapa td.cg-c-at,.cg-rs i.cg-c-at{background:#ffb31a;color:#1d1416}#prdGPag .cg-mapa td.cg-c-ab,.cg-rs i.cg-c-ab{background:#c8102e;color:#fff}
 .cg-tb{width:100%;border-collapse:collapse;font-size:13px}.cg-tb th,.cg-tb td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}.cg-tb small{display:block;font-size:11px;color:var(--muted)}
 .cg-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;font-size:12px;align-items:center}.cg-chips button{font:inherit;font-weight:800;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid #c8102e;background:transparent;color:inherit;cursor:pointer}
-.cg-ls{display:grid;gap:4px}.cg-ls button{display:flex;justify-content:space-between;gap:10px;min-height:38px;align-items:center;font:inherit;font-size:12.5px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--fg);cursor:pointer}.cg-ls button:hover{border-color:#c8102e}.cg-ls span{color:var(--muted)}
+.cg-area{cursor:default}button.cg-kp{font:inherit;text-align:left;color:var(--fg);cursor:pointer}.cg-ls{display:grid;gap:4px}.cg-ls button{display:flex;justify-content:space-between;gap:10px;min-height:38px;align-items:center;font:inherit;font-size:12.5px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--fg);cursor:pointer}.cg-ls button:hover{border-color:#c8102e}.cg-ls span{color:var(--muted)}
 .cg-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:12px;color:var(--muted)}
 .cg-eqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}.cg-eq{display:grid;gap:4px;text-align:left;font:inherit;padding:12px;border:1px solid var(--line);border-left:7px solid;border-radius:12px;background:var(--surface);color:var(--fg);cursor:pointer}.cg-eq[hidden]{display:none}.cg-eq.cg-b-ok{border-left-color:#1f9d3a}.cg-eq.cg-b-at{border-left-color:#ffb31a}.cg-eq.cg-b-ab{border-left-color:#c8102e}.cg-eq>span:first-child{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.cg-eq small{font-size:11.5px;color:var(--muted)}.cg-rs{display:flex;gap:2px}.cg-rs i{flex:1;height:12px;border-radius:3px;background:var(--sunken)}
 .cg-dlg{width:min(860px,96vw);max-height:92vh;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--fg)}.cg-dlg::backdrop{background:rgba(10,2,4,.6)}.cg-dlg header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:12px;padding:14px 18px;background:linear-gradient(135deg,#6a1224,#2c0710);color:#fff}.cg-dlg h3{margin:0}.cg-dlg header small{opacity:.85}.cg-dlg header button{width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer}.cg-dc{display:grid;gap:12px;padding:16px 18px}
