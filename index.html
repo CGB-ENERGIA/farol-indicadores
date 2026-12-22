@@ -7704,6 +7704,8 @@ function prdChave(K,R,U,BJ,BK,Q,Cc,M,AV){
 /* coluna Preço do Banco */
 function prdPreco(rec,os,K,R,U,BJ,BK,Q,Cc,M,AV){
   if(PCFG.seedS.has(rec))return 0;
+  /* MTREINC é miscelânea técnica (Grupo Code Medida MSCTEC): executada vale o mesmo preço da MISTEC */
+  if(K==='MTREINC'){K='MISTEC - Miscelanea Técnica';if(/(^|- )EXECUTADO$/.test(R))R='EXECUTADO'}
   const BY=PCFG.gdisS.has(os)?'EXSVGDIS':'';
   if((BY==='EXSVGDIS'||BK==='EXSVGDIS')&&R.toUpperCase()==='EXECUTADO')return PCFG.pExsvgdis;
   /* Abrangência em branco no SEMFLENG / Assistência NR: vale o preço do atendimento individual (Consumidor) */
