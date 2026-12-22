@@ -36,12 +36,6 @@
     if (k >= 0 && k < D.length - 1) s += '<path d="M' + x(k) + ' ' + y(rA[k]) + 'L' + x(D.length - 1) + ' ' + y(proj) + '" fill="none" stroke="#c8102e" stroke-width="2" stroke-dasharray="3 5"/><circle cx="' + x(D.length - 1) + '" cy="' + y(proj) + '" r="4" fill="#c8102e"/>';
     return '<div class="cg-svg"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Acumulado do mês">' + s + '</svg></div><p class="cg-lg"><span><i style="background:#c8102e"></i>realizado</span><span><i class="ln"></i>meta</span><span>pontilhado: se seguir no mesmo ritmo, fecha em <b>' + mil(proj) + '</b> de ' + mil(mA[mA.length - 1]) + '</span></p>';
   }
-  function seletores(R, periodo) {
-    const Q = R.Q, un = f => [...new Set(Q.map(f))].filter(Boolean).sort();
-    const sel = (k, t, todos, ops) => '<label>' + t + '<select data-cg="' + k + '"><option value="">' + todos + '</option>' + ops.map(([v, x]) => '<option value="' + esc(v) + '"' + (F[k] === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label>';
-    return '<div class="cg-sel">' + sel('ar', 'Área', 'CGB inteira', AREAS.map(a => [a, AREA_NM[a]])) + sel('co', 'Coordenador', 'Todos', un(q => q.co).map(v => [v, v])) + sel('base', 'Base', 'Todas', un(q => q.b).map(v => [v, v])) +
-      (periodo ? sel('de', 'De', 'Início do mês', R.D.filter(d => d < R.H).map(d => [d, dSem(d)])) : '') + sel('dia', 'Até o dia', 'Último dia completo', R.D.filter(d => d < R.H).map(d => [d, dSem(d)]).reverse()) + '</div>';
-  }
   /* o que as equipes fizeram: serviços da planilha da GOMAN nos dias escolhidos */
   function servicos(ls, dias) {
     const o = {};
@@ -65,7 +59,7 @@
     const ars = agrupa(E, e => e.q.ar).sort((a, b) => div(b.re, b.m) - div(a.re, a.m)), bs = agrupa(E, e => e.q.b).sort((a, b) => div(b.re, b.m) - div(a.re, a.m));
     const kp = (t, e, v) => e ? '<button type="button" class="cg-kp" data-eq="' + esc(e.r) + '"><small>' + t + '</small><strong>' + esc(curto(e.r)) + '</strong><span>' + v + '</span></button>' : '';
     const sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length), ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal);
-    return seletores(R) + '<div class="cg-kps cg-4">' + kp('Melhor atingimento', top[0], top[0] ? pct1(pc(top[0])) + ' da meta' : '') + kp('Maior produção', vol[0], vol[0] ? mil(vol[0].re) : '') + kp('Maior média por dia', media[0], media[0] ? mil(med(media[0])) + ' por dia' : '') + kp('Mais distante da meta', pior[0], pior[0] ? pct1(pc(pior[0])) + ' da meta' : '') + '</div><div class="cg-grid">' +
+    return '<div class="cg-kps cg-4">' + kp('Melhor atingimento', top[0], top[0] ? pct1(pc(top[0])) + ' da meta' : '') + kp('Maior produção', vol[0], vol[0] ? mil(vol[0].re) : '') + kp('Maior média por dia', media[0], media[0] ? mil(med(media[0])) + ' por dia' : '') + kp('Mais distante da meta', pior[0], pior[0] ? pct1(pc(pior[0])) + ' da meta' : '') + '</div><div class="cg-grid">' +
       box('10 melhores', 'Pelo % da meta até o dia', lista(top, e => pct1(pc(e)))) + box('10 piores', 'Toque para ver o dia a dia', lista(pior, e => pct1(pc(e)))) +
       box('Quem mais produziu', 'Valor realizado no mês', lista(vol, e => mil(e.re))) + box('Maior média por dia', 'Só dias em que houve produção', lista(media, e => mil(med(e)))) +
       AREAS.map(ar => box('Melhores: ' + AREA_NM[ar], 'Pelo % da meta', lista(top.filter(e => e.q.ar === ar), e => pct1(pc(e)), 5)) ).join('') +
@@ -76,7 +70,7 @@
 
   function painel(R) {
     const E = G.porEquipe(R), D0 = R.D0, L = R.L, D = R.D;
-    if (!L.length) return seletores(R) + '<div class="dcard"><p>Nenhuma equipe com essa escolha.</p></div>';
+    if (!L.length) return '<div class="dcard"><p>Nenhuma equipe com essa escolha.</p></div>';
     const m = soma(E, 'm'), re = soma(E, 're'), mm = soma(E, 'mMes'), p = div(re, m), resta = D.filter(d => d > D0).reduce((a, d) => a + duCal(d), 0), falta = Math.max(0, mm - re);
     const dias0 = D.filter(d => d <= D0), porDia = D.map(d => { let mt = 0, r = 0; for (const l of L) for (const x of l.ds) if (x.d === d) { mt += x.m; r += x.r; } return [mt, r]; });
     const comM = E.filter(e => e.m > 0), ok = comM.filter(e => e.re >= e.m - 0.5).length;
@@ -112,7 +106,7 @@
     const abaixo = comM.filter(e => e.re < e.m - 0.5).sort((a, b) => (a.re - a.m) - (b.re - b.m));
     const chamar = (ls, f) => ls.length ? '<div class="cg-ls">' + ls.slice(0, 8).map(e => '<button type="button" data-eq="' + esc(e.r) + '"><b>' + esc(curto(e.r)) + '</b><span>' + f(e) + '</span></button>').join('') + '</div>' : '<p class="cg-vz">Nada a cobrar.</p>';
     const sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length), ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal);
-    return seletores(R) + frase + kpis + '<div class="cg-grid">' + cartoesArea(E) +
+    return frase + kpis + '<div class="cg-grid">' + cartoesArea(E) +
       box('Produção dia a dia', 'Coluna = realizado · linha = meta', colunas(dias, porDia.slice(0, dias.length).map(x => x[0]), porDia.slice(0, dias.length).map(x => x[1]), 'Realizado e meta por dia'), 1) +
       box('Acumulado do mês', 'Onde estamos e onde vamos fechar', curva(D, D0, porDia.map(x => x[0]), porDia.map(x => x[1])), 1) + dia +
       box('Por base', 'Toque para ver só ela', balas(grupo(e => e.q.b), k => k, 'base')) +
@@ -129,7 +123,7 @@
     const D0 = R.D0, de = F.de && F.de <= D0 ? F.de : '', Rp = de ? Object.assign({}, R, { L: R.L.map(l => Object.assign({}, l, { ds: l.ds.filter(x => x.d >= de) })) }) : R, E = G.porEquipe(Rp), ult = R.D.filter(d => d <= D0 && d >= de).slice(-14);
     const ls = E.filter(e => e.m > 0 || e.re > 0).sort((a, b) => div(a.re, a.m || 1) - div(b.re, b.m || 1));
     const risco = e => { const l = R.L.find(x => x.q.r === e.r); return '<span class="cg-rs">' + ult.map(d => { const x = l.ds.find(y => y.d === d), q = x && x.m ? x.r / x.m : null; return '<i class="' + (q == null ? (x && x.r ? 'cg-c-ok' : '') : 'cg-c-' + tom(q)) + '" title="' + esc(dSem(d) + ' · ' + brl(x ? x.r : 0)) + '"></i>'; }).join('') + '</span>'; };
-    return seletores(R, 1) + '<p class="cg-lg">Período: <b>' + dSem(de || R.D[0]) + '</b> até <b>' + dSem(D0) + '</b></p><div class="cg-bar"><input type="search" id="cg-q" placeholder="Procurar prefixo" aria-label="Procurar equipe"><button type="button" class="btn sm" data-pg="xlsx">Baixar em Excel</button><span>' + ls.length + ' equipes · da mais distante da meta para a melhor · quadradinhos: últimos 14 dias</span></div><div class="cg-eqs">' +
+    return '<p class="cg-lg">Período: <b>' + dSem(de || R.D[0]) + '</b> até <b>' + dSem(D0) + '</b></p><div class="cg-bar"><button type="button" class="btn sm" data-pg="xlsx">Baixar em Excel</button><span>' + ls.length + ' equipes · da mais distante da meta para a melhor · quadradinhos: últimos 14 dias</span></div><div class="cg-eqs">' +
       ls.map(e => { const p = div(e.re, e.m); return '<button type="button" class="cg-eq cg-b-' + (e.m ? tom(p) : 'ok') + '" data-eq="' + esc(e.r) + '"><span><b>' + esc(curto(e.r)) + '</b>' + (e.m ? sinal(p) : '') + '</span><small>' + esc(AREA_NM[e.q.ar] + ' · ' + e.q.b + ' · ' + e.q.te) + '</small><small>' + mil(e.re) + ' de ' + mil(e.m) + '</small>' + risco(e) + '</button>'; }).join('') + '</div>';
   }
 
@@ -154,15 +148,13 @@
     const f = ev.target.closest('[data-fil]'); if (f) { F[f.dataset.fil] = F[f.dataset.fil] === f.dataset.v ? '' : f.dataset.v; G.desenha(); }
   });
   sec.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[data-fil]')) { ev.preventDefault(); ev.target.click(); } });
-  sec.addEventListener('change', ev => { const s = ev.target.closest('[data-cg]'); if (s) { F[s.dataset.cg] = s.value; G.desenha(); } });
-  sec.addEventListener('input', ev => { if (ev.target.id !== 'cg-q') return; const t = ev.target.value.trim().toUpperCase(); sec.querySelectorAll('.cg-eq').forEach(c => { c.hidden = !c.dataset.eq.includes(t); }); });
 
   G.painel = R => { ULT = R; return painel(R); };
   G.destaques = R => { ULT = R; return destaques(R); };
   G.equipes = R => { ULT = R; return equipes(R); };
 
   const css = document.createElement('style'); css.textContent = `
-.cg-sel{display:flex;flex-wrap:wrap;gap:10px}.cg-sel label{display:grid;gap:3px;flex:1 1 170px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.cg-sel select,.cg-bar input{font:inherit;font-size:14px;font-weight:700;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);text-transform:none;letter-spacing:0}
+.cg-bar input{display:none}
 .cg-fr{margin:0;padding:16px 18px;border-radius:14px;font-size:18px;line-height:1.45;color:#fff;background:linear-gradient(135deg,#6a1224,#2c0710);border-left:10px solid}.cg-fr.cg-b-ok{border-color:#2bd052}.cg-fr.cg-b-at{border-color:#ffb31a}.cg-fr.cg-b-ab{border-color:#ff3b55}
 .cg-kps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.cg-4{grid-template-columns:repeat(4,minmax(0,1fr))}.cg-kp{display:grid;gap:2px;align-content:start;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.cg-kp small{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.cg-kp strong{font-size:25px;line-height:1.15;font-variant-numeric:tabular-nums}.cg-kp span{font-size:12px;color:var(--muted)}
 #prdGPag .cg-ok,.cg-dlg .cg-ok{color:#13802c}#prdGPag .cg-at,.cg-dlg .cg-at{color:#9a6500}#prdGPag .cg-ab,.cg-dlg .cg-ab{color:#c8102e}html[data-tema="escuro"] :is(#prdGPag,.cg-dlg) .cg-ok{color:#4fe074}html[data-tema="escuro"] :is(#prdGPag,.cg-dlg) .cg-at{color:#ffc14d}html[data-tema="escuro"] :is(#prdGPag,.cg-dlg) .cg-ab{color:#ff7488}

@@ -323,7 +323,7 @@
     const real = F.vis === 'real', qn = {}; R.L.forEach(l => { const x = l.ds.find(y => y.d === D0); if (x && (real ? x.fe === 'X' || x.fe === 'P' : x.fe)) qn[l.q.sub] = (qn[l.q.sub] || 0) + 1; });
         const linha = (nome, ls, cls) => { const m = medidas(ls, D0), td = (v, p) => '<td class="n">' + brl(v) + '</td>', tp = p => '<td class="n"><b style="color:' + pCor(p, C.tOk, C.tAb) + '">' + (p < 0.99999 ? '▼ ' : '▲ ') + pct(p) + '</b></td>';
       return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th scope="row">' + esc(nome) + '</th>' + td(m.mDia) + td(m.rDia) + tp(m.pDia) + td(m.mAc) + td(m.rAc) + tp(m.pAc) + td(m.mPj) + td(m.rPj) + tp(m.pPj) + '</tr>'; };
-    return '<div class="pg-ctr"><b>Contrato</b>' + botoes('ct', [['', 'Todos'], ['127', '127'], ['169', '169'], ['170', '170']]) + '</div><div class="pg-info" role="list">' + info.map(([k, v]) => '<span role="listitem"><small>' + k + '</small><b>' + v + '</b></span>').join('') + '</div>' +
+    return '<div class="pg-info" role="list">' + info.map(([k, v]) => '<span role="listitem"><small>' + k + '</small><b>' + v + '</b></span>').join('') + '</div>' +
       '<div class="pg-mon"><div class="pg-kv">' +
         [['Data', dSem(D0)], ['Meta projetada', brl(M.mPj)], ['Realizado projetado', brl(M.rPj)], ['% projetada', '<span style="color:' + pCor(M.pPj, C.gOk, C.gAb) + '">' + pct(M.pPj) + '</span>']].map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>').join('') +
       '</div><div class="pg-gs3">' + gauge(M.pDia, 'DIA', pCor(M.pDia, C.gOk, C.gAb)) + gauge(M.pAc, 'ACUMULADO', pCor(M.pAc, C.gOk, C.gAb)) + gauge(M.pPj, 'PROJEÇÃO', pCor(M.pPj, C.gOk, C.gAb)) + '</div></div>' +
@@ -524,7 +524,7 @@
     const R = calcula(), at = FILT.filter(x => F[x[0]]), n = el('filtrosN'); if (aqui() && n) { n.hidden = !at.length; n.textContent = at.length; }
     const ch = at.length ? '<div class="ct-fat"><span class="ct-fat-t">Filtros ativos:</span>' + at.map(x => '<button type="button" class="chipf ge-cx" data-pg="tira" data-v="' + x[0] + '" aria-label="Tirar o filtro ' + x[1] + '">' + x[1] + ': ' + esc(lst(x[0]).join(', ')) + '<span class="ge-x"> ✕</span></button>').join('') + '<button type="button" class="btn sm" data-pg="limpa">Limpar filtros</button></div>' : '';
         const corpo = !R.L.length ? '<div class="dcard"><p>' + (CAD && MET ? 'Nenhuma equipe com esses filtros em ' + mesTxt(F.mes) + '.' : 'Envie as bases em <b>Atualizar com o SIGA</b> (planilhas de produção, EQUIPES E FREQUÊNCIA, METAS e FERIADOS) para a produção aparecer.') + '</p></div>' : ({ res: x => window.CGB.painel ? window.CGB.painel(x) : pagPro(x), eqs: x => window.CGB.equipes(x), mon: pagMon, gra: pagGra, tab: pagTab, pai: x => window.CGB.destaques(x) })[pg.v](R);
-    sec.innerHTML = topo + abas(pg.id) + manut + (['res', 'eqs', 'pai', 'mon'].includes(pg.v) && pg.id !== ID + '-graf' ? '' : '<p class="ge-nt ge-sit" role="status">' + fontes() + '</p>' + faixaEscala(R) + ch + '<p class="pg-ctx">' + pl(R.L.length, 'equipe', 'equipes') + ' · data escolhida <b>' + dSem(R.D0) + '</b> · troque a data, a visão e os filtros no botão Filtros</p>') + corpo + (pg.v === 'pai' ? '<details class="dcard pg-conf"><summary>Conferência dos dados das planilhas</summary><p class="ge-nt">' + fontes() + '</p>' + pagPai(R) + apontamento(R) + conferencia(R) + '<p class="pg-mais"><a class="btn sm" href="#prod-goman">Tabela meta x real</a> <a class="btn sm" href="#prod-goman-tab">Grade equipe × dia</a> <a class="btn sm" href="#esc-equipes">Calendário das equipes</a></p></details>' : '');
+    sec.innerHTML = topo + abas(pg.id) + manut + (['res', 'eqs', 'pai', 'mon'].includes(pg.v) && pg.id !== ID + '-graf' ? '' : '<p class="ge-nt ge-sit" role="status">' + fontes() + '</p>' + faixaEscala(R) + ch + '<p class="pg-ctx">' + pl(R.L.length, 'equipe', 'equipes') + ' · data escolhida <b>' + dSem(R.D0) + '</b> · troque a data, a visão e os filtros no botão Filtros</p>') + (['res', 'eqs', 'pai', 'mon'].includes(pg.v) ? ch : '') + corpo + (pg.v === 'pai' ? '<details class="dcard pg-conf"><summary>Conferência dos dados das planilhas</summary><p class="ge-nt">' + fontes() + '</p>' + pagPai(R) + apontamento(R) + conferencia(R) + '<p class="pg-mais"><a class="btn sm" href="#prod-goman">Tabela meta x real</a> <a class="btn sm" href="#prod-goman-tab">Grade equipe × dia</a> <a class="btn sm" href="#esc-equipes">Calendário das equipes</a></p></details>' : '');
     pintaFil(R);
   }
   function pintaFil(R) {
@@ -535,6 +535,7 @@
     const sel = (id, t, v, ops) => '<div class="fld"><label for="' + id + '">' + t + '</label><select id="' + id + '">' + ops.map(([k, x]) => '<option value="' + esc(k) + '"' + (k === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>';
     fil.innerHTML = '<div class="grp">Período e visão</div><div class="fld"><label for="pg-mes">Mês</label><input type="month" id="pg-mes" value="' + F.mes + '"></div>' +
       sel('pg-dia', 'Data (dia, acumulado e projeção)', D0, D.map(d => [d, dSem(d)])) +
+      sel('pg-de', 'Período das equipes: a partir de', F.de || '', [['', 'Início do mês']].concat(D.map(d => [d, dSem(d)]))) +
       sel('pg-vis', 'Visão', F.vis, [['prev', 'PREVISTO (padrão do Power BI)'], ['real', 'REAL (meta só com X)']]) +
       sel('pg-esc', 'Meta pela escala', F.esc, [['sim', 'Sim · escala do Controle de Jornada'], ['nao', 'Não · igual ao Power BI']]) +
       '<div class="grp">Equipes</div>' +
@@ -549,13 +550,13 @@
     ct: v => { F.ct = v; desenha(); }, vg: v => { F.vg = v; desenha(); const b = sec.querySelector('[data-pg="vg"][data-v="' + v + '"]'); if (b) b.focus({ preventScroll: true }); },
     vt: v => { F.vt = v; desenha(); const b = sec.querySelector('[data-pg="vt"][data-v="' + v + '"]'); if (b) b.focus({ preventScroll: true }); },
     xlsx: () => baixar(), novo: () => carrega(true), denovo: () => carrega(false),
-    tira: k => { F[k] = ''; desenha(); }, limpa: () => { FILT.forEach(([k]) => { F[k] = ''; }); F.pmin = F.pmax = ''; desenha(); }
+    tira: k => { F[k] = ''; desenha(); }, limpa: () => { FILT.forEach(([k]) => { F[k] = ''; }); F.pmin = F.pmax = F.de = F.dia = ''; desenha(); }
   };
   sec.addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b && AC[b.dataset.pg]) AC[b.dataset.pg](b.dataset.v, b); });
   fil.addEventListener('change', e => {
     const t = e.target;
-    if (t.id === 'pg-mes') { if (/^\d{4}-\d{2}$/.test(t.value) && t.value !== F.mes) { F.mes = t.value; F.dia = ''; carrega(false); } return; }
-    const m = { 'pg-dia': 'dia', 'pg-vis': 'vis', 'pg-esc': 'esc', 'pg-med': 'med', 'pg-pmin': 'pmin', 'pg-pmax': 'pmax' }[t.id];
+    if (t.id === 'pg-mes') { if (/^\d{4}-\d{2}$/.test(t.value) && t.value !== F.mes) { F.mes = t.value; F.dia = ''; F.de = ''; carrega(false); } return; }
+    const m = { 'pg-de': 'de', 'pg-dia': 'dia', 'pg-vis': 'vis', 'pg-esc': 'esc', 'pg-med': 'med', 'pg-pmin': 'pmin', 'pg-pmax': 'pmax' }[t.id];
     if (m) { F[m] = String(t.value).replace(',', '.'); desenha(); return; }
     if (t.dataset.k) { const l = lst(t.dataset.k).filter(x => x !== t.value); if (t.checked) l.push(t.value); F[t.dataset.k] = l.join('|'); desenha(); }
   });
