@@ -1740,6 +1740,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     <div class="fld"><label>Contrato</label><div class="msel" id="p-ct" data-todos="Todos" data-nome="contrato(s)"></div></div>
     <div class="fld"><label>Base</label><div class="msel" id="p-base" data-todos="Todas" data-nome="base(s)"></div></div>
     <div class="fld"><label>Tipo de equipe</label><div class="msel" id="p-tipo" data-todos="Todos" data-nome="tipo(s)"></div></div>
+    <div class="fld"><label>Coordenador</label><div class="msel" id="p-coord" data-todos="Todos" data-nome="coordenador(es)"></div></div>
     <div class="fld"><label>Prefixo</label><div class="msel" id="p-rec" data-todos="Todas" data-nome="equipe(s)"></div></div>
 
     </div>
@@ -4490,7 +4491,7 @@ function msInit(el){
 function msSel(id){const st=$(id).msel;return st&&st.sel.size?st.sel:null}
 function msTxt(id){const s=msSel(id);return s?[...s].join(', '):''}
 document.addEventListener('click',()=>document.querySelectorAll('.msel-p').forEach(p=>p.hidden=true));document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.msel-p').forEach(p=>p.hidden=true)});
-['f-dia','f-base','f-ger','f-ct','f-est','f-tipo','p-ger','p-ct','p-base','p-tipo','p-rec','u-mes','a-ger','a-base','a-est','a-tipo','a-rec','i-ct','i-base','i-tipo','i-rec','q-base','q-tipo','x-base','x-tipo','t-sec','t-mun','t-ef','t-prefx','d-pri','d-tat','d-dist','d-tipo','d-ger','d-pep','d-mun','d-resp','u-base','u-tipo','u-coord','u-rec'].forEach(id=>msInit($(id)));
+['f-dia','f-base','f-ger','f-ct','f-est','f-tipo','p-ger','p-ct','p-base','p-tipo','p-coord','p-rec','u-mes','a-ger','a-base','a-est','a-tipo','a-rec','i-ct','i-base','i-tipo','i-rec','q-base','q-tipo','x-base','x-tipo','t-sec','t-mun','t-ef','t-prefx','d-pri','d-tat','d-dist','d-tipo','d-ger','d-pep','d-mun','d-resp','u-base','u-tipo','u-coord','u-rec'].forEach(id=>msInit($(id)));
 function opts(sel,vals,todos,lbl){
   if(sel.msel){sel.msel.setOpts(vals,lbl);return}
   const atual=sel.value;
@@ -6059,11 +6060,13 @@ function upsEscalaCad(escala){
   const P=(cfg&&cfg.prefixos)||{},rs=Object.keys(P).filter(k=>periodosPref(P[k]).length>1&&hierOk(k));
   if(!rs.length)return escala;
   const N=Math.max(400,...escala.map(c=>String(c.d||'').length)),ini=UCFG.escalaInicio,t0=Date.parse(ini+'T00:00:00Z'),dd=k=>new Date(t0+k*864e5),iso=x=>x.toISOString().slice(0,10),set=new Set(rs),DIAS=Array.from({length:N},(_,k)=>{const x=dd(k);return[iso(x),(x.getUTCDay()+6)%7]});
+  /* coordenador e supervisor continuam os da escala, mesmo quando a equipe tem mais de um período */
+  const resp={};for(const c of escala)if(set.has(c.rec)){const x=resp[c.rec]=resp[c.rec]||{coord:'',sup:''};if(c.coord)x.coord=c.coord;if(c.sup)x.sup=c.sup}
   const out=escala.filter(c=>!set.has(c.rec));
   for(const r of rs){const v=P[r];
     periodosPref(v).forEach((q,i)=>{const inf=estInfo(q.e)||{};let d='';const de=q.de||'',ate=q.ate||'9999-12-31';
       for(const[ds,wd]of DIAS){d+=(ds>=de&&ds<=ate&&(q.j||[])[wd]>0)?'1':'0'}
-      out.push({cod:'CAD-'+r+'-'+(i+1),rec:r,bc:siglaDeBase(v.b)||String(v.b||''),tipo:inf.u||'',sub:q.e||'',ger:v.g||'',sup:'',coord:'',tdias:'',treg:'PROD',d,ini:q.ini})})}
+      out.push({cod:'CAD-'+r+'-'+(i+1),rec:r,bc:siglaDeBase(v.b)||String(v.b||''),tipo:inf.u||'',sub:q.e||'',ger:v.g||'',sup:(resp[r]||{}).sup||'',coord:(resp[r]||{}).coord||'',tdias:'',treg:'PROD',d,ini:q.ini})})}
   return out}
 /* feriados municipais viram a regra por tipo e base da UPS (o plantão de todos os dias continua contando) */
 function ferUpsEf(){const o=Object.assign({},ferUps||{}),mun=(cfg&&cfg.mun)||{};for(const k in mun){const[b,d]=k.split('|'),sg=siglaDeBase(b);if(!sg)continue;for(const t of ['CR/RI','LGN','SDM','PLANTÃO'])o[d+'|'+t+'|'+sg]=mun[k]}return o}
@@ -6074,7 +6077,7 @@ function montarUPS(){
   for(const d in upsLocais)dias[d]=upsLocais[d];
   const escala=upsEscalaCad((escalaLocal||escalaDb||UCFG.escala).filter(c=>hierOk(c.rec)).map(upsCadOv));
   const diasF=hierDias(dias);
-  UR=UPSCalc.calcular(UCFG,escala,diasF,cfg.feriados,ferUpsEf());
+  UR=UPSCalc.calcular(UCFG,escala,diasF,cfg.feriados,ferUpsEf());atualizaTipos();
   /* nome único da equipe no dia (Cadastros); o processo da UPS (PLANTÃO, LGN…) fica só no cálculo */
   for(const l of UR.linhas){const t=classeEq(l.rec,l.data).t;if(t)l.tipo=t}
   for(const c of UR.cadastros){const i=estInfo(c.sub),t=(i&&i.t)||classeEq(c.rec).t;if(t)c.tipo=t}
@@ -6105,6 +6108,7 @@ function recOpts(id,vals,todos){const el=$(id);const cur=el.msel?el.msel.vals:[.
 function atualizaTipos(){try{
   if(typeof resumo!=='undefined'&&resumo&&resumo.length){recOpts('f-tipo',tiposLista(resumo.map(r=>r.rec)),'Todos');recOpts('f-ct',contrLista(resumo.map(r=>r.rec)),'Todos')}
   if(typeof PCFG!=='undefined'&&PCFG&&PCFG.prefixos)recOpts('p-tipo',tiposLista(PCFG.prefixos.map(p=>p[0])),'Todos');
+  if(typeof PCFG!=='undefined'&&PCFG&&PCFG.prefixos)recOpts('p-coord',[...new Set(PCFG.prefixos.map(p=>coordDe(p[0])))].sort((a,b)=>(a[0]==='(')-(b[0]==='(')||a.localeCompare(b,'pt-BR')),'Todos');
   if(typeof AR!=='undefined'&&AR&&AR.linhas)recOpts('a-tipo',tiposLista(AR.linhas.map(l=>l.rec)),'Todos');
   if(typeof IR!=='undefined'&&IR&&IR.linhas)recOpts('i-ct',contrLista(IR.linhas.map(l=>l.rec)),'Todos');
   if(typeof TM!=='undefined'&&TM&&TM.L)recOpts('q-tipo',tiposLista(TM.L.map(x=>x.rec)),'Todos');
@@ -7741,8 +7745,11 @@ async function gerarPrintUps(){
 let prdEscolheu=false;let PCFG=null,PHIST=null,prdDocs={},prdLocais={},PR=null,ordemPR={k:'ord',dir:1},ordemPV='rank',printAlvo=null;try{ordemPV=localStorage.getItem('prd.ordem')||'rank'}catch(e){}
 /* setor (gerência) do prefixo: o do cadastro único */
 const prdGer=k=>{const v=cfg&&cfg.prefixos&&cfg.prefixos[k];return (v&&v.g)||'(sem setor)'};
-const PF=['p-ger','p-ct','p-base','p-tipo','p-rec'];
-const PF_NOME={'p-ger':'Setor','p-ct':'Contrato','p-base':'Base','p-tipo':'Tipo de equipe','p-rec':'Prefixo'};
+const PF=['p-ger','p-ct','p-base','p-tipo','p-coord','p-rec'];
+const PF_NOME={'p-ger':'Setor','p-ct':'Contrato','p-base':'Base','p-tipo':'Tipo de equipe','p-coord':'Coordenador','p-rec':'Prefixo'};
+/* coordenador de cada equipe: o mesmo da escala usada na UPS */
+let _coU=null,_coM={};
+function coordDe(rec){if(typeof UR!=='undefined'&&UR&&_coU!==UR){_coU=UR;_coM={};for(const c of UR.cadastros||[]){const v=String(c.coord||'').trim().toUpperCase();if(v)_coM[c.rec]=v}}return _coM[rec]||'(sem coordenador)'}
 const brl=v=>(v<0?'-':'')+'R$ '+numBR(Math.abs(v),2,2);
 const brl0=v=>(v<0?'-':'')+'R$ '+numBR(Math.abs(v),undefined,0);
 const prdTxt=v=>v==null?'':(typeof v==='number'&&Number.isInteger(v)?String(v):String(v));
@@ -7956,8 +7963,8 @@ const prdCls=p=>p>=1?'ok':p>=.85?'par':'mal';
 function renderPrd(){
   if(!PR)return;const d=$('p-dia').value||PR.ult,inf=PR.info[d]||{};
   prdModoUI();const DIAS=prdPeriodo(),per=DIAS.length>1,perTx=per?dataBR(DIAS[0])+' a '+dataBR(DIAS[DIAS.length-1])+' · '+DIAS.length+' dias com produção':dataBR(d);
-  {const b0=msSel('p-base'),t0=msSel('p-tipo'),c0=msSel('p-ct'),g0=msSel('p-ger'),C0=PCFG.ct||{};recOpts('p-rec',PCFG.prefixos.filter(p=>(!g0||g0.has(prdGer(p[0])))&&(!b0||b0.has(p[1]))&&(!t0||t0.has(tipoDe(p[0])))&&(!c0||c0.has(String(C0[p[0]]||'(sem contrato)')))).map(p=>p[0]).sort(),'Todas')}
-  const fb=msSel('p-base'),fe=null,fs=null,fc=msSel('p-ct'),fRec=msSel('p-rec'),fTp=msSel('p-tipo'),fG=msSel('p-ger'),CTM=PCFG.ct||{};
+  {const b0=msSel('p-base'),t0=msSel('p-tipo'),c0=msSel('p-ct'),g0=msSel('p-ger'),o0=msSel('p-coord'),C0=PCFG.ct||{};recOpts('p-rec',PCFG.prefixos.filter(p=>(!g0||g0.has(prdGer(p[0])))&&(!b0||b0.has(p[1]))&&(!t0||t0.has(tipoDe(p[0])))&&(!c0||c0.has(String(C0[p[0]]||'(sem contrato)')))&&(!o0||o0.has(coordDe(p[0])))).map(p=>p[0]).sort(),'Todas')}
+  const fb=msSel('p-base'),fe=null,fs=null,fc=msSel('p-ct'),fRec=msSel('p-rec'),fTp=msSel('p-tipo'),fG=msSel('p-ger'),fCo=msSel('p-coord'),CTM=PCFG.ct||{};
   const at=PF.filter(id=>$(id).value).map(id=>{const v=$(id).value,n=$(id).msel.sel.size;return [id,PF_NOME[id],n>3?n+' selecionadas':v]});
   const chips=at.map(c=>'<span class="chipf"><small>'+c[1]+'</small>'+esc(c[2])+'<button type="button" data-tirap="'+c[0]+'" aria-label="Remover filtro">✕</button></span>').join('');
   document.querySelectorAll('.ativosP').forEach(x=>{x.innerHTML=chips;x.hidden=!at.length;x.querySelectorAll('[data-tirap]').forEach(b=>b.onclick=()=>{$(b.dataset.tirap).value='';$(b.dataset.tirap).classList.remove('on');renderPrd()})});
@@ -7967,7 +7974,7 @@ function renderPrd(){
   const aoVivo=!per&&!!(em&&emIso===d&&inf.ultFim&&inf.ultFim[0]===d),agora=aoVivo?inf.ultFim[1]:null;
   document.querySelectorAll('.pbarSub').forEach(x=>x.innerHTML=per?'<b>Acumulado</b> · '+perTx:semana(d).replace(/^./,c=>c.toUpperCase())+', <b>'+dataBR(d)+'</b>'+(em?' · arquivo enviado em '+em.toLocaleDateString('pt-BR')+' às <b>'+em.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</b>':' · '+esc(inf.fonte||''))+(inf.local?' · <span class="pl-loc">ainda não salvo na base</span>':''));
   const sit=x=>x.real===0?'Sem produção':x.real>=x.meta?'Acima da meta':'Abaixo da meta';
-  const L=prdLinhasPer(DIAS).filter(x=>(!fG||fG.has(prdGer(x.pre)))&&(!fb||fb.has(x.base))&&(!fe||fe.has(x.est))&&(!fs||fs.has(sit(x)))&&(!fc||fc.has(String(CTM[x.pre]||'(sem contrato)')))&&(!fRec||fRec.has(x.pre))&&(!fTp||fTp.has(tipoDe(x.pre))));
+  const L=prdLinhasPer(DIAS).filter(x=>(!fG||fG.has(prdGer(x.pre)))&&(!fb||fb.has(x.base))&&(!fe||fe.has(x.est))&&(!fs||fs.has(sit(x)))&&(!fc||fc.has(String(CTM[x.pre]||'(sem contrato)')))&&(!fRec||fRec.has(x.pre))&&(!fTp||fTp.has(tipoDe(x.pre)))&&(!fCo||fCo.has(coordDe(x.pre))));
   const meta=L.reduce((s,x)=>s+x.meta,0),real=L.reduce((s,x)=>s+x.real,0),dif=real-meta,pc=meta?real/meta:0,Lm=L.filter(x=>x.meta>0),acima=Lm.filter(x=>x.real>=x.meta).length,sem=Lm.filter(x=>x.real===0).length,nAt=L.reduce((s,x)=>s+x.n,0);
   const hs=new Array(24).fill(0);for(const x of L)if(x.h)x.h.forEach((v,i)=>hs[i]+=v);
   const perf=per?null:prdPerfil(d),fr=t=>{if(!perf)return null;const h=Math.floor(t/60),m=t%60,a=h?perf[h-1]:0;return a+(perf[h]-a)*m/60};
