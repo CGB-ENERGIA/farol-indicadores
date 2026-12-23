@@ -322,19 +322,15 @@
 
   /* ---------- página 1: Monitoramento de Produção ---------- */
   const abertos = new Set();
-  let visao = 'ac';
   document.addEventListener('click', ev => {
-    const v = ev.target.closest && ev.target.closest('#prdGPag [data-vis]'); if (v) { visao = v.dataset.vis; window.CGB.desenha(); return; }
     const b = ev.target.closest && ev.target.closest('#prdGPag [data-mais]'); if (!b) return;
     const g = b.dataset.mais, ab = !abertos.has(g); abertos[ab ? 'add' : 'delete'](g); b.setAttribute('aria-expanded', ab); b.querySelector('i').textContent = ab ? '−' : '+';
-    b.closest('.pg-lista').querySelectorAll('[data-g]').forEach(tr => { if (tr.dataset.g === g) tr.hidden = !ab; });
+    b.closest('table').querySelectorAll('tr[data-g]').forEach(tr => { if (tr.dataset.g === g) tr.hidden = !ab; });
   });
   function pagMon(R) {
     const M = R.M, D0 = R.D0, ini = M.ini, dus = R.D.filter(d => d <= D0).reduce((a, d) => a + duCal(d), 0), duM = R.D.reduce((a, d) => a + duCal(d), 0);
-    /* uma medida de cada vez: nome, barra contra a meta e o percentual */
-    const K = { dia: ['mDia', 'rDia', 'pDia'], ac: ['mAc', 'rAc', 'pAc'], pj: ['mPj', 'rPj', 'pPj'] }[visao];
-    const linha = (nome, ls, cls, extra) => { const m = medidas(ls, D0), meta = m[K[0]], re = m[K[1]], v = m[K[2]], t = !meta ? 'sm' : v >= 0.99999 ? 'ok' : v >= 0.9 ? 'at' : 'ab';
-      return '<div class="pg-lin ' + (cls || '') + '"' + (extra ? extra.tr || '' : '') + '><span>' + (extra && extra.th ? extra.th : esc(nome)) + '</span><i class="pg-br" aria-hidden="true"><em class="' + t + '" style="width:' + (meta ? Math.min(100, Math.max(0, v) / 1.3 * 100) : 0).toFixed(1) + '%"></em><u></u></i><b class="pg-pc ' + t + '">' + (meta ? (v < 0.99999 ? '▼ ' : '▲ ') + pct(v) : 'sem meta') + '</b><small>' + mil(re) + ' de ' + mil(meta) + '</small></div>'; };
+        const linha = (nome, ls, cls, extra) => { const m = medidas(ls, D0), td = (v, g) => '<td class="n' + (g ? ' pg-g1' : '') + '">' + brl(v) + '</td>', tp = (p, meta) => !meta ? '<td class="n">—</td>' : '<td class="n"><b class="pg-et ' + (p >= 0.99999 ? 'ok' : p >= 0.9 ? 'at' : 'ab') + '">' + (p < 0.99999 ? '▼ ' : '▲ ') + pct(p) + '</b></td>';
+      return '<tr' + (cls ? ' class="' + cls + '"' : '') + (extra ? extra.tr || '' : '') + '><th scope="row">' + (extra && extra.th ? extra.th : esc(nome)) + '</th>' + td(m.mDia, 1) + td(m.rDia) + tp(m.pDia, m.mDia) + td(m.mAc, 1) + td(m.rAc) + tp(m.pAc, m.mAc) + td(m.mPj, 1) + td(m.rPj) + tp(m.pPj, m.mPj) + '</tr>'; };
     /* cada tipo abre as equipes que o compõem */
     if (window.CGB.usa) window.CGB.usa(R);
     const tipo = (a, t, ls) => { const g = a + '|' + t, ab = abertos.has(g), es = ls.filter(l => l.ds.some(x => x.m > 0 || x.r > 0)).sort((x, y) => x.q.r.localeCompare(y.q.r));
@@ -342,17 +338,16 @@
         es.map(l => { const n = l.q.r.replace(/^MA-/, ''); return linha(n, [l], 'pg-eqr', { tr: ' data-g="' + esc(g) + '"' + (ab ? '' : ' hidden'), th: '<button type="button" class="pg-eqb" data-eq="' + esc(l.q.r) + '">' + esc(n) + '</button>' }); }).join(''); };
     /* painel de comando: a resposta primeiro, os três medidores logo abaixo */
     const ok = M.pPj >= 0.99999, falta = Math.max(0, M.mPj - M.rAc), feito = M.mPj ? M.rAc / M.mPj : 0;
-    const med = (p, nome, re, meta) => '<div class="pg-md">' + gauge(p, nome, pCor(p, C.gOk, C.gAb)) + '<p><b>' + mil(re) + '</b> de ' + mil(meta) + '</p></div>';
-    return '<section class="pg-cmd"><p class="pg-cmd-q">Posição em ' + dSem(D0) + ' · ' + num(dus) + ' de ' + num(duM) + ' dias úteis · ' + num(+D0.slice(8)) + ' de ' + num(R.D.length) + ' dias corridos</p>' +
+    const med = (p, nome, re, meta) => '<div class="pg-md' + (p >= 0.99999 ? '' : p >= 0.9 ? ' at' : ' ab') + '">' + gauge(p, nome, pCor(p, C.gOk, C.gAb)) + '<p><b>' + mil(re) + '</b> de ' + mil(meta) + '</p></div>';
+    return '<section class="pg-cmd' + (ok ? '' : ' ab') + '"><p class="pg-cmd-q">Posição em ' + dSem(D0) + ' · ' + num(dus) + ' de ' + num(duM) + ' dias úteis · ' + num(+D0.slice(8)) + ' de ' + num(R.D.length) + ' dias corridos</p>' +
       '<div class="pg-cmd-v"><div><small>Meta do mês</small><b>' + mil(M.mPj) + '</b></div><div><small>Projetado no ritmo atual</small><b>' + mil(M.rPj) + '</b></div></div>' +
       '<small>Ritmo</small><strong>' + pct(M.pPj) + '</strong><span class="pg-cmd-s ' + (ok ? 'ok' : 'ab') + '">' + (ok ? '▲ na meta' : '▼ abaixo da meta') + '</span>' +
       '<i class="pg-cmd-b" role="img" aria-label="' + pct(feito) + ' da meta do mês feita"><em style="width:' + Math.min(100, feito * 100).toFixed(1) + '%"></em></i>' +
       '<p>' + pct(feito) + ' do mês feito · ' + (falta ? 'faltam ' + mil(falta) : 'meta do mês alcançada') + '</p></section>' +
       '<div class="pg-gs3">' + med(M.pDia, 'DIA', M.rDia, M.mDia) + med(M.pAc, 'ACUMULADO', M.rAc, M.mAc) + med(M.pPj, 'PROJEÇÃO', M.rPj, M.mPj) + '</div>' +
       '<div class="pc">' + titulo('Monitoramento de produção das equipes', 'Dia = ' + dSem(D0) + ' · acumulado de ' + dSem(ini) + ' até ' + dSem(D0) + ' · projeção para o mês inteiro') +
-      '<div class="pg-vis" role="group" aria-label="O que comparar">' + [['dia', 'Dia'], ['ac', 'Acumulado'], ['pj', 'Projeção']].map(([k, t]) => '<button type="button" data-vis="' + k + '" aria-pressed="' + (visao === k) + '">' + t + '</button>').join('') + '</div>' +
-      '<div class="pg-lista">' +
-      AREAS.map(a => { const da = R.L.filter(l => l.q.ar === a); if (!da.length) return ''; const tp = [...new Set(da.map(l => l.q.te))].sort(); return linha(AREA_NM[a], da, 'pg-ar') + tp.map(t => tipo(a, t, da.filter(l => l.q.te === t))).join(''); }).join('') + linha('Total CGB', R.L, 'pg-tt') + '</div><p class="cg-lg">Risco na barra = 100% da meta. Toque no + para ver as equipes e no prefixo para abrir a ficha.</p></div>';
+      '<div class="tw"><table class="pg-t1"><thead><tr class="pg-gr"><th scope="col" rowspan="2">Tipo de equipe</th><th scope="colgroup" colspan="3">Dia</th><th scope="colgroup" colspan="3">Acumulado</th><th scope="colgroup" colspan="3">Projeção</th></tr><tr class="pg-sb"><th scope="col" class="n pg-g1">Meta</th><th scope="col" class="n">Real</th><th scope="col" class="n">%</th><th scope="col" class="n pg-g1">Meta</th><th scope="col" class="n">Real</th><th scope="col" class="n">%</th><th scope="col" class="n pg-g1">Meta</th><th scope="col" class="n">Real</th><th scope="col" class="n">%</th></tr></thead><tbody>' +
+      AREAS.map(a => { const da = R.L.filter(l => l.q.ar === a); if (!da.length) return ''; const tp = [...new Set(da.map(l => l.q.te))].sort(); return linha(AREA_NM[a], da, 'pg-ar') + tp.map(t => tipo(a, t, da.filter(l => l.q.te === t))).join(''); }).join('') + linha('Total CGB', R.L, 'pg-tt') + '</tbody></table></div></div>';
   }
 
   /* ---------- Produtividade: o que está na meta, onde está o desvio e o que cobrar ---------- */
@@ -702,12 +697,12 @@
 #prdGPag .pg-md{display:grid;align-content:start;border:1px solid var(--line);border-radius:18px;background:var(--surface);padding-bottom:10px;min-width:0}#prdGPag .pg-md .pg-ga{border:0;background:none}#prdGPag .pg-md p{margin:0;text-align:center;font-size:12.5px;color:var(--muted)}#prdGPag .pg-md p b{display:inline-block;color:var(--fg)}
 #prdGPag .pg-t1 tr[hidden]{display:none!important}#prdGPag .pg-mais{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}#prdGPag .pg-mais i{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:7px;background:#6a1224;color:#fff;font-style:normal;font-weight:800;font-size:15px;line-height:1}#prdGPag .pg-mais small{font-weight:600;font-size:11px;color:var(--muted)}
 #prdGPag .pg-t1 tr.pg-eqr>*{background:color-mix(in srgb,#2a78d6 7%,var(--surface));font-weight:500}#prdGPag .pg-t1 tr.pg-eqr th{padding-left:36px}#prdGPag .pg-eqb{padding:0;border:0;background:none;color:inherit;font:700 12px/1.6 inherit;text-decoration:underline;cursor:pointer}
-#prdGPag .pg-vis{display:flex;justify-content:center;gap:4px;width:max-content;max-width:100%;margin:0 auto;padding:5px;border:1px solid var(--line);border-radius:99px;background:var(--surface)}#prdGPag .pg-vis button{min-height:40px;padding:0 20px;border:0;border-radius:99px;background:none;color:var(--muted);font:800 13.5px/1 inherit;cursor:pointer}#prdGPag .pg-vis button[aria-pressed=true]{background:linear-gradient(135deg,#c8102e,#6a1224);color:#fff}
-#prdGPag .pg-lista{display:grid}#prdGPag .pg-lin{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 108px;grid-template-areas:"nm br pc" "nm vl pc";gap:3px 14px;align-items:center;padding:9px 10px;border-top:1px solid var(--line)}#prdGPag .pg-lin[hidden]{display:none}#prdGPag .pg-lin>span{grid-area:nm;font-weight:700;font-size:13px;min-width:0}#prdGPag .pg-lin>small{grid-area:vl;font-size:11.5px;color:var(--muted)}
-#prdGPag .pg-br{grid-area:br;position:relative;display:block;height:12px;border-radius:99px;background:color-mix(in srgb,var(--muted) 18%,transparent)}#prdGPag .pg-br em{display:block;height:100%;border-radius:99px}#prdGPag .pg-br u{position:absolute;left:76.9%;top:-3px;width:2px;height:18px;background:var(--fg)}#prdGPag .pg-br .ok{background:#10a44c}#prdGPag .pg-br .at{background:#e8a000}#prdGPag .pg-br .ab{background:#e0143c}
-#prdGPag .pg-pc{grid-area:pc;justify-self:end;padding:4px 10px;border-radius:99px;color:#fff;font-size:12.5px;white-space:nowrap}#prdGPag .pg-pc.ok{background:#0f7a3d}#prdGPag .pg-pc.at{background:#8a5200}#prdGPag .pg-pc.ab{background:#c0102f}#prdGPag .pg-pc.sm{background:#6b6366}
-#prdGPag .pg-lin.pg-ar{margin-top:10px;border:0;border-radius:12px;background:color-mix(in srgb,#6a1224 12%,var(--surface))}#prdGPag .pg-lin.pg-ar>span{font-size:15px;font-weight:800}#prdGPag .pg-lin.pg-tt{margin-top:10px;border:2px solid #6a1224;border-radius:12px}#prdGPag .pg-lin.pg-eqr{background:color-mix(in srgb,#2a78d6 7%,var(--surface));padding-left:36px}
-@media(max-width:620px){#prdGPag .pg-lin{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm pc" "br br" "vl vl";gap:6px 8px}}
+#prdGPag table.cardz td{white-space:nowrap}#prdGPag .tw:has(.pg-t1){border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 10px 28px -20px rgba(106,18,36,.6)}
+#prdGPag .pg-t1 thead th{position:static;border:0}#prdGPag .pg-t1 .pg-gr th{text-align:center;font-size:13px;letter-spacing:.08em;text-transform:uppercase;background:#6a1224}#prdGPag .pg-t1 .pg-gr th:first-child{text-align:left}#prdGPag .pg-t1 .pg-gr th:nth-child(3){background:#8a1630}#prdGPag .pg-t1 .pg-sb th{text-align:right;background:#4d0d1a;font-weight:600;opacity:1}
+#prdGPag .pg-t1 td,#prdGPag .pg-t1 tbody th{padding:10px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}#prdGPag .pg-t1 .pg-g1{border-left:2px solid var(--line)}#prdGPag .pg-t1 tbody tr:hover>*{background:color-mix(in srgb,#c8102e 7%,var(--surface))}
+#prdGPag .pg-et{display:inline-block;min-width:74px;padding:4px 9px;border-radius:99px;color:#fff;text-align:center;font-size:12px}#prdGPag .pg-et.ok{background:#0f7a3d}#prdGPag .pg-et.at{background:#8a5200}#prdGPag .pg-et.ab{background:#c0102f}
+#prdGPag .pg-cmd,#prdGPag .pg-md{position:relative;overflow:hidden;border-radius:8px 38px 10px 38px}#prdGPag .pg-cmd{padding-bottom:22px}#prdGPag .pg-md{border-radius:6px 30px 8px 30px;padding-bottom:16px}
+#prdGPag .pg-cmd::after,#prdGPag .pg-md::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--c,#3ddc7a)}#prdGPag .pg-md{--c:#10a44c}#prdGPag .pg-md.ab{--c:#e0143c}#prdGPag .pg-md.at{--c:#e8a000}#prdGPag .pg-cmd.ab{--c:#ff5c7a}
 nav.pg-nav.pg-nav.pg-nav{display:flex;flex-wrap:nowrap;gap:4px;width:max-content!important;max-width:100%;margin-inline:auto;justify-self:center;align-self:center;overflow-x:auto;padding:5px;border:1px solid var(--line);border-radius:99px;background:var(--surface);box-shadow:0 8px 24px -14px rgba(106,18,36,.55)}
 nav.pg-nav a{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 24px;border-radius:99px;white-space:nowrap;font-weight:800;font-size:13.5px;text-decoration:none;color:var(--muted);transition:background .2s,color .2s,box-shadow .2s}
 nav.pg-nav a:hover{color:var(--fg);background:color-mix(in srgb,#c8102e 10%,transparent)}nav.pg-nav a:focus-visible{outline:2px solid #0a7cff;outline-offset:-2px}
