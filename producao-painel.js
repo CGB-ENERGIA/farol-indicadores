@@ -51,18 +51,12 @@
   const cartoesArea = E => AREAS.map(ar => { const Ea = E.filter(e => e.q.ar === ar), t = agrupa(Ea, e => ar)[0]; if (!t) return '';
     const fr = agrupa(Ea, e => e.q.te).sort((a, b) => b.mm - a.mm);
     return '<section class="cg-bx cg-2 cg-area"><h4>' + AREA_NM[ar] + ' ' + sinal(div(t.re, t.m)) + '</h4><small><b>' + mil(t.re) + '</b> de ' + mil(t.m) + ' até o dia · meta do mês ' + mil(t.mm) + ' · falta ' + mil(Math.max(0, t.mm - t.re)) + ' · ' + t.ok + ' de ' + t.n + ' equipes na meta</small>' +
-      fr.map(g => bala(esc(g.k), div(g.re, g.m), (FRENTE[g.k] ? FRENTE[g.k] + ' · ' : '') + mil(g.re) + ' de ' + mil(g.m) + ' · ' + g.ok + ' de ' + g.n + ' equipes na meta') + quem(Ea.filter(e => e.q.te === g.k && e.m > 0))).join('') + '</section>'; }).join('');
+      fr.map(g => bala(esc(g.k), div(g.re, g.m), (FRENTE[g.k] ? FRENTE[g.k] + ' · ' : '') + mil(g.re) + ' de ' + mil(g.m) + ' · ' + g.ok + ' de ' + g.n + ' equipes na meta' + (Ea.filter(e => e.q.te === g.k).every(e => e.q.tp === 'DISP') ? ' · <b>disponibilidade: meta menos faltas, não é produção medida</b>' : '')) + quem(Ea.filter(e => e.q.te === g.k && e.m > 0))).join('') + '</section>'; }).join('');
 
   /* ---------- gráficos que respondem perguntas diferentes ---------- */
-  const PAL = ['#f0133c', '#ff9500', '#0a7cff'];
+  const PAL = ['#0a7cff', '#8b3ff0', '#00b3c4'];
   const svg = (W, H, s, aria, min) => '<div class="cg-svg"><svg viewBox="0 0 ' + W + ' ' + H + '" style="min-width:' + (min || 520) + 'px" role="img" aria-label="' + esc(aria) + '">' + s + '</svg></div>';
   const txt = (x, y, t, cls, anc) => '<text x="' + x + '" y="' + y + '" class="' + (cls || 'cg-ex') + '"' + (anc ? ' style="text-anchor:' + anc + '"' : '') + '>' + esc(t) + '</text>';
-  /* rosca: de onde vem o dinheiro */
-  function rosca(gs) {
-    const tot = soma(gs, 're'); if (!tot) return '<p class="cg-vz">Sem produção.</p>'; let a = 0;
-    const arco = gs.map((g, i) => { const f = g.re / tot, s = '<circle r="70" cx="100" cy="100" fill="none" stroke="' + PAL[i % 3] + '" stroke-width="34" pathLength="100" stroke-dasharray="' + (f * 100).toFixed(2) + ' 100" stroke-dashoffset="' + (-a * 100).toFixed(2) + '" transform="rotate(-90 100 100)"><title>' + esc(AREA_NM[g.k] + ': ' + brl(g.re)) + '</title></circle>'; a += f; return s; }).join('');
-    return '<div class="cg-rosca"><svg viewBox="0 0 200 200" role="img" aria-label="Participação de cada área">' + arco + txt(100, 98, mil(tot), 'cg-ct') + txt(100, 116, 'realizado') + '</svg><ul>' + gs.map((g, i) => '<li><i style="background:' + PAL[i % 3] + '"></i><b>' + AREA_NM[g.k] + '</b> ' + pct1(g.re / tot) + '<small>' + mil(g.re) + '</small></li>').join('') + '</ul></div>';
-  }
   /* cascata: o que levou da meta ao realizado */
   function cascata(gs) {
     const ls = gs.map(g => [g.k, g.re - g.m]).filter(l => Math.abs(l[1]) >= .5).sort((a, b) => b[1] - a[1]), zerados = gs.filter(g => Math.abs(g.re - g.m) < .5).map(g => g.k);
@@ -70,11 +64,11 @@
     const neg = Math.max(0, ...ls.map(l => -l[1])), pos = Math.max(0, ...ls.map(l => l[1])), sob = gs.reduce((a, g) => a + g.re - g.m, 0);
     return '<p class="cg-lg"><b>No total, ' + (sob >= 0 ? 'sobrou ' : 'faltou ') + mil(Math.abs(sob)) + ' em relação à meta até o dia.</b></p><div class="cg-sf" style="--n:' + Math.max(neg, pos * .02).toFixed(0) + 'fr;--p:' + Math.max(pos, neg * .02).toFixed(0) + 'fr">' + ls.map(l => { const up = l[1] > 0, w = (Math.abs(l[1]) / (up ? Math.max(pos, neg * .02) : Math.max(neg, pos * .02)) * 100).toFixed(1); return '<div><span>' + esc(l[0]) + '</span><i>' + (up ? '' : '<em style="width:' + w + '%;background:' + COR.ab + '"></em>') + '</i><i>' + (up ? '<em style="width:' + w + '%;background:' + COR.ok + '"></em>' : '') + '</i><b>' + (up ? '+' : '−') + rs(Math.abs(l[1])) + '</b></div>'; }).join('') + '</div>' + (zerados.length ? '<p class="cg-lg">Exatamente na meta: ' + esc(zerados.join(', ')) + '.</p>' : '');
   }
-  /* halteres: antes e agora, média por dia útil */
-  function halteres(linhas, na, nb) {
+  /* ritmo: quanto a média por dia útil mudou, do maior ganho à maior perda */
+  function mudanca(linhas, na, nb) {
     if (!linhas.length) return '<p class="cg-vz">Falta o mês anterior.</p>';
-    const W = 760, H = 34 * linhas.length + 24, mx = Math.max(...linhas.flatMap(l => [l[1], l[2]])) * 1.05, x = v => 170 + v / mx * 430;
-    return svg(W, H, linhas.map((l, i) => { const y = 20 + i * 34, up = l[2] >= l[1]; return '<g><title>' + esc(l[0] + ': ' + brl(l[1]) + ' → ' + brl(l[2]) + ' por dia útil') + '</title>' + txt(160, y + 4, l[0], 'cg-ex', 'end') + '<line x1="' + x(l[1]) + '" x2="' + x(l[2]) + '" y1="' + y + '" y2="' + y + '" stroke="' + (up ? COR.ok : COR.ab) + '" stroke-width="4"/><circle cx="' + x(l[1]) + '" cy="' + y + '" r="6" fill="#8a7f82"/><circle cx="' + x(l[2]) + '" cy="' + y + '" r="7" fill="' + (up ? COR.ok : COR.ab) + '"/>' + txt(612, y + 4, rs(l[1]) + ' → ' + rs(l[2]), 'cg-ex', 'start') + '</g>'; }).join(''), 'Média por dia útil, mês anterior e atual') + '<p class="cg-lg"><span><i style="background:#8a7f82"></i>' + na + '</span><span><i style="background:' + COR.ok + '"></i>' + nb + ' (subiu)</span><span><i style="background:' + COR.ab + '"></i>' + nb + ' (caiu)</span></p>';
+    const ls = linhas.map(l => [l[0], l[1], l[2], l[2] - l[1]]).sort((a, b) => b[3] - a[3]), mx = Math.max(1, ...ls.map(l => Math.abs(l[3])));
+    return '<div class="cg-sf cg-rt" style="--n:1fr;--p:1fr">' + ls.map(l => { const up = l[3] >= 0, w = (Math.abs(l[3]) / mx * 100).toFixed(1), barra = '<em style="width:' + w + '%;background:' + (up ? COR.ok : COR.ab) + '"></em>'; return '<div title="' + esc(l[0] + ': ' + brl(l[1]) + ' → ' + brl(l[2]) + ' por dia útil') + '"><span>' + esc(l[0]) + '<small>' + rs(l[1]) + ' → ' + rs(l[2]) + '</small></span><i>' + (up ? '' : barra) + '</i><i>' + (up ? barra : '') + '</i><b class="cg-' + (up ? 'ok' : 'ab') + '">' + (up ? '▲ +' : '▼ −') + rs(Math.abs(l[3])) + '</b></div>'; }).join('') + '</div><p class="cg-lg">Média por dia útil: ' + na + ' → ' + nb + '. Verde = passou a produzir mais por dia; vermelho = menos.</p>';
   }
   /* pontos: constância x resultado, com quadrantes */
   function pontos(es) {
@@ -104,7 +98,7 @@
     const tipos = [...new Set(L.map(l => l.q.te))].sort();
     return '<div class="cg-minis">' + tipos.map(t => { const v = dias.map(d => { let m = 0, r = 0; for (const l of L) if (l.q.te === t) for (const x of l.ds) if (x.d === d) { m += x.m; r += x.r; } return [m, r, d]; }).filter(z => z[0] > 0 && ![0, 6].includes(new Date(z[2] + 'T12:00:00Z').getUTCDay())); if (v.length < 2) return '';
       const x = i => 4 + i / (v.length - 1) * 192, y = q => 6 + 58 * (1 - Math.max(.4, Math.min(1.6, q)) / 1.2 + .4 / 1.2), tm = v.reduce((a, z) => a + z[0], 0), tr = v.reduce((a, z) => a + z[1], 0), u = v[v.length - 1];
-      return '<figure><figcaption><b>' + esc(t) + '</b>' + '<b>' + rs(tr) + '</b></figcaption><figcaption>' + '<b>' + rs(tr) + '</b></figcaption><figcaption>' + sinal(tr / tm) + '</figcaption><svg viewBox="0 0 200 70" role="img" aria-label="' + esc(t + ', por dia útil') + '"><line class="cg-meta" x1="4" x2="196" y1="' + y(1) + '" y2="' + y(1) + '"/><path d="' + v.map((z, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(z[1] / z[0]).toFixed(1)).join('') + '" fill="none" stroke="' + COR[tom(tr / tm)] + '" stroke-width="2.5"/><circle cx="196" cy="' + y(u[1] / u[0]) + '" r="3.5" fill="' + COR[tom(u[1] / u[0])] + '"/></svg></figure>'; }).join('') + '</div><p class="cg-lg">Linha = % da meta em cada dia útil · tracejado = 100%.</p>';
+      return '<figure><figcaption><b>' + esc(t) + '</b><b>' + rs(tr) + '</b></figcaption><figcaption>' + sinal(tr / tm) + '<small>dia ' + dm(v[0][2]) + ' a ' + dm(u[2]) + '</small></figcaption><svg viewBox="0 0 200 70" role="img" aria-label="' + esc(t + ', por dia útil') + '"><line class="cg-meta" x1="4" x2="196" y1="' + y(1) + '" y2="' + y(1) + '"/><path d="' + v.map((z, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(z[1] / z[0]).toFixed(1)).join('') + '" fill="none" stroke="' + COR[tom(tr / tm)] + '" stroke-width="2.5"/><circle cx="196" cy="' + y(u[1] / u[0]) + '" r="3.5" fill="' + COR[tom(u[1] / u[0])] + '"/></svg></figure>'; }).join('') + '</div><p class="cg-lg">Linha = % da meta em cada dia útil · tracejado = 100%.</p>';
   }
 
   /* ---------- estilo shadcn: área empilhada, meia-lua e radar ---------- */
@@ -128,7 +122,7 @@
   function radar(E) {
     const gs = agrupa(E, e => e.q.b).sort((a, b) => b.re / b.m - a.re / a.m); if (!gs.length) return '<p class="cg-vz">Sem bases.</p>';
     const mx = Math.max(1.2, ...gs.map(g => g.re / g.m));
-    return '<div class="cg-bs">' + gs.map(g => { const q = g.re / g.m; return '<div class="cg-hv2" data-tip="' + esc(g.k + '|' + brl(g.re) + ' de ' + brl(g.m) + '|' + pct1(q) + ' da meta') + '"><b>' + esc(g.k) + '</b><i><em style="width:' + (q / mx * 100).toFixed(1) + '%;background:' + COR[tom(q)] + '"></em><u style="left:' + (100 / mx).toFixed(1) + '%"></u></i><span><b>' + pct1(q) + '</b><small>' + rs(g.re) + '</small></span></div>'; }).join('') + '</div><p class="cg-lg">Traço = 100% da meta. Da melhor base para a mais fraca.</p>';
+    return '<div class="cg-bs">' + gs.map(g => { const q = g.re / g.m; return '<div class="cg-hv2" data-fil="base" data-v="' + esc(g.k) + '" role="button" tabindex="0" data-tip="' + esc(g.k + '|' + brl(g.re) + ' de ' + brl(g.m) + '|' + pct1(q) + ' da meta') + '"><b>' + esc(g.k) + '</b><i><em style="width:' + (q / mx * 100).toFixed(1) + '%;background:' + COR[tom(q)] + '"></em><u style="left:' + (100 / mx).toFixed(1) + '%"></u></i><span><b>' + pct1(q) + '</b><small>' + rs(g.re) + '</small></span></div>'; }).join('') + '</div><p class="cg-lg">Traço = 100% da meta. Da melhor base para a mais fraca.</p>';
   }
 
   /* ---------- painéis visuais ---------- */
@@ -152,7 +146,7 @@
   function calendario(D, D0, porDia) {
     const ini = new Date(D[0] + 'T12:00:00Z').getUTCDay(), vazios = (ini + 6) % 7;
     return '<div class="cg-cal">' + ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(d => '<b>' + d + '</b>').join('') + '<i></i>'.repeat(vazios) + D.map((d, i) => { const [m, r] = porDia[i], passou = d <= D0, q = m ? r / m : null;
-      return '<div class="cg-dia' + (passou ? '' : ' cg-fut') + '"' + (passou && q != null ? ' style="background:' + calor(q) + ';color:' + (q >= .9 && q < 1 ? '#1d1416' : '#fff') + '"' : '') + ' title="' + esc(dSem(d) + (passou ? ' · ' + brl(r) + ' de ' + brl(m) : ' · meta ' + brl(m))) + '"><em>' + d.slice(8) + '</em><strong>' + (passou ? (r ? rs(r) : '–') : (m ? rs(m) : '–')) + '</strong><small>' + (passou ? (q != null ? Math.round(q * 100) + '%' : 'sem meta') : 'meta') + '</small></div>'; }).join('') + '</div><p class="cg-lg">Colorido = dias já contados (cor = % da meta do dia) · apagado = meta que ainda vem. Sábado e domingo sem meta mostram o valor feito.</p>';
+      return '<div class="cg-dia' + (passou ? '' : ' cg-fut') + '"' + (passou && q != null ? ' style="background:' + calor(q) + ';color:' + (q >= .9 && q < 1 ? '#1d1416' : '#fff') + '"' : '') + ' title="' + esc(dSem(d) + (passou ? ' · ' + brl(r) + ' de ' + brl(m) : ' · meta ' + brl(m))) + '"><em>' + d.slice(8) + '</em><strong>' + (passou ? (r ? rs(r) : '–') : (m ? rs(m) : '–')) + '</strong><small>' + (passou ? (q != null ? Math.round(q * 100) + '%' : 'sem meta') : 'meta') + '</small></div>'; }).join('') + '</div><p class="cg-lg">' + [['120% ou mais', 1.3], ['bateu a meta', 1], ['90 a 99%', .95], ['70 a 89%', .8], ['abaixo de 70%', .5]].map(([t, q]) => '<span><i style="background:' + calor(q) + '"></i>' + t + '</span>').join('') + '<span>apagado = dia que ainda vem (mostra a meta)</span></p>';
   }
   /* pódio */
   function podio(es, rot, fmt) {
@@ -181,10 +175,10 @@
   }
 
   function ritmo(R, dias) {
-    const ant = G.mesAnterior(F.mes); if (!ant || !G.temMes(ant)) return halteres([]);
+    const ant = G.mesAnterior(F.mes); if (!ant || !G.temMes(ant)) return mudanca([]);
     const A = G.linhasDo(ant, false), du = ds => ds.reduce((a, d) => a + duCal(d), 0), soDe = (LL, t, f) => { let r = 0; for (const l of LL) if (l.q.te === t) for (const x of l.ds) if (f(x.d)) r += x.r; return r; };
-    const da = du(A.D), db = du(dias), D0 = R.D0; if (!da || !db) return halteres([]);
-    return halteres([...new Set(R.L.map(l => l.q.te))].filter(t => t !== 'PODA').map(t => [t, soDe(A.L, t, () => true) / da, soDe(R.L, t, d => d <= D0) / db]).filter(l => l[1] && l[2]).sort((a, b) => b[1] - a[1]), G.mesTxt(ant), G.mesTxt(F.mes));
+    const da = du(A.D), db = du(dias), D0 = R.D0; if (!da || !db) return mudanca([]);
+    return mudanca([...new Set(R.L.map(l => l.q.te))].filter(t => t !== 'PODA').map(t => [t, soDe(A.L, t, () => true) / da, soDe(R.L, t, d => d <= D0) / db]).filter(l => l[1] && l[2]), G.mesTxt(ant), G.mesTxt(F.mes));
   }
 
   function painel(R) {
@@ -194,8 +188,8 @@
     const dias0 = D.filter(d => d <= D0), porDia = D.map(d => { let mt = 0, r = 0; for (const l of L) for (const x of l.ds) if (x.d === d) { mt += x.m; r += x.r; } return [mt, r]; });
     const comM = E.filter(e => e.m > 0), ok = comM.filter(e => e.re >= e.m - 0.5).length;
     const kpi = (t, v, d, cls) => '<div class="cg-kp ' + (cls || '') + '"><small>' + t + '</small><strong>' + v + '</strong><span>' + d + '</span></div>';
-    const frase = '<p class="cg-fr cg-b-' + tom(p) + '">' + (p >= 0.99999 ? 'Na meta: ' : 'Abaixo da meta: ') + '<b>' + pct1(p) + '</b> até ' + dSem(D0) + (falta && resta ? '. Para fechar o mês faltam <b>' + mil(falta) + '</b>, ou <b>' + mil(falta / resta) + ' por dia útil</b>.' : '. A meta do mês já foi alcançada.') + '</p>';
-    const kpis = '<div class="cg-kps">' + kpi('Realizado', mil(re), 'meta até o dia: ' + mil(m)) + kpi('Atingimento', sinal(p), (re >= m ? 'sobram ' : 'faltam ') + mil(Math.abs(re - m))) + kpi('Meta do mês', mil(mm), 'falta ' + mil(falta)) + kpi('Equipes na meta', ok + ' de ' + comM.length, (comM.length - ok) + ' abaixo') + '</div>';
+    const frase = '<p class="cg-fr cg-b-' + tom(p) + '">' + (p >= 0.99999 ? 'Na meta: ' : 'Abaixo da meta: ') + '<b>' + pct1(p) + '</b> do previsto até ' + dSem(D0) + (mm ? ' (<b>' + pct1(re / mm) + '</b> do mês inteiro)' : '') + (falta && resta ? '. Para fechar o mês faltam <b>' + mil(falta) + '</b>, ou <b>' + mil(falta / resta) + ' por dia útil</b>.' : '. A meta do mês já foi alcançada.') + '</p>';
+    const kpis = '<div class="cg-kps">' + kpi('Realizado', mil(re), 'meta até o dia: ' + mil(m)) + kpi('Atingimento até o dia', sinal(p), (re >= m ? 'sobram ' : 'faltam ') + mil(Math.abs(re - m))) + kpi('Meta do mês', mil(mm), 'falta ' + mil(falta)) + kpi('Equipes na meta', ok + ' de ' + comM.length, (comM.length - ok) + ' abaixo') + '</div>';
     /* o dia escolhido */
     const util = d => ![0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay()) && porDia[D.indexOf(d)][0] > 0, DD = F.dia && F.dia === D0 ? D0 : dias0.filter(util).pop() || D0;
     const doDia = L.map(l => ({ l, x: l.ds.find(y => y.d === DD) })).filter(o => o.x && (o.x.m > 0 || o.x.r > 0)), prod = doDia.filter(o => o.x.r > 0), zer = doDia.filter(o => o.x.r <= 0 && o.x.m > 0), md = porDia[D.indexOf(DD)] || [0, 0];
@@ -222,17 +216,22 @@
         return '<tr><th>' + AREA_NM[ar] + '</th><td>' + mil(a[1]) + '<small>' + (a[0] ? pct1(a[1] / a[0]) + ' da meta' : '') + '</small></td><td>' + mil(va) + '</td><td>' + mil(b[1]) + '<small>' + (b[0] ? pct1(b[1] / b[0]) + ' da meta' : '') + '</small></td><td>' + mil(vb) + '</td><td><b class="cg-' + (dif >= 0 ? 'ok' : 'ab') + '">' + (dif >= 0 ? '▲ +' : '▼ ') + pct1(dif) + '</b></td></tr>'; }).join('') + '</tbody></table></div><p class="cg-lg">Sem a poda, que ainda não tem a produção do mês anterior enviada.</p>';
     }
     const mes = servicos(L, d => d <= D0);
+    const lista = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+    const uteis = dias0.filter(util), bateu = uteis.filter(d => { const z = porDia[D.indexOf(d)]; return z[1] >= z[0] - .5; }).length;
+    const basesAb = grupo(e => e.q.b).filter(g => g.re < g.m - .5).map(g => g.k);
+    const tDias = uteis.length ? bateu + ' de ' + uteis.length + ' dias úteis bateram a meta' : 'Cada dia contra a meta';
+    const tBases = !basesAb.length ? 'Todas as bases estão na meta' : lista(basesAb) + (basesAb.length > 1 ? ' estão' : ' está') + ' abaixo da meta';
+    const tMes = mm ? pct1(re / mm) + ' da meta do mês já foi feita' : 'Meta do mês';
+    const porTipo = agrupa(E, e => e.q.te), pior = porTipo.filter(g => g.re < g.m - .5).sort((a, b) => (a.re - a.m) - (b.re - b.m)).slice(0, 3).map(g => g.k);
+    const tSobra = pior.length ? lista(pior) + (pior.length > 1 ? ' são os que mais devem' : ' é o que mais deve') : 'Todos os tipos de equipe estão na meta';
     const abaixo = comM.filter(e => e.re < e.m - 0.5).sort((a, b) => (a.re - a.m) - (b.re - b.m));
     const chamar = (ls, f) => ls.length ? '<div class="cg-ls">' + ls.slice(0, 8).map(e => '<button type="button" data-eq="' + esc(e.r) + '"><b>' + esc(curto(e.r)) + '</b><span>' + f(e) + '</span></button>').join('') + '</div>' : '<p class="cg-vz">Nada a cobrar.</p>';
     const sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length), ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal);
-    return frase + kpis + '<div class="cg-grid">' + placar(E) + box('Cada dia contra a meta', 'Coluna = produção do dia; traço = meta do próprio dia', areaDias(L, D, D0), 1) + box('Meta do mês', 'Quanto já foi feito e quanto falta', meiaLua(E)) + box('Qual base está abaixo', '% da meta até o dia', radar(E)) + box('O mês num olhar', 'Cada quadro é um dia', calendario(D, D0, porDia), 1) + cartoesArea(E) +
-      box('De onde vem a produção', 'Parte de cada área no realizado', rosca(agrupa(E, e => e.q.ar))) + box('Da meta ao realizado', 'Quanto cada tipo de equipe sobrou (verde) ou faltou (vermelho)', cascata(agrupa(E, e => e.q.te))) +
+    return frase + kpis + '<div class="cg-grid">' + placar(E) + box(tDias, 'Coluna = produção do dia; traço = meta do próprio dia', areaDias(L, D, D0), 1) + box(tMes, 'Quanto cada área já fez e quanto falta', meiaLua(E)) + box(tBases, '% da meta até o dia · toque para ver só a base', radar(E)) + box('O mês num olhar', 'Cada quadro é um dia', calendario(D, D0, porDia), 1) + cartoesArea(E) +
+      box(tSobra, 'Quanto cada tipo de equipe sobrou (verde) ou faltou (vermelho) até o dia', cascata(porTipo)) + box('Por coordenador', 'Toque para ver só a carteira dele', balas(grupo(e => e.q.co), k => k, 'co')) +
       box('Tendência de cada tipo de equipe', 'Um gráfico por tipo, mesma escala', minis(L, dias), 1) +
-      box('Ritmo: mês anterior × este mês', 'Média por dia útil de cada tipo de equipe (sem poda)', ritmo(R, dias), 1) +
-      box('Produção dia a dia', 'Coluna = realizado · linha = meta', colunas(dias, porDia.slice(0, dias.length).map(x => x[0]), porDia.slice(0, dias.length).map(x => x[1]), 'Realizado e meta por dia'), 1) +
+      box('Quem acelerou e quem caiu', 'Média por dia útil de cada tipo de equipe, contra o mês anterior (sem poda)', ritmo(R, dias), 1) +
       box('Acumulado do mês', 'Onde estamos e onde vamos fechar', curva(D, D0, porDia.map(x => x[0]), porDia.map(x => x[1])), 1) + dia +
-      box('Por base', 'Toque para ver só ela', balas(grupo(e => e.q.b), k => k, 'base')) +
-      box('Por coordenador', 'Toque para ver só a carteira dele', balas(grupo(e => e.q.co), k => k, 'co')) + box('Por tipo de equipe', 'Do mais distante da meta para o melhor', balas(grupo(e => e.q.te), k => k)) +
       box('Base × dia', 'Número = R$ produzido no dia · verde bateu a meta, amarelo perto, vermelho longe', mapa, 1) +
       box('Mês anterior × este mês', 'Comparação justa, pela média por dia útil', mensal, 1) +
       box('O que mais rendeu no mês (GOMAN)', 'Serviços por valor apontado', barras(mes.slice(0, 10), x => mil(x[1]))) +
