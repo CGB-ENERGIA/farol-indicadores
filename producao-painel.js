@@ -163,7 +163,7 @@
           /* pista até a meta; tocando, abre o calor de cada dia do mês */
           const l = linhas.get(e.r), dias = l ? l.ds.filter(d => d.d <= corte) : [], pos = Math.min(100, q / 1.3 * 100).toFixed(1), pc = (q < 0.99999 ? Math.floor(q * 100) : Math.round(q * 100)) + '%', bons = dias.filter(d => d.m && d.r >= d.m - .5).length, uteis = dias.filter(d => d.m).length;
           return '<details class="cg-pc" data-nm="' + esc(curto(e.r).toLowerCase()) + '" style="--c:' + calor(q) + '"><summary><span class="cg-enm"><b>' + esc(curto(e.r)) + '</b><em>' + esc(e.q.te) + '</em></span><i class="cg-pista"><u style="width:' + pos + '%"></u><s></s><em style="left:' + pos + '%"></em></i><strong>' + pc + '</strong><span class="cg-efa">' + (s === 'ok' ? 'sobram ' + mil(e.re - e.m) : 'faltam ' + mil(falta(e))) + '</span></summary>' +
-            '<div class="cg-calor"><p>' + mil(e.re) + ' de ' + mil(e.m) + ' · bateu a meta em <b>' + bons + ' de ' + uteis + '</b> dias</p><div>' + dias.map(d => { const z = d.m ? d.r / d.m : null; return '<span class="' + (z == null ? 'vz' : '') + '"' + (z == null ? '' : ' style="background:' + calor(z) + ';color:' + (z >= .9 && z < 1 ? '#1d1416' : '#fff') + '"') + ' title="' + esc(dSem(d.d) + ' · ' + brl(d.r) + ' de ' + brl(d.m)) + '"><small>' + d.d.slice(8) + '</small>' + (d.r ? esc(rs(d.r)) : '–') + '</span>'; }).join('') + '</div><button type="button" data-eq="' + esc(e.r) + '">Abrir o dia da equipe</button></div></details>'; }).join('') + '</div></div>'; }).join(''); };
+            '<div class="cg-calor"><p>' + mil(e.re) + ' de ' + mil(e.m) + ' · bateu a meta em <b>' + bons + ' de ' + uteis + '</b> dias</p><div>' + dias.map(d => { const z = d.m ? d.r / d.m : null; return '<button type="button" data-eq="' + esc(e.r) + '" data-dia="' + esc(d.d) + '" class="' + (z == null ? 'vz' : '') + '"' + (z == null ? '' : ' style="background:' + calor(z) + ';color:' + (z >= .9 && z < 1 ? '#1d1416' : '#fff') + '"') + ' title="' + esc(dSem(d.d) + ' · ' + brl(d.r) + ' de ' + brl(d.m)) + '"><small>' + d.d.slice(8) + '</small>' + (d.r ? esc(rs(d.r)) : '–') + '</button>'; }).join('') + '</div><p>Toque num dia para ver os horários e as atividades daquele dia.</p><button type="button" class="cg-ger" data-eq="' + esc(e.r) + '" data-dia="geral">Detalhes gerais</button></div></details>'; }).join('') + '</div></div>'; }).join(''); };
     const op = [''].concat(ars), n = (a, s) => com.filter(e => (!a || e.q.ar === a) && ok(e) === (s === 'ok')).length;
     const piores = com.filter(e => !ok(e)).sort((a, b) => falta(b) - falta(a)).slice(0, 3), total = com.reduce((t, e) => t + falta(e), 0);
     const topo = piores.length ? '<div class="cg-cob"><div><small>Falta nas equipes abaixo</small><strong>' + mil(total) + '</strong></div>' + piores.map((e, i) => '<button type="button" data-eq="' + esc(e.r) + '"><small>Cobrar ' + (i + 1) + 'º</small><strong>' + esc(curto(e.r)) + '</strong><span>faltam ' + mil(falta(e)) + '</span></button>').join('') + '</div>' : '';
@@ -371,9 +371,35 @@
       (b.dataset.ar === 'GOMAN' ? '<p class="cg-lg">GOMAN: o valor vem da planilha de apontamento e está por serviço na tabela acima, não por horário.</p>' : fis ? '<p class="cg-lg">Fiscalização: conta a disponibilidade da equipe, não o valor por atividade.</p>' : '');
   }
   document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.cg-dlg [data-hr]'); if (b) horarios(b); });
-  function ficha(R, r) {
+  /* detalhes gerais: todos os dias da equipe somados */
+  async function geral(R, r) {
     window.CGB.atual = p => R.L.find(x => x.q.r === p);
-    const l = R.L.find(x => x.q.r === r); if (!l) return; const e = G.porEquipe(Object.assign({}, R, { L: [l] }))[0], D0 = R.D0, dias = R.D.filter(d => d <= D0);
+    const l = R.L.find(x => x.q.r === r); if (!l) return; const D0 = R.D0, ds = l.ds.filter(x => x.d <= D0 && (x.m || x.r));
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.className = 'cg-dlg'; document.body.appendChild(dlg); dlg.addEventListener('click', ev => { if (ev.target === dlg || ev.target.closest('[data-x]')) dlg.close(); }); }
+    if (vigia) vigia.disconnect();
+    const m = ds.reduce((t, x) => t + x.m, 0), re = ds.reduce((t, x) => t + x.r, 0), com = ds.filter(x => x.m), ok = com.filter(x => x.r >= x.m - .5).length;
+    const k = (t, v) => '<div><small>' + t + '</small><b>' + v + '</b></div>', tab = (tit, cab, ls) => '<h6 class="cg-sub">' + tit + '</h6><div class="cg-tb"><table><thead><tr>' + cab.map(t => '<th>' + t + '</th>').join('') + '</tr></thead><tbody>' + ls.join('') + '</tbody></table></div>', tr = v => '<tr>' + v.map(x => '<td>' + x + '</td>').join('') + '</tr>';
+    const sv = new Map(); for (const x of ds) for (const s of (l.q.prod && l.q.prod.s && l.q.prod.s[x.d.slice(8)]) || []) { const o = sv.get(s[0]) || sv.set(s[0], [0, 0, 0]).get(s[0]); o[0] += s[1]; o[1] += s[2]; o[2]++; }
+    dlg.innerHTML = '<header><div><h3>' + esc(r) + '</h3><small>' + esc(AREA_NM[l.q.ar] + ' · ' + l.q.b + ' · ' + l.q.sub + (l.q.co ? ' · coordenação ' + l.q.co : '')) + '</small></div><button type="button" data-x aria-label="Fechar">✕</button></header><div class="cg-dc">' +
+      '<h5>Detalhes gerais até ' + dSem(D0) + '</h5><div class="cg-tk">' + k('Meta', brl(m)) + k('Realizado', brl(re)) + k('% da meta', m ? pct1(re / m) : '—') + k(re >= m ? 'Sobrou' : 'Faltou', brl(Math.abs(re - m))) + k('Dias na meta', ok + ' de ' + com.length) + k('Média por dia com meta', com.length ? brl(re / com.length) : '—') + '</div>' +
+      areaDias([l], R.D, D0, 1).replace('toque para ver por área', 'toque na coluna para ver os valores') +
+      tab('Dia por dia · toque na data para abrir', ['Dia', 'Meta', 'Realizado', '% da meta', 'Sobrou / faltou'], ds.slice().reverse().map(x => tr(['<button type="button" class="cg-ld" data-geraldia="' + x.d + '">' + dSem(x.d) + '</button>', brl(x.m), brl(x.r), x.m ? sinal(x.r / x.m) : '—', x.m ? (x.r >= x.m ? '+' : '−') + brl(Math.abs(x.r - x.m)) : '—']))) +
+      (sv.size ? tab('Serviços feitos no período', ['Serviço', 'Quantidade', 'Valor', 'Dias'], [...sv].sort((a, b) => b[1][1] - a[1][1]).map(([n, o]) => tr([esc(n), o[0].toLocaleString('pt-BR'), brl(o[1]), o[2]]))) : '') +
+      '<div class="cg-gat"><p>Somando as atividades do SIGA…</p></div></div>';
+    dlg.querySelectorAll('[data-geraldia]').forEach(b => b.addEventListener('click', () => ficha(R, r, b.dataset.geraldia)));
+    if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0;
+    const alvo = dlg.querySelector('.cg-gat'), tipos = new Map(); let n = 0;
+    const tempo = v => v >= 60 ? Math.floor(v / 60) + ' h' + (v % 60 ? ' ' + String(v % 60).padStart(2, '0') : '') : v + ' min';
+    try {
+      for (const x of ds) { const A = await window.FAROL_EXT.atividades(r, x.d); if (!alvo.isConnected) return;
+        for (const a of A) { const t = a.tipo || 'Sem tipo', o = tipos.get(t) || tipos.set(t, { n: 0, t: 0, nc: 0, d: new Set() }).get(t); o.n++; n++; o.d.add(x.d); if (a.ini != null && a.fim != null) o.t += (a.fim < a.ini ? a.fim + 1440 : a.fim) - a.ini; if (/cancel|não conclu/.test(String(a.st || '').toLowerCase())) o.nc++; } }
+      alvo.innerHTML = n ? tab('Atividades do SIGA no período · ' + n, ['Tipo', 'Quantidade', 'Tempo total', 'Tempo médio', 'Não concluídas', 'Dias'], [...tipos].sort((a, b) => b[1].t - a[1].t).map(([t, o]) => tr([esc(t), o.n, tempo(o.t), tempo(Math.round(o.t / o.n)), o.nc, o.d.size]))) : '<p>Sem atividades dessa equipe no banco do SIGA no período.</p>';
+    } catch (e) { alvo.innerHTML = '<p>Não consegui ler o SIGA agora.</p>'; }
+  }
+  function ficha(R, r, dia) {
+    if (dia === 'geral') return geral(R, r);
+    window.CGB.atual = p => R.L.find(x => x.q.r === p);
+    const l = R.L.find(x => x.q.r === r); if (!l) return; const e = G.porEquipe(Object.assign({}, R, { L: [l] }))[0], D0 = dia || R.D0, dias = R.D.filter(d => d <= D0);
     if (!dlg) { dlg = document.createElement('dialog'); dlg.className = 'cg-dlg'; document.body.appendChild(dlg); dlg.addEventListener('click', ev => { if (ev.target === dlg || ev.target.closest('[data-x]')) dlg.close(); }); }
     const xs = dias.map(d => l.ds.find(x => x.d === d));
     const linhas = xs.slice().reverse().filter(x => x.d === D0 && (x.m || x.r)).map(x => { const dd = x.d.slice(8), sv = (l.q.prod && l.q.prod.s && l.q.prod.s[dd]) || [], viu = G.viu(r, dd);
@@ -381,7 +407,7 @@
         (x.j ? '<p>Justificativa: ' + esc(x.j) + '</p>' : '') + (l.q.ar === 'GOMAN' && l.q.tp !== 'DISP' && viu && !x.pv ? '<p class="cg-ab">Apareceu no SIGA e não tem apontamento.</p>' : '') + '<button type="button" class="cg-hr" data-hr="' + x.d + '" data-r="' + esc(r) + '" data-ar="' + esc(l.q.ar) + '" data-m="' + x.m + '" data-v="' + x.r + '" aria-expanded="false" hidden>◷ Tentar de novo</button><div class="cg-tm" hidden></div></li>'; }).join('');
     dlg.innerHTML = '<header><div><h3>' + esc(r) + '</h3><small>' + esc(AREA_NM[l.q.ar] + ' · ' + l.q.b + ' · ' + l.q.sub + (l.q.co ? ' · coordenação ' + l.q.co : '')) + '</small></div><button type="button" data-x aria-label="Fechar">✕</button></header><div class="cg-dc">' +
       '<h5>O dia ' + dSem(D0) + '</h5>' + (linhas ? '<ol class="cg-dl">' + linhas + '</ol>' : '<p>Sem meta e sem produção neste dia.</p>') + '</div>';
-    dlg.showModal(); dlg.scrollTop = 0;
+    if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0;
     if (vigia) vigia.disconnect();
     vigia = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { vigia.unobserve(e.target); horarios(e.target.querySelector('[data-hr]')); } }, { root: dlg, rootMargin: '200px 0px' });
     dlg.querySelectorAll('.cg-dl>li').forEach(li => vigia.observe(li));
@@ -389,7 +415,7 @@
   let ULT = null;
   sec.addEventListener('click', ev => {
     dica(ev);
-    const q = ev.target.closest('[data-eq]'); if (q && ULT) { ficha(ULT, q.dataset.eq); return; }
+    const q = ev.target.closest('[data-eq]'); if (q && ULT) { ficha(ULT, q.dataset.eq, q.dataset.dia); return; }
     const f = ev.target.closest('[data-fil]'); if (f) { F[f.dataset.fil] = F[f.dataset.fil] === f.dataset.v ? '' : f.dataset.v; G.desenha(); }
   });
   sec.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[data-fil]')) { ev.preventDefault(); ev.target.click(); } });
@@ -458,8 +484,9 @@
 .cg-pc{border-radius:6px 20px 8px 20px;border:1px solid var(--line);background:var(--surface)}.cg-pc[open]{border-color:var(--c);box-shadow:0 14px 28px -20px rgba(67,9,26,.8)}.cg-pc>summary{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) 62px 118px;gap:14px;align-items:center;min-height:46px;padding:4px 14px;cursor:pointer;list-style:none}.cg-pc>summary::-webkit-details-marker{display:none}
 .cg-pc .cg-enm{display:grid;line-height:1.2}.cg-pc .cg-enm b{font-size:13px}.cg-pc .cg-enm em{font-style:normal;font-size:9.5px;font-weight:800;color:var(--muted);text-transform:uppercase}.cg-pc summary>strong{font-size:19px;text-align:right;font-variant-numeric:tabular-nums}.cg-pc .cg-efa{font-size:12px;font-weight:700;color:var(--muted);text-align:right}
 .cg-pista{position:relative;display:block;height:12px;margin:0 11px 0 0;border-radius:99px;background:var(--sunken)}.cg-pista u{display:block;height:100%;border-radius:99px;background:var(--c);text-decoration:none}.cg-pista s{position:absolute;left:76.9%;top:-12px;bottom:-12px;border-left:2px dashed var(--fg);opacity:.55}.cg-pista em{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.cg-calor{padding:4px 14px 14px;border-top:1px solid var(--line)}.cg-calor p{margin:8px 0;font-size:12.5px}.cg-calor>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:5px}.cg-calor span{display:grid;justify-items:center;padding:5px 2px;border-radius:9px;font-size:11px;font-weight:800;white-space:nowrap}.cg-calor span.vz{background:var(--sunken);color:var(--muted)}.cg-calor small{font-size:9.5px;opacity:.85}#prdGPag .cg-par .cg-calor button{width:auto;height:auto;margin-top:10px;min-height:36px;padding:0 16px;border:0;border-radius:99px;background:linear-gradient(155deg,#83162c,#43091a);color:#fff;font:800 12px/1 inherit;cursor:pointer}
+.cg-calor{padding:4px 14px 14px;border-top:1px solid var(--line)}.cg-calor p{margin:8px 0;font-size:12.5px}.cg-calor>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:5px}#prdGPag .cg-par .cg-calor>div button{width:auto;height:auto;border:0;font-family:inherit;cursor:pointer;line-height:1.3;min-height:44px}#prdGPag .cg-par .cg-calor>div button:hover{filter:brightness(1.12);transform:translateY(-2px)}.cg-calor>div button{display:grid;justify-items:center;padding:5px 2px;border-radius:9px;font-size:11px;font-weight:800;white-space:nowrap}#prdGPag .cg-par .cg-calor>div button.vz{background:var(--sunken);color:var(--muted)}.cg-calor small{font-size:9.5px;opacity:.85}
 .cg-cob{}@media (max-width:700px){.cg-cob{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cg-pc>summary{grid-template-columns:minmax(0,1fr) auto;row-gap:6px;padding:8px 12px}.cg-pc .cg-pista{grid-column:1/-1;order:3}.cg-pc .cg-efa{order:4;text-align:left}}
+#prdGPag .cg-par .cg-calor button.cg-ger{width:auto;height:auto;margin-top:4px;min-height:40px;padding:0 18px;border:0;border-radius:99px;background:linear-gradient(155deg,#83162c,#43091a);color:#fff;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.cg-dlg button.cg-ld{width:auto;height:auto;padding:4px 10px;border:1px solid var(--line);border-radius:99px;background:none;color:var(--fg);font:inherit;font-weight:800;cursor:pointer}.cg-dlg .cg-dc{min-width:0}.cg-dlg .cg-tb{max-width:100%;overflow-x:auto}
 @keyframes cg-arco{from{stroke-dasharray:0 100}}@keyframes cg-surge{from{opacity:0;transform:translateY(8px)}}@keyframes cg-larga{from{width:0}}@keyframes cg-sobe{from{opacity:0;transform:translateY(40px)}}
 @media (prefers-reduced-motion:reduce){#prdGPag *{animation:none!important}}
 @media print{#prdGPag *{animation:none!important}}
