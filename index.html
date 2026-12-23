@@ -8983,7 +8983,7 @@ $('tq-busca').addEventListener('input',()=>renderTm());
   function tabelas(){
     const fila=[];
     document.querySelectorAll('table').forEach(t=>{
-      if(!t.offsetParent||t.classList.contains('bk-t')||(t.id==='tiAcTb'&&innerWidth>=900))return; /* ações nos trafos: no computador rola de lado, como a planilha */
+      if(!t.offsetParent||t.classList.contains('bk-t')||t.classList.contains('sg-t')||(t.id==='tiAcTb'&&innerWidth>=900))return; /* ações nos trafos: no computador rola de lado, como a planilha */
       const w=t.closest('.tw')||t.parentElement;if(!w)return;const cw=w.clientWidth,sw=t.scrollWidth;if(!cw||sw<=cw+2)return;fila.push([t,cw,sw]);
     });
     fila.forEach(([t,cw,sw])=>{
