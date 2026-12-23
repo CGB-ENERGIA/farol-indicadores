@@ -4672,7 +4672,7 @@ function mapaCalor(rows,ordemEst,dias){
 const AVI={r:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',i:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',ok:'<svg class="ico" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M5 12l5 5 9-10"/></svg>'};
 let cfUlt=null;
 /* refaz os avisos quando chegam dados de outros indicadores (UPS, Produção, Início, defeitos); o Início mostra o total, então acompanha */
-function avisosRefaz(){try{if(cfUlt&&cfg&&cfg.prefixos){const n=nAvisos;renderAvisos(...cfUlt);if(nAvisos!==n)renderInicio()}}catch(e){console.error('avisos',e)}}
+function avisosRefaz(){try{if(!CARGA.segura&&cfUlt&&cfg&&cfg.prefixos){const n=nAvisos;renderAvisos(...cfUlt);if(nAvisos!==n)renderInicio()}}catch(e){console.error('avisos',e)}}
 function renderAvisos(todosMes,diaRef){
   cfUlt=[todosMes,diaRef];
   $('ativosAv').innerHTML=$('ativos').innerHTML;
@@ -5941,7 +5941,9 @@ function atualizarLocais0(){
   if(ok.length){const ult=[...new Set(ok.flatMap(p=>p.datas))].sort().pop().slice(0,7);if([...$('f-mes').options].some(o=>o.value===ult)){$('f-mes').value=ult;preencherDias();render()}}
 }
 $('b-limpar').onclick=()=>{pendentes=[];atualizarLocais()};
-$('b-salvar').onclick=async()=>{
+/* ao salvar, as telas recalculam uma vez só, no fim (antes: tudo de novo a cada pedaço gravado) */
+$('b-salvar').onclick=async()=>{CARGA.segura=true;try{await salvarBase()}finally{cargaSolta()}};
+async function salvarBase(){
   if(!db)return;
   if(!podeSalvar){ /* Operador: só o COI do dia atual */
     if(!podeEnviar)return;const DOK=envioDatas(),dOk=d=>DOK.includes(d);
@@ -5979,7 +5981,7 @@ $('b-salvar').onclick=async()=>{
   pendentes=[];locais=[];upsLocais={};escalaLocal=null;aderLocais={};ajusteLocal=null;iniLocais={};defLocais={};defTatLocal=null;defTecLocal=null;trfLocalA=null;trfLocalN=null;mixLocais={};tmLocais={};prdLocais={};$('arqs').innerHTML='';$('envio-acoes').hidden=true;
   $('envio-msg').innerHTML='<div class="note ok">'+n+' relatório(s) salvo(s) na base. Quem abrir o link já vê os números novos.'+(ctAvisos.length?'<br>'+ctAvisos.join('<br>'):'')+'</div>';
   toast('Base atualizada.');
-};
+}
 const drop=$('drop');
 ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
@@ -10004,10 +10006,12 @@ function cargaDescarregar(){
   const passo=()=>{const n=fila.shift();if(!n)return;const x=CARGA.pend.get(n);if(x){CARGA.pend.delete(n);try{x.f.apply(x.t,x.a)}catch(e){console.error(n,e)}}if(fila.length)setTimeout(passo,0);else avisosRefaz()};
   passo();
 }
+/* solta o que ficou retido durante o salvamento */
+function cargaSolta(){CARGA.segura=false;if(CARGA.pend.size){CARGA.fim=false;cargaDescarregar()}}
 function cargaEmbrulhar(n,f){
   return function(){
-    if(CARGA.fim){CARGA.pend.delete(n);return f.apply(this,arguments)}
-    CARGA.pend.set(n,{f,t:this,a:arguments});
+    if(CARGA.fim&&!CARGA.segura){CARGA.pend.delete(n);return f.apply(this,arguments)}
+    CARGA.pend.set(n,{f,t:this,a:arguments});if(CARGA.segura)return;
     if(!CARGA.ini)CARGA.ini=performance.now();
     clearTimeout(CARGA.tq);
     CARGA.tq=setTimeout(cargaDescarregar,performance.now()-CARGA.ini>8000?0:400);
