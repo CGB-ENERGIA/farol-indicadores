@@ -29,7 +29,7 @@
   { const i = PAGINAS.findIndex(p => p.g === G || p.g === 'Administração'); PAGINAS.splice(i < 0 ? PAGINAS.length : i, 0, ...PGS.map(({ v, t, ...p }, k) => k ? Object.assign(p, { fora: true }) : p)); GRUPO_ICO[G] = 'painel'; GRUPO_SUB[G] = 'Em manutenção · GOMAN, GSTC e Fiscalização'; }
   const aqui = () => PGS.find(p => p.id === pag().id);
   /* um item só no menu; as telas são abas */
-  const ABAS = [[ID, 'Monitoramento'], [ID + '-res', 'Áreas'], [ID + '-eq', 'Equipes'], [ID + '-sv', 'Volumetria'], [ID + '-conf', 'Destaques e avisos']];
+  const ABAS = [[ID, 'Monitoramento'], [ID + '-res', 'Áreas'], [ID + '-eq', 'Equipes'], [ID + '-sv', 'Volumetria'], ['gom-jornada', 'Jornada'], [ID + '-conf', 'Destaques e avisos']];
   const abas = at => '<nav class="tabs pg-abas pg-nav" aria-label="Telas da Produção CGB">' + ABAS.map(([id, t]) => '<a href="#' + id + '"' + (at === id || (id === ID + '-conf' && [ID + '-graf', ID + '-tab', 'esc-equipes'].includes(at)) ? ' aria-current="page"' : '') + '>' + t + '</a>').join('') + '</nav>';
   window.CGB_ABAS = abas;
   const inicial = () => PGS.find(p => p.id === ID);
