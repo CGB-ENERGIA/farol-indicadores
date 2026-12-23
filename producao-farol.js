@@ -703,6 +703,10 @@
 #prdGPag .pg-et{display:inline-block;min-width:74px;padding:4px 9px;border-radius:99px;color:#fff;text-align:center;font-size:12px}#prdGPag .pg-et.ok{background:#0f7a3d}#prdGPag .pg-et.at{background:#8a5200}#prdGPag .pg-et.ab{background:#c0102f}
 #prdGPag .pg-cmd,#prdGPag .pg-md{position:relative;overflow:hidden;border-radius:8px 38px 10px 38px}#prdGPag .pg-cmd{padding-bottom:22px}#prdGPag .pg-md{border-radius:6px 30px 8px 30px;padding-bottom:16px}
 #prdGPag .pg-cmd::after,#prdGPag .pg-md::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--c,#3ddc7a)}#prdGPag .pg-md{--c:#10a44c}#prdGPag .pg-md.ab{--c:#e0143c}#prdGPag .pg-md.at{--c:#e8a000}#prdGPag .pg-cmd.ab{--c:#ff5c7a}
+/* fundo 1: luz suave nos cantos, sem a rede, só nas telas da Produção */
+html:not([data-tema="escuro"]) body:has(#prdGPag:not([hidden])){background:radial-gradient(55% 60% at 0 0,#f1cfd8,transparent 70%),radial-gradient(50% 60% at 100% 100%,#d5e3f7,transparent 70%),#f6f4f5 fixed!important}
+html[data-tema="escuro"] body:has(#prdGPag:not([hidden])){background:radial-gradient(55% 60% at 0 0,#3d101c,transparent 70%),radial-gradient(50% 60% at 100% 100%,#10203c,transparent 70%),#141315 fixed!important}
+body:has(#prdGPag:not([hidden]))::after,body:has(#prdGPag:not([hidden])) #fundoRede{display:none}
 nav.pg-nav.pg-nav.pg-nav{display:flex;flex-wrap:nowrap;gap:4px;width:max-content!important;max-width:100%;margin-inline:auto;justify-self:center;align-self:center;overflow-x:auto;padding:5px;border:1px solid var(--line);border-radius:99px;background:var(--surface);box-shadow:0 8px 24px -14px rgba(106,18,36,.55)}
 nav.pg-nav a{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 24px;border-radius:99px;white-space:nowrap;font-weight:800;font-size:13.5px;text-decoration:none;color:var(--muted);transition:background .2s,color .2s,box-shadow .2s}
 nav.pg-nav a:hover{color:var(--fg);background:color-mix(in srgb,#c8102e 10%,transparent)}nav.pg-nav a:focus-visible{outline:2px solid #0a7cff;outline-offset:-2px}
