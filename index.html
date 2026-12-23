@@ -273,7 +273,7 @@ section[data-pag="contingencia"] .ubar,section[data-pag="prazos"] .ubar{backgrou
 .ct-dn{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}.ct-dn svg{width:132px;height:132px;flex:none}.ct-dn-b{font-size:25px;font-weight:800;fill:var(--fg)}.ct-dn-s{font-size:9px;fill:var(--muted);letter-spacing:.04em}
 .ct-dn ul{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:12.5px;min-width:150px;flex:1}.ct-dn li{display:grid;grid-template-columns:10px 1fr auto auto;gap:7px;align-items:center}.ct-dn li i{width:10px;height:10px;border-radius:3px}.ct-dn li b{font-variant-numeric:tabular-nums}.ct-dn li em{font-style:normal;color:var(--muted);min-width:34px;text-align:right;font-size:11.5px}
 .ct-cols{display:flex;gap:6px;align-items:stretch;height:172px;padding:2px 0}.ct-col{flex:1;display:grid;grid-template-rows:auto 1fr auto;gap:4px;text-align:center;min-width:0}.ct-col>div{display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line)}.ct-col i{display:block;width:72%;max-width:40px;border-radius:7px 7px 2px 2px;transition:height .6s cubic-bezier(.2,.8,.2,1)}.ct-col b{font-size:12.5px;font-variant-numeric:tabular-nums}.ct-col span{color:var(--muted);font-size:10.5px;line-height:1.15;min-height:24px}
-.ct-phr{display:flex;align-items:center;gap:8px;min-width:0}.ct-pb{flex:none;width:30px;height:28px;display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:9px;cursor:pointer;padding:0}.ct-pb:hover{background:var(--accent-soft)}.ct-pb .ico{width:16px;height:16px}body.capt .ct-pb{display:none!important}
+.ct-phr{display:flex;align-items:center;gap:8px;min-width:0}.ct-pb{flex:none;width:30px;height:28px;display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:9px;cursor:pointer;padding:0}.ct-pb:hover{background:var(--accent-soft)}.ct-pb .ico{width:16px;height:16px}body.capt .ct-pb,body.capt #tglB{display:none!important}
 .capt-ct .ct-topo,.capt-ct #ctDados,.capt-ct #pzUpsP,.capt-ct .panel:has(#pzTab),.capt-ct .panel:has(#ctMapa),.capt-ct .ct-fat .btn,.capt-ct .ct-sem,.capt-ct .ubar-r{display:none!important}.capt-ct .ct-bars.ct-rol{max-height:none}
 .ct-fat{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 4px}.ct-fat[hidden]{display:none}.ct-fat-t{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ct-fil{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:12px 14px}.ct-fil .fld{display:grid;gap:4px;min-width:170px;flex:1;max-width:260px}.ct-fil .fld label{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -1886,7 +1886,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
       </div>
       <div class="panel ptab ucol-r"><div class="urec-bar"><span id="urecN"></span><button type="button" class="btn sm" id="b-urec"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Ver todas as equipes</span></button></div><div class="tw urec"><table class="utab"><thead><tr><th>Recurso</th><th class="n">Total</th><th class="n">Meta</th><th class="n">%</th><th>Classe</th></tr></thead><tbody id="upsRec"></tbody></table></div></div>
     </div>
-    <div class="panel">
+    <div class="panel" id="uDiaP">
       <div class="phd"><h3 id="uBtit">Relatório diário de UPS</h3><button type="button" class="utgl" id="tglB" aria-pressed="false" aria-label="Alternar entre relatório diário e ritmo diário"><span>Diário</span><i></i><span>Ritmo</span></button></div>
       <div id="uDiaW">
         <div class="heat-leg"><span><i style="background:#40c746"></i>≥ 38,3 UPS</span><span><i style="background:#f2e33a"></i>31,5 a 38,3</span><span><i style="background:#ed7b24"></i>17,2 a 31,5</span><span><i style="background:#f24141"></i>abaixo de 17,2</span><span class="muted">· meta de 42 UPS por dia</span></div>
@@ -1914,7 +1914,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
 
   <!-- PÁGINA: UPS · DIÁRIO -->
   <section data-pag="ups-diario" style="display:grid;gap:16px;min-width:0" hidden>
-    <div class="ubar"><div class="ubar-t"><h2>Relatório diário de UPS</h2><span>UPS de cada equipe por dia · meta de 42 UPS por dia</span></div></div><div class="ativos" id="ativosUpsD"></div>
+    <div class="ubar"><div class="ubar-t"><h2>Relatório diário de UPS</h2><span>UPS de cada equipe por dia · meta de 42 UPS por dia</span></div><div class="ubar-r"></div></div><div class="ativos" id="ativosUpsD"></div>
     <div class="panel">
       <div class="heat-leg"><span><i style="background:#40c746"></i>≥ 38,3 UPS</span><span><i style="background:#f2e33a"></i>31,5 a 38,3</span><span><i style="background:#ed7b24"></i>17,2 a 31,5</span><span><i style="background:#f24141"></i>abaixo de 17,2</span><span class="muted">· meta de 42 UPS por dia</span></div>
       <div class="tw diario-w"><table class="diario" id="upsDiario"></table></div>
@@ -5480,7 +5480,7 @@ async function gerarPrint(){
   c.textAlign='right';c.fillText('Gerado em '+agora.toLocaleDateString('pt-BR')+' às '+agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),W-P,H-28);c.textAlign='left';
   return cv;
 }
-let printCv=null,printPartes=[],printUm=false,printCorte=null,printLista=null,printRot=null;
+let printCv=null,printPartes=[],printUm=false,printCorte=null,printCab=null,printLista=null,printRot=null;
 function abrirModalPrint(msg,tipo,pronto){$('printLoad').hidden=!!pronto;$('printPartes').hidden=!pronto;if(!pronto)$('printPartes').innerHTML='';
   $('printBd').classList.remove('z');$('b-zoomPrint').textContent='Ampliar';const m=$('printMsg');m.textContent=msg||'';m.className='pm-st'+(tipo?' '+tipo:'');$('modalPrint').hidden=false;
   ['b-baixaPrint','b-sharePrint','b-zoomPrint','b-umPrint'].forEach(i=>{$(i).disabled=!pronto})}
@@ -5492,13 +5492,18 @@ function acharCorte(cv){const w=cv.width,h=cv.height,c=cv.getContext('2d'),mid=M
     for(let x=0;x<w;x+=4){n++;const i=x*4;if(Math.abs(px[i]-r0)<8&&Math.abs(px[i+1]-g0)<8&&Math.abs(px[i+2]-b0)<8)ok++}
     if(ok>=n*.995)return y}}
   return mid}
+/* tabela com o nome na 1ª coluna: acerta o corte para o meio do espaço vazio entre dois nomes, medido na própria imagem */
+function corteEntreNomes(cv,y){const h=130,t=Math.max(0,Math.round(y-h/2)),W=150,p=cv.getContext('2d').getImageData(50,t,W,h).data;let ini=-1,r=null;
+  for(let i=0;i<=h;i++){let lim=i<h;if(lim)for(let x=0;x<W;x++){const k=(i*W+x)*4;if(p[k]+p[k+1]+p[k+2]<480){lim=false;break}}
+    if(lim){if(ini<0)ini=i}else if(ini>=0){const m=(ini+i)/2;if(ini>0&&i<h&&(r==null||Math.abs(m-h/2)<Math.abs(r-h/2)))r=m;ini=-1}}
+  return r==null?y:Math.round(t+r)}
 function fatiar(cv){
   if(printLista)return printLista;
   if(printUm)return[cv];
-  const y=printCorte&&printCorte>0&&printCorte<cv.height?printCorte:acharCorte(cv),w=cv.width,S=64,bg=(()=>{const d=cv.getContext('2d').getImageData(0,0,1,1).data;return'rgb('+d[0]+','+d[1]+','+d[2]+')'})(),F='"Plus Jakarta Sans",Arial,sans-serif';
+  const y0=printCorte&&printCorte>0&&printCorte<cv.height?printCorte:acharCorte(cv),y=printCab?corteEntreNomes(cv,y0):y0,w=cv.width,S=64,bg=(()=>{const d=cv.getContext('2d').getImageData(0,0,1,1).data;return'rgb('+d[0]+','+d[1]+','+d[2]+')'})(),F='"Plus Jakarta Sans",Arial,sans-serif';
   const p1=document.createElement('canvas');p1.width=w;p1.height=y+S;let c=p1.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,w,p1.height);c.drawImage(cv,0,0,w,y,0,0,w,y);
   c.fillStyle='#711424';c.fillRect(48,y+10,w-96,3);c.fillStyle='#2b2a2a';c.font='700 22px '+F;c.textBaseline='alphabetic';c.fillText(tituloPrint(),48,y+46);c.textAlign='right';c.fillStyle='#6b6a6a';c.font='700 20px '+F;c.fillText('Parte 1 de 2 · continua na imagem seguinte',w-48,y+46);
-  const p2=document.createElement('canvas');p2.width=w;p2.height=S+cv.height-y;c=p2.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,w,p2.height);c.drawImage(cv,0,y,w,cv.height-y,0,S,w,cv.height-y);
+  const p2=document.createElement('canvas');p2.width=w;const cab=printCab,ch=cab?cab.h:0;p2.height=S+ch+cv.height-y;c=p2.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,w,p2.height);if(cab)c.drawImage(cv,0,cab.y,w,ch,0,S,w,ch);c.drawImage(cv,0,y,w,cv.height-y,0,S+ch,w,cv.height-y);
   c.fillStyle='#711424';c.fillRect(48,S-14,w-96,3);c.fillStyle='#2b2a2a';c.font='700 22px '+F;c.fillText(tituloPrint(),48,S-30);c.textAlign='right';c.fillStyle='#6b6a6a';c.font='700 20px '+F;c.fillText('Parte 2 de 2',w-48,S-30);
   return[p1,p2]}
 async function mostrarPartes(){
@@ -5541,6 +5546,13 @@ async function gerarPrintPagina(alvo){
       const w1=mk([L,mesTit],[M]),w2=mk([R],[D]);G.after(w1);w1.after(w2);mesCols.w=w1;mesCols.w2=w2;mesCols.hint=w2}else sec.querySelector('.ucol-m')&&sec.querySelector('.ucol-m').appendChild(mesTit)}
   printCorte=null;if(pg.id==='ader-painel'&&!alvo){const gp=sec.querySelector(':scope>.panel');if(gp)printCorte=Math.round((gp.getBoundingClientRect().top-sec.getBoundingClientRect().top-7+24)*2)}
   if(mesCols&&mesCols.hint)printCorte=Math.round((mesCols.hint.getBoundingClientRect().top-sec.getBoundingClientRect().top-7+24)*2);
+  /* relatório diário da UPS: mês e filtros escritos na imagem; se dividir em 2, corta entre duas equipes e repete os dias na parte 2 */
+  printCab=null;const diaT=alvo?(alvo.id==='uDiaP'?$('upsDiarioP'):null):pg.id==='ups-diario'?$('upsDiario'):null;let diaS=null,diaW=null;const diaC=!!diaT&&diaT.classList.contains('cardz');if(diaC)diaT.classList.remove('cardz'); /* celular: no print volta a ser tabela */
+  if(diaT){diaS=document.createElement(alvo?'small':'span');const fl=[...$('ativosUps').children].map(x=>{const n=x.querySelector('small');return n?n.textContent.trim()+': '+x.textContent.slice(n.textContent.length).replace('✕','').trim():''}).filter(Boolean);diaS.textContent=[$('periodoTxt').textContent.trim(),...fl].join(' · ');
+    if(alvo)alvo.querySelector('.phd').appendChild(diaS);else{diaS.style.fontWeight='800';sec.querySelector('.ubar-t').appendChild(diaS)}/* celular: a tabela rola para o lado; alarga só durante o print para caber o mês todo */const falta=diaT.offsetHeight?Math.ceil(diaT.getBoundingClientRect().width-diaT.parentNode.clientWidth):0;if(falta>2){diaW=sec.getAttribute('style')||'';const lw=sec.offsetWidth+falta;sec.style.width=lw+'px';sec.style.maxWidth='none'}
+    const y0=sec.getBoundingClientRect().top+(parseFloat(getComputedStyle(sec).paddingTop)||0)-24,Y=v=>Math.round((v-y0)*2),trs=diaT.tBodies[0]?[...diaT.tBodies[0].rows]:[];
+    if(!diaT.offsetHeight||trs.length<=45)printUm=true;else{const meio=(sec.scrollHeight+48+35)/2+y0,tr=trs.slice(1).reduce((a,b)=>Math.abs(b.getBoundingClientRect().top-meio)<Math.abs(a.getBoundingClientRect().top-meio)?b:a),hd=diaT.tHead.getBoundingClientRect();
+      printCorte=Y(tr.getBoundingClientRect().top);printCab={y:Y(hd.top),h:Math.round(hd.height*2)}}}
   let hdMd=null;
   try{
     /* print do detalhe (modal): o título com o prefixo/dia sai na imagem, no topo */
@@ -5553,7 +5565,7 @@ async function gerarPrintPagina(alvo){
     c.fillText('CGB · Central de Indicadores · '+(pg.id==='gere'||pg.id==='gere-sv'?'GERE · ':pg.id==='gom-jornada'?'GOMAN · ':pg.g&&pg.g!=='Geral'?pg.g+' · ':'')+pg.nm,pad*2,cv.height+48);
     const ag=new Date();c.textAlign='right';c.fillStyle='#6b6a6a';c.font='600 20px "Plus Jakarta Sans",Arial,sans-serif';c.fillText('Gerado em '+ag.toLocaleDateString('pt-BR')+' às '+ag.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),f.width-pad*2,cv.height+48);
     return f;
-  }finally{if(hdMd)hdMd.remove();if(temaAnt)document.documentElement.setAttribute('data-tema',temaAnt);document.body.classList.remove('capt','capt-ct','capt-qd');for(const [x,h] of mesSalvos)x.hidden=h;if(mesTit){mesPai.insertBefore($('uMesW'),mesProx);if(mesCols){for(const [e,pa,nx] of mesCols.mv.slice().reverse())pa.insertBefore(e,nx&&nx.parentNode===pa?nx:null);mesCols.w.remove();mesCols.w2.remove()}mesTit.remove();$('uLtit').textContent=ltTxt;$('tglL').style.display=''}for(const [x,st] of colSalvos){if(st==null)x.removeAttribute('style');else x.setAttribute('style',st)}for(const [el,st] of salvos){if(st==null)el.removeAttribute('style');else el.setAttribute('style',st)}}
+  }finally{if(hdMd)hdMd.remove();if(diaC)diaT.classList.add('cardz');if(diaS)diaS.remove();if(diaW!=null){if(diaW)sec.setAttribute('style',diaW);else sec.removeAttribute('style')}if(temaAnt)document.documentElement.setAttribute('data-tema',temaAnt);document.body.classList.remove('capt','capt-ct','capt-qd');for(const [x,h] of mesSalvos)x.hidden=h;if(mesTit){mesPai.insertBefore($('uMesW'),mesProx);if(mesCols){for(const [e,pa,nx] of mesCols.mv.slice().reverse())pa.insertBefore(e,nx&&nx.parentNode===pa?nx:null);mesCols.w.remove();mesCols.w2.remove()}mesTit.remove();$('uLtit').textContent=ltTxt;$('tglL').style.display=''}for(const [x,st] of colSalvos){if(st==null)x.removeAttribute('style');else x.setAttribute('style',st)}for(const [el,st] of salvos){if(st==null)el.removeAttribute('style');else el.setAttribute('style',st)}}
 }
 /* Início das atividades: 1 print com os quadros do topo + 1 print por base */
 async function printIniLista(){
@@ -8027,9 +8039,9 @@ document.querySelectorAll('section[data-pag] .ubar .ubar-r').forEach(r=>{if(r.qu
 /* Defeitos: botão para baixar o banco do dia filtrado, ao lado do Print / Enviar */
 document.querySelectorAll('section[data-pag="def-painel"] .ubar .ubar-r,section[data-pag="def-evolucao"] .ubar .ubar-r').forEach(r=>{if(r.querySelector('.ubaixar'))return;const b=document.createElement('button');b.type='button';b.className='uprint ubaixar';b.title='Baixar em Excel o banco de defeitos em aberto do dia e dos filtros escolhidos';b.setAttribute('aria-label','Baixar banco de defeitos');
   b.innerHTML='<svg class="ico" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></svg><span>Baixar banco</span>';b.onclick=()=>baixarDefeitos(b);const pr=r.querySelector('.uprint');if(pr)pr.after(b);else r.insertBefore(b,r.firstChild)});
-/* botão de print em cada quadro da Contingência e do Prazos */
-document.querySelectorAll('section[data-pag="contingencia"] .panel .phd,section[data-pag="prazos"] .panel .phd,#qdPanel .phd').forEach(h=>{const pn=h.closest('.panel');if(!pn||pn.closest('.ct-topo')||h.querySelector('.ct-pb'))return;
-  const w=document.createElement('span');w.className='ct-phr';[...h.children].filter(x=>x.tagName==='SMALL').forEach(x=>w.appendChild(x));
+/* botão de print em cada quadro da Contingência e do Prazos, no Quadrante e no relatório diário da UPS */
+document.querySelectorAll('section[data-pag="contingencia"] .panel .phd,section[data-pag="prazos"] .panel .phd,#qdPanel .phd,#uDiaP .phd').forEach(h=>{const pn=h.closest('.panel');if(!pn||pn.closest('.ct-topo')||h.querySelector('.ct-pb'))return;
+  const w=document.createElement('span');w.className='ct-phr';[...h.children].filter(x=>x.tagName==='SMALL'||x.id==='tglB').forEach(x=>w.appendChild(x));
   const b=document.createElement('button');b.type='button';b.className='ct-pb';b.title='Gerar o print deste quadro';b.setAttribute('aria-label','Print deste quadro');
   b.innerHTML='<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>';
   b.onclick=()=>{printAlvo=pn;$('b-copiar').onclick()};w.appendChild(b);h.appendChild(w)});
