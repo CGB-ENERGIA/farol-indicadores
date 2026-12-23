@@ -283,6 +283,7 @@
   });
   sec.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[data-fil]')) { ev.preventDefault(); ev.target.click(); } });
 
+  G.usa = R => { ULT = R; };
   G.painel = R => { ULT = R; return painel(R); };
   G.destaques = R => { ULT = R; return destaques(R); };
   G.equipes = R => { ULT = R; return equipes(R); };

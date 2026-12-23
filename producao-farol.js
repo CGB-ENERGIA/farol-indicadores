@@ -321,23 +321,38 @@
   const titulo = (t, sub) => '<div class="pch"><div><h4>' + t + '</h4>' + (sub ? '<small>' + sub + '</small>' : '') + '</div></div>';
 
   /* ---------- página 1: Monitoramento de Produção ---------- */
+  const abertos = new Set();
+  let visao = 'ac';
+  document.addEventListener('click', ev => {
+    const v = ev.target.closest && ev.target.closest('#prdGPag [data-vis]'); if (v) { visao = v.dataset.vis; window.CGB.desenha(); return; }
+    const b = ev.target.closest && ev.target.closest('#prdGPag [data-mais]'); if (!b) return;
+    const g = b.dataset.mais, ab = !abertos.has(g); abertos[ab ? 'add' : 'delete'](g); b.setAttribute('aria-expanded', ab); b.querySelector('i').textContent = ab ? '−' : '+';
+    b.closest('.pg-lista').querySelectorAll('[data-g]').forEach(tr => { if (tr.dataset.g === g) tr.hidden = !ab; });
+  });
   function pagMon(R) {
     const M = R.M, D0 = R.D0, ini = M.ini, dus = R.D.filter(d => d <= D0).reduce((a, d) => a + duCal(d), 0), duM = R.D.reduce((a, d) => a + duCal(d), 0);
-    const info = [['DATA', dataBR(D0).slice(0, 6) + D0.slice(2, 4)], ['DIAS ÚTEIS', num(duM)], ['DIAS NO MÊS', num(R.D.length)], ['DIAS ÚTEIS ATÉ DATA', num(dus)], ['DIAS CORRIDOS', num(+D0.slice(8))]];
-    const real = F.vis === 'real', qn = {}; R.L.forEach(l => { const x = l.ds.find(y => y.d === D0); if (x && (real ? x.fe === 'X' || x.fe === 'P' : x.fe)) qn[l.q.sub] = (qn[l.q.sub] || 0) + 1; });
-        const linha = (nome, ls, cls) => { const m = medidas(ls, D0), td = (v, p) => '<td class="n">' + brl(v) + '</td>', tp = p => '<td class="n"><b style="color:' + pCor(p, C.tOk, C.tAb) + '">' + (p < 0.99999 ? '▼ ' : '▲ ') + pct(p) + '</b></td>';
-      return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th scope="row">' + esc(nome) + '</th>' + td(m.mDia) + td(m.rDia) + tp(m.pDia) + td(m.mAc) + td(m.rAc) + tp(m.pAc) + td(m.mPj) + td(m.rPj) + tp(m.pPj) + '</tr>'; };
-    /* a resposta primeiro: até o dia e o mês inteiro */
-    const okAc = M.pAc >= 0.99999, falta = Math.max(0, M.mPj - M.rAc);
-    const frase = '<p class="cg-fr cg-b-' + (okAc ? 'ok' : M.pAc >= 0.9 ? 'at' : 'ab') + '">' + (okAc ? 'Na meta' : 'Abaixo da meta') + ': <b>' + pct(M.pAc) + '</b> do previsto até ' + dSem(D0) + '. No dia, <b>' + pct(M.pDia) + '</b>. ' + (falta ? 'Para fechar o mês faltam <b>' + mil(falta) + '</b>.' : 'A meta do mês já foi alcançada.') + '</p>';
-    return frase + '<div class="pg-info" role="list">' + info.map(([k, v]) => '<span role="listitem"><small>' + k + '</small><b>' + v + '</b></span>').join('') + '</div>' +
-      '<div class="pg-mon"><div class="pg-kv">' +
-        [['Falta para a meta do mês', mil(falta)], ['Meta projetada', brl(M.mPj)], ['Realizado projetado', brl(M.rPj)], ['% projetada', '<span style="color:' + pCor(M.pPj, C.gOk, C.gAb) + '">' + pct(M.pPj) + '</span>']].map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>').join('') +
-      '</div><div class="pg-gs3">' + gauge(M.pDia, 'DIA', pCor(M.pDia, C.gOk, C.gAb)) + gauge(M.pAc, 'ACUMULADO', pCor(M.pAc, C.gOk, C.gAb)) + gauge(M.pPj, 'PROJEÇÃO', pCor(M.pPj, C.gOk, C.gAb)) + '</div></div>' +
-      titulo('Equipes com frequência em ' + dSem(D0), 'Quantidade por tipo') + '<div class="pg-qn" aria-label="Quantidade de equipes por subtipo em ' + dSem(D0) + '">' + (Object.keys(qn).length ? Object.keys(qn).sort().map(s => '<span>' + esc(s) + ' <b>' + qn[s] + '</b></span>').join('') : '<span>Nenhuma equipe com frequência em ' + dSem(D0) + '</span>') + '</div>' +
+    /* uma medida de cada vez: nome, barra contra a meta e o percentual */
+    const K = { dia: ['mDia', 'rDia', 'pDia'], ac: ['mAc', 'rAc', 'pAc'], pj: ['mPj', 'rPj', 'pPj'] }[visao];
+    const linha = (nome, ls, cls, extra) => { const m = medidas(ls, D0), meta = m[K[0]], re = m[K[1]], v = m[K[2]], t = !meta ? 'sm' : v >= 0.99999 ? 'ok' : v >= 0.9 ? 'at' : 'ab';
+      return '<div class="pg-lin ' + (cls || '') + '"' + (extra ? extra.tr || '' : '') + '><span>' + (extra && extra.th ? extra.th : esc(nome)) + '</span><i class="pg-br" aria-hidden="true"><em class="' + t + '" style="width:' + (meta ? Math.min(100, Math.max(0, v) / 1.3 * 100) : 0).toFixed(1) + '%"></em><u></u></i><b class="pg-pc ' + t + '">' + (meta ? (v < 0.99999 ? '▼ ' : '▲ ') + pct(v) : 'sem meta') + '</b><small>' + mil(re) + ' de ' + mil(meta) + '</small></div>'; };
+    /* cada tipo abre as equipes que o compõem */
+    if (window.CGB.usa) window.CGB.usa(R);
+    const tipo = (a, t, ls) => { const g = a + '|' + t, ab = abertos.has(g), es = ls.filter(l => l.ds.some(x => x.m > 0 || x.r > 0)).sort((x, y) => x.q.r.localeCompare(y.q.r));
+      return linha(t, ls, '', { th: '<button type="button" class="pg-mais" data-mais="' + esc(g) + '" aria-expanded="' + ab + '"><i aria-hidden="true">' + (ab ? '−' : '+') + '</i><span>' + esc(t) + '</span><small>' + es.length + (es.length > 1 ? ' equipes' : ' equipe') + '</small></button>' }) +
+        es.map(l => { const n = l.q.r.replace(/^MA-/, ''); return linha(n, [l], 'pg-eqr', { tr: ' data-g="' + esc(g) + '"' + (ab ? '' : ' hidden'), th: '<button type="button" class="pg-eqb" data-eq="' + esc(l.q.r) + '">' + esc(n) + '</button>' }); }).join(''); };
+    /* painel de comando: a resposta primeiro, os três medidores logo abaixo */
+    const ok = M.pPj >= 0.99999, falta = Math.max(0, M.mPj - M.rAc), feito = M.mPj ? M.rAc / M.mPj : 0;
+    const med = (p, nome, re, meta) => '<div class="pg-md">' + gauge(p, nome, pCor(p, C.gOk, C.gAb)) + '<p><b>' + mil(re) + '</b> de ' + mil(meta) + '</p></div>';
+    return '<section class="pg-cmd"><p class="pg-cmd-q">Posição em ' + dSem(D0) + ' · ' + num(dus) + ' de ' + num(duM) + ' dias úteis · ' + num(+D0.slice(8)) + ' de ' + num(R.D.length) + ' dias corridos</p>' +
+      '<div class="pg-cmd-v"><div><small>Meta do mês</small><b>' + mil(M.mPj) + '</b></div><div><small>Projetado no ritmo atual</small><b>' + mil(M.rPj) + '</b></div></div>' +
+      '<small>Ritmo</small><strong>' + pct(M.pPj) + '</strong><span class="pg-cmd-s ' + (ok ? 'ok' : 'ab') + '">' + (ok ? '▲ na meta' : '▼ abaixo da meta') + '</span>' +
+      '<i class="pg-cmd-b" role="img" aria-label="' + pct(feito) + ' da meta do mês feita"><em style="width:' + Math.min(100, feito * 100).toFixed(1) + '%"></em></i>' +
+      '<p>' + pct(feito) + ' do mês feito · ' + (falta ? 'faltam ' + mil(falta) : 'meta do mês alcançada') + '</p></section>' +
+      '<div class="pg-gs3">' + med(M.pDia, 'DIA', M.rDia, M.mDia) + med(M.pAc, 'ACUMULADO', M.rAc, M.mAc) + med(M.pPj, 'PROJEÇÃO', M.rPj, M.mPj) + '</div>' +
       '<div class="pc">' + titulo('Monitoramento de produção das equipes', 'Dia = ' + dSem(D0) + ' · acumulado de ' + dSem(ini) + ' até ' + dSem(D0) + ' · projeção para o mês inteiro') +
-      '<div class="tw"><table class="pg-t1"><thead><tr><th scope="col">Tipo de equipe</th><th scope="col" class="n">Meta dia</th><th scope="col" class="n">Real dia</th><th scope="col" class="n">% dia</th><th scope="col" class="n">Meta acumulada</th><th scope="col" class="n">Real acumulado</th><th scope="col" class="n">% acum.</th><th scope="col" class="n">Meta projetada</th><th scope="col" class="n">Real projetado</th><th scope="col" class="n">% proj.</th></tr></thead><tbody>' +
-      AREAS.map(a => { const da = R.L.filter(l => l.q.ar === a); if (!da.length) return ''; const tp = [...new Set(da.map(l => l.q.te))].sort(); return linha(AREA_NM[a], da, 'pg-ar') + tp.map(t => linha(t, da.filter(l => l.q.te === t))).join(''); }).join('') + linha('Total CGB', R.L, 'pg-tt') + '</tbody></table></div></div>';
+      '<div class="pg-vis" role="group" aria-label="O que comparar">' + [['dia', 'Dia'], ['ac', 'Acumulado'], ['pj', 'Projeção']].map(([k, t]) => '<button type="button" data-vis="' + k + '" aria-pressed="' + (visao === k) + '">' + t + '</button>').join('') + '</div>' +
+      '<div class="pg-lista">' +
+      AREAS.map(a => { const da = R.L.filter(l => l.q.ar === a); if (!da.length) return ''; const tp = [...new Set(da.map(l => l.q.te))].sort(); return linha(AREA_NM[a], da, 'pg-ar') + tp.map(t => tipo(a, t, da.filter(l => l.q.te === t))).join(''); }).join('') + linha('Total CGB', R.L, 'pg-tt') + '</div><p class="cg-lg">Risco na barra = 100% da meta. Toque no + para ver as equipes e no prefixo para abrir a ficha.</p></div>';
   }
 
   /* ---------- Produtividade: o que está na meta, onde está o desvio e o que cobrar ---------- */
@@ -680,6 +695,19 @@
 .pg-ve{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:12px}.pg-vg .pg-ga{border:0}.pg-vgn{margin:0;text-align:center;font-size:12.5px;color:var(--muted);font-weight:600}
 .pg-pa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:12px}.pg-tw2{max-height:60vh}.pg-t2 .pg-jt{white-space:normal;min-width:160px;max-width:320px}
 #prdGPag .cg-rt span small{display:block;font-weight:500;font-size:11px;color:var(--muted)}#prdGPag .cg-minis figcaption small{margin-left:8px;font-weight:600;font-size:11px;color:var(--muted)}#prdGPag .cg-bs [data-fil]{cursor:pointer}
+#prdGPag .pg-cmd{display:grid;justify-items:center;gap:6px;padding:18px 16px;border-radius:22px;background:linear-gradient(150deg,#8a1630,#3d0a15);color:#fff;text-align:center;box-shadow:0 14px 30px -18px rgba(106,18,36,.8)}
+#prdGPag .pg-cmd p{margin:0;font-size:13px}#prdGPag .pg-cmd small{font-size:12px;font-weight:700;opacity:.85}#prdGPag .pg-cmd-v{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:640px;padding:10px 0 4px;border-top:1px solid rgba(255,255,255,.28)}#prdGPag .pg-cmd-v div{display:grid;gap:2px}#prdGPag .pg-cmd-v div+div{border-left:1px solid rgba(255,255,255,.28)}#prdGPag .pg-cmd-v b{font-size:clamp(18px,3vw,28px);font-variant-numeric:tabular-nums}
+#prdGPag .pg-cmd strong{font-size:clamp(44px,8vw,68px);line-height:1;font-variant-numeric:tabular-nums}#prdGPag .pg-cmd-s{padding:4px 14px;border-radius:99px;font-size:12.5px;font-weight:800;text-transform:uppercase}#prdGPag .pg-cmd-s.ok{background:#0f7a3d}#prdGPag .pg-cmd-s.ab{background:#e0143c}
+#prdGPag .pg-cmd-b{display:block;width:100%;max-width:640px;height:12px;margin-top:6px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}#prdGPag .pg-cmd-b em{display:block;height:100%;border-radius:99px;background:#3ddc62}
+#prdGPag .pg-md{display:grid;align-content:start;border:1px solid var(--line);border-radius:18px;background:var(--surface);padding-bottom:10px;min-width:0}#prdGPag .pg-md .pg-ga{border:0;background:none}#prdGPag .pg-md p{margin:0;text-align:center;font-size:12.5px;color:var(--muted)}#prdGPag .pg-md p b{display:inline-block;color:var(--fg)}
+#prdGPag .pg-t1 tr[hidden]{display:none!important}#prdGPag .pg-mais{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}#prdGPag .pg-mais i{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:7px;background:#6a1224;color:#fff;font-style:normal;font-weight:800;font-size:15px;line-height:1}#prdGPag .pg-mais small{font-weight:600;font-size:11px;color:var(--muted)}
+#prdGPag .pg-t1 tr.pg-eqr>*{background:color-mix(in srgb,#2a78d6 7%,var(--surface));font-weight:500}#prdGPag .pg-t1 tr.pg-eqr th{padding-left:36px}#prdGPag .pg-eqb{padding:0;border:0;background:none;color:inherit;font:700 12px/1.6 inherit;text-decoration:underline;cursor:pointer}
+#prdGPag .pg-vis{display:flex;justify-content:center;gap:4px;width:max-content;max-width:100%;margin:0 auto;padding:5px;border:1px solid var(--line);border-radius:99px;background:var(--surface)}#prdGPag .pg-vis button{min-height:40px;padding:0 20px;border:0;border-radius:99px;background:none;color:var(--muted);font:800 13.5px/1 inherit;cursor:pointer}#prdGPag .pg-vis button[aria-pressed=true]{background:linear-gradient(135deg,#c8102e,#6a1224);color:#fff}
+#prdGPag .pg-lista{display:grid}#prdGPag .pg-lin{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 108px;grid-template-areas:"nm br pc" "nm vl pc";gap:3px 14px;align-items:center;padding:9px 10px;border-top:1px solid var(--line)}#prdGPag .pg-lin[hidden]{display:none}#prdGPag .pg-lin>span{grid-area:nm;font-weight:700;font-size:13px;min-width:0}#prdGPag .pg-lin>small{grid-area:vl;font-size:11.5px;color:var(--muted)}
+#prdGPag .pg-br{grid-area:br;position:relative;display:block;height:12px;border-radius:99px;background:color-mix(in srgb,var(--muted) 18%,transparent)}#prdGPag .pg-br em{display:block;height:100%;border-radius:99px}#prdGPag .pg-br u{position:absolute;left:76.9%;top:-3px;width:2px;height:18px;background:var(--fg)}#prdGPag .pg-br .ok{background:#10a44c}#prdGPag .pg-br .at{background:#e8a000}#prdGPag .pg-br .ab{background:#e0143c}
+#prdGPag .pg-pc{grid-area:pc;justify-self:end;padding:4px 10px;border-radius:99px;color:#fff;font-size:12.5px;white-space:nowrap}#prdGPag .pg-pc.ok{background:#0f7a3d}#prdGPag .pg-pc.at{background:#8a5200}#prdGPag .pg-pc.ab{background:#c0102f}#prdGPag .pg-pc.sm{background:#6b6366}
+#prdGPag .pg-lin.pg-ar{margin-top:10px;border:0;border-radius:12px;background:color-mix(in srgb,#6a1224 12%,var(--surface))}#prdGPag .pg-lin.pg-ar>span{font-size:15px;font-weight:800}#prdGPag .pg-lin.pg-tt{margin-top:10px;border:2px solid #6a1224;border-radius:12px}#prdGPag .pg-lin.pg-eqr{background:color-mix(in srgb,#2a78d6 7%,var(--surface));padding-left:36px}
+@media(max-width:620px){#prdGPag .pg-lin{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm pc" "br br" "vl vl";gap:6px 8px}}
 nav.pg-nav.pg-nav.pg-nav{display:flex;flex-wrap:nowrap;gap:4px;width:max-content!important;max-width:100%;margin-inline:auto;justify-self:center;align-self:center;overflow-x:auto;padding:5px;border:1px solid var(--line);border-radius:99px;background:var(--surface);box-shadow:0 8px 24px -14px rgba(106,18,36,.55)}
 nav.pg-nav a{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 24px;border-radius:99px;white-space:nowrap;font-weight:800;font-size:13.5px;text-decoration:none;color:var(--muted);transition:background .2s,color .2s,box-shadow .2s}
 nav.pg-nav a:hover{color:var(--fg);background:color-mix(in srgb,#c8102e 10%,transparent)}nav.pg-nav a:focus-visible{outline:2px solid #0a7cff;outline-offset:-2px}
