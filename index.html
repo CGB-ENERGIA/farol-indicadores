@@ -273,7 +273,7 @@ section[data-pag="contingencia"] .ubar,section[data-pag="prazos"] .ubar{backgrou
 .ct-dn{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}.ct-dn svg{width:132px;height:132px;flex:none}.ct-dn-b{font-size:25px;font-weight:800;fill:var(--fg)}.ct-dn-s{font-size:9px;fill:var(--muted);letter-spacing:.04em}
 .ct-dn ul{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:12.5px;min-width:150px;flex:1}.ct-dn li{display:grid;grid-template-columns:10px 1fr auto auto;gap:7px;align-items:center}.ct-dn li i{width:10px;height:10px;border-radius:3px}.ct-dn li b{font-variant-numeric:tabular-nums}.ct-dn li em{font-style:normal;color:var(--muted);min-width:34px;text-align:right;font-size:11.5px}
 .ct-cols{display:flex;gap:6px;align-items:stretch;height:172px;padding:2px 0}.ct-col{flex:1;display:grid;grid-template-rows:auto 1fr auto;gap:4px;text-align:center;min-width:0}.ct-col>div{display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line)}.ct-col i{display:block;width:72%;max-width:40px;border-radius:7px 7px 2px 2px;transition:height .6s cubic-bezier(.2,.8,.2,1)}.ct-col b{font-size:12.5px;font-variant-numeric:tabular-nums}.ct-col span{color:var(--muted);font-size:10.5px;line-height:1.15;min-height:24px}
-.ct-phr{display:flex;align-items:center;gap:8px;min-width:0}.ct-pb{flex:none;width:30px;height:28px;display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:9px;cursor:pointer;padding:0}.ct-pb:hover{background:var(--accent-soft)}.ct-pb .ico{width:16px;height:16px}body.capt .ct-pb,body.capt #tglB{display:none!important}
+.ct-phr{display:flex;align-items:center;gap:8px;min-width:0}.ct-pb{flex:none;width:30px;height:28px;display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:9px;cursor:pointer;padding:0}.ct-pb:hover{background:var(--accent-soft)}.ct-pb .ico{width:16px;height:16px}body.capt .ct-pb,body.capt #tglB,body.capt [data-pfora]{display:none!important}body.capt #tiCorpo{grid-template-columns:repeat(2,minmax(0,1fr))!important}body.capt #tiCorpo .ti-b1{grid-template-columns:320px minmax(0,1fr)!important}body.capt #tiCorpo .ti-kg{grid-template-columns:repeat(2,minmax(0,1fr))!important}body.capt #tiCorpo .trk span{white-space:normal;overflow:visible;text-overflow:clip}
 .capt-ct .ct-topo,.capt-ct #ctDados,.capt-ct #pzUpsP,.capt-ct .panel:has(#pzTab),.capt-ct .panel:has(#ctMapa),.capt-ct .ct-fat .btn,.capt-ct .ct-sem,.capt-ct .ubar-r{display:none!important}.capt-ct .ct-bars.ct-rol{max-height:none}
 .ct-fat{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 4px}.ct-fat[hidden]{display:none}.ct-fat-t{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .ct-fil{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:12px 14px}.ct-fil .fld{display:grid;gap:4px;min-width:170px;flex:1;max-width:260px}.ct-fil .fld label{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -5480,7 +5480,7 @@ async function gerarPrint(){
   c.textAlign='right';c.fillText('Gerado em '+agora.toLocaleDateString('pt-BR')+' às '+agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),W-P,H-28);c.textAlign='left';
   return cv;
 }
-let printCv=null,printPartes=[],printUm=false,printCorte=null,printCab=null,printLista=null,printRot=null;
+let printCv=null,printPartes=[],printUm=false,printCorte=null,printCab=null,printLista=null,printMsgL='',printRot=null;
 function abrirModalPrint(msg,tipo,pronto){$('printLoad').hidden=!!pronto;$('printPartes').hidden=!pronto;if(!pronto)$('printPartes').innerHTML='';
   $('printBd').classList.remove('z');$('b-zoomPrint').textContent='Ampliar';const m=$('printMsg');m.textContent=msg||'';m.className='pm-st'+(tipo?' '+tipo:'');$('modalPrint').hidden=false;
   ['b-baixaPrint','b-sharePrint','b-zoomPrint','b-umPrint'].forEach(i=>{$(i).disabled=!pronto})}
@@ -5515,7 +5515,7 @@ async function mostrarPartes(){
     d.innerHTML='<div class="pm-ph"><b>'+(printRot?printRot[i]:n>1?'Parte '+(i+1)+' de '+n:'Imagem única')+'</b><span><button class="btn" data-a="c" data-i="'+i+'" type="button">Copiar imagem</button><button class="btn" data-a="b" data-i="'+i+'" type="button">Baixar</button></span></div><img alt="Print do painel">';
     d.querySelector('img').src=URL.createObjectURL(b);d.querySelector('img').onclick=zoomPrint;box.appendChild(d)});
   $('b-umPrint').textContent=n>1?'Juntar em 1 imagem':'Separar em 2 imagens';$('b-umPrint').hidden=!!printLista;$('b-baixaPrint').textContent=n>1?'Baixar as '+n+' imagens':'Baixar imagem (.png)';
-  abrirModalPrint(printLista?(n>1?'Um print por base. Copie cada imagem e cole no grupo da respectiva base.':'Print da base pronto. Copie e cole no grupo (Ctrl+V) ou baixe o arquivo.'):n>1?'Print separado em 2 imagens para ficar legível. Copie a Parte 1 e cole no grupo; depois faça o mesmo com a Parte 2.':'Print em 1 imagem. Copie e cole no grupo (Ctrl+V) ou baixe o arquivo.','ok',true);
+  abrirModalPrint(printLista&&printMsgL?printMsgL:printLista?(n>1?'Um print por base. Copie cada imagem e cole no grupo da respectiva base.':'Print da base pronto. Copie e cole no grupo (Ctrl+V) ou baixe o arquivo.'):n>1?'Print separado em 2 imagens para ficar legível. Copie a Parte 1 e cole no grupo; depois faça o mesmo com a Parte 2.':'Print em 1 imagem. Copie e cole no grupo (Ctrl+V) ou baixe o arquivo.','ok',true);
   try{const fs=printPartes.map((b,i)=>new File([b],'print'+i+'.png',{type:'image/png'}));$('b-sharePrint').hidden=!(navigator.canShare&&navigator.canShare({files:fs}))}catch(e){$('b-sharePrint').hidden=true}
 }
 $('b-zoomPrint').onclick=zoomPrint;
@@ -5558,7 +5558,7 @@ async function gerarPrintPagina(alvo){
     /* print do detalhe (modal): o título com o prefixo/dia sai na imagem, no topo */
     if(alvo&&alvo.id==='mdCorpo'&&$('mdTit').textContent.trim()){hdMd=document.createElement('div');hdMd.style.cssText='font:800 20px "Plus Jakarta Sans",Arial,sans-serif;color:#2b2a2a;padding:2px 0 12px;margin:0 0 14px;border-bottom:3px solid #711424';hdMd.textContent=$('mdTit').textContent.trim();alvo.prepend(hdMd)}
     const w=sec.offsetWidth,ht=alvo?Math.max(sec.scrollHeight,Math.ceil(sec.getBoundingClientRect().height))+(sec.classList.contains('pv-sheet')?72:0):sec.scrollHeight,pad=24;
-    const op={pixelRatio:2,backgroundColor:'#f4f4f4',width:w+pad*2,height:ht+pad*2,style:{padding:pad+'px',margin:'0',width:w+'px',boxSizing:'content-box'},filter:n=>!(n.id==='b-agr'||n.classList&&(n.classList.contains('ufunil')||n.classList.contains('ct-pb')||n.classList.contains('dmz-c')||n.classList.contains('dmz-h')))};
+    const op={pixelRatio:2,backgroundColor:'#f4f4f4',width:w+pad*2,height:ht+pad*2,style:{padding:pad+'px',margin:'0',width:w+'px',boxSizing:'content-box'},filter:n=>!(n.id==='b-agr'||n.hasAttribute&&n.hasAttribute('data-pfora')||n.classList&&(n.classList.contains('ufunil')||n.classList.contains('ct-pb')||n.classList.contains('dmz-c')||n.classList.contains('dmz-h')))};
     let cv;try{cv=await h.toCanvas(sec,op)}catch(e){cv=await h.toCanvas(sec,{...op,skipFonts:true})}
     const f=document.createElement('canvas');f.width=cv.width;f.height=cv.height+70;const c=f.getContext('2d');c.fillStyle='#f4f4f4';c.fillRect(0,0,f.width,f.height);c.drawImage(cv,0,0);
     c.fillStyle='#711424';c.fillRect(pad*2,cv.height+8,f.width-pad*4,3);c.font='700 22px "Plus Jakarta Sans",Arial,sans-serif';c.fillStyle='#2b2a2a';
@@ -5582,11 +5582,44 @@ async function printIniLista(){
     printLista=cvs;printRot=rot;printCv=cvs[0];await mostrarPartes()
   }catch(e){ocultar([ig,gp],false);ocultar(trs,false);$('modalPrint').hidden=true;toast(e&&e.message?e.message:'Não foi possível gerar o print.')}
 }
+/* Índice de reincidência de trafos: uma imagem por bloco numerado, sempre na largura de computador.
+   Ficam fora os cadastros, os botões e as dicas de clique; a lista leva só os primeiros trafos (o resto está no Excel). */
+async function printTrfIndice(){
+  const sec=document.querySelector('section[data-pag="trf-indice"]'),corpo=$('tiCorpo'),MAXL=40,fora=new Set(),blocos=[],textos=[],st=sec.getAttribute('style'),estreita=sec.offsetWidth<1100;let at=null,aviso=null;
+  const raiz=document.documentElement,tema=raiz.getAttribute('data-tema');
+  const tirar=e=>{if(e&&!e.hasAttribute('data-pfora')){e.setAttribute('data-pfora','');fora.add(e)}};
+  for(const e of corpo.children){if(e.classList.contains('gh2')){at={nome:e.querySelector('h3').textContent.trim(),els:[e]};blocos.push(at)}else if(at)at.els.push(e)}
+  try{
+    if(!blocos.length||!$('tiBl').tBodies[0].rows.length)throw new Error('O painel ainda está carregando.');
+    await carregarH2I();
+    if(tema){raiz.removeAttribute('data-tema');await new Promise(r=>setTimeout(r,500))} /* print sempre claro: espera as cores terminarem de trocar */
+    [$('tiCad'),corpo.querySelector('.tb-nav'),$('tiBlX'),sec.querySelector('.ubar-r')].forEach(tirar);
+    const trocar=(e,v)=>{textos.push([e,e.innerHTML]);e.textContent=v};
+    corpo.querySelectorAll('small').forEach(x=>{if(x.children.length||!/clique|"Ver"/i.test(x.textContent))return;const v=x.textContent.split(' · ').filter(p=>!/clique|"Ver"/i.test(p)).join(' · ');if(v)trocar(x,v);else tirar(x)});
+    corpo.querySelectorAll('.ti-seg button:not(.on),.ti-al button,.tmais').forEach(tirar);
+    const trs=[...$('tiBl').tBodies[0].rows];if(trs.length>MAXL){trs.slice(MAXL).forEach(tirar);const ub=blocos[blocos.length-1];ub.nome='Trafos para blindagem: os '+MAXL+' primeiros';trocar(ub.els[0].querySelector('h3'),ub.nome);trocar(ub.els[0].querySelector('small'),'Do que mais reincidiu para o que menos reincidiu nos últimos 90 dias');aviso=document.createElement('p');aviso.className='ct-nota';aviso.style.cssText='margin:10px 0 0;font-weight:800';aviso.textContent='Mostrando os '+MAXL+' primeiros de '+trs.length+' trafos. A lista completa está no site, em Baixar Excel.';$('tiBl').closest('.dcard').appendChild(aviso)}
+    const cvs=[];
+    for(let i=0;i<blocos.length;i++){
+      $('printMsg').textContent='Gerando a imagem '+(i+1)+' de '+blocos.length+'…';
+      const outros=blocos.filter((b,j)=>j!==i).flatMap(b=>b.els);outros.forEach(e=>e.setAttribute('data-pfora',''));
+      if(estreita){sec.style.width='1146px';sec.style.maxWidth='none'}
+      sec.querySelectorAll('table.cardz').forEach(t=>t.classList.remove('cardz'));
+      if(innerWidth<900)sec.querySelectorAll('[data-fz]').forEach(t=>{t.style.zoom=''});
+      document.body.classList.add('capt');const falta=Math.max(0,...[...sec.querySelectorAll('.tw>table')].filter(t=>t.offsetParent).map(t=>t.getBoundingClientRect().width-t.parentNode.clientWidth));document.body.classList.remove('capt');
+      if(falta>2){sec.style.width=Math.ceil(sec.offsetWidth+falta)+'px';sec.style.maxWidth='none'}
+      try{cvs.push(await gerarPrintPagina(sec))}finally{outros.forEach(e=>e.removeAttribute('data-pfora'))}
+    }
+    printLista=cvs;printRot=blocos.map((b,i)=>(i+1)+' de '+blocos.length+' · '+b.nome);printCv=cvs[0];
+    printMsgL='Print separado em '+cvs.length+' imagens, uma por assunto. Copie e cole no grupo na ordem, ou baixe todas.';await mostrarPartes();
+  }catch(e){$('modalPrint').hidden=true;toast(e&&e.message?e.message:'Não foi possível gerar o print.')}
+  finally{if(tema)raiz.setAttribute('data-tema',tema);fora.forEach(e=>e.removeAttribute('data-pfora'));textos.reverse().forEach(([e,h])=>{e.innerHTML=h});if(aviso)aviso.remove();if(st==null)sec.removeAttribute('style');else sec.setAttribute('style',st);window.dispatchEvent(new Event('resize'))}
+}
 $('b-copiar').onclick=()=>{
   const ind=indAtual(),propria=false; /* Disponibilidade: print da tela inteira, como aparece */
   if(propria&&(ind==='ups'?!UR:!ULT)){toast('O painel ainda está carregando.');return}
   printUm=['def-painel','def-evolucao'].includes(pag().id)||!!(printAlvo&&(printAlvo.id==='qdPanel'||printAlvo.id==='mdCorpo')); /* detalhe do dia: sempre 1 imagem, a janela cresce até caber tudo */ /* Defeitos: 1 imagem só (dá para separar no botão) */
-  printCv=null;printLista=null;printRot=null;abrirModalPrint('Gerando o print da tela…','',false);
+  printCv=null;printLista=null;printRot=null;printMsgL='';abrirModalPrint('Gerando o print da tela…','',false);
+  if(pag().id==='trf-indice'&&!printAlvo){printTrfIndice();return}
   if(pag().id==='ini-painel'&&!printAlvo){printIniLista();return}
   const alvo=printAlvo;printAlvo=null;const cvP=propria&&!alvo?(ind==='ups'?gerarPrintUps():gerarPrint()):gerarPrintPagina(alvo);
   cvP.then(cv=>{printCv=cv;return mostrarPartes()}).catch(e=>{$('modalPrint').hidden=true;toast(e&&e.message?e.message:'Não foi possível gerar o print.')});
@@ -8025,7 +8058,7 @@ function prdCurva(el,hora,meta,agora){
 document.querySelectorAll('[data-pvo]').forEach(b=>b.onclick=()=>{ordemPV=b.dataset.pvo;try{localStorage.setItem('prd.ordem',ordemPV)}catch(e){}renderPrd()});
 $('pvPrint').onclick=async()=>{
   const fs=[...$('pvCorpo').querySelectorAll('.pv-sheet')];if(!fs.length){toast('Sem equipes neste filtro.');return}
-  printCv=null;printUm=false;printCorte=null;printAlvo=null;printLista=null;printRot=null;
+  printCv=null;printUm=false;printCorte=null;printAlvo=null;printLista=null;printRot=null;printMsgL='';
   abrirModalPrint('Gerando um print por base…','',false);document.body.classList.add('capt-vis');
   try{const cvs=[];for(const f of fs)cvs.push(await gerarPrintPagina(f));
     printLista=cvs;printRot=fs.map(f=>f.querySelector('.pv-ttl h3').textContent.trim());printCv=cvs[0];await mostrarPartes()}
