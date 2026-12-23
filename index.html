@@ -7337,6 +7337,8 @@ async function fdpRefina(){
   const tb=box.querySelector('tbody');if(!tb)return;
   tb.querySelectorAll('tr[data-fdpr]').forEach(tr=>{const n=por[tr.dataset.fdpr];if(!n)tr.remove();else tr.querySelector('.n').textContent=n});
   const rest=tb.querySelectorAll('tr[data-fdpr]').length;box.querySelector('.aviso-hd>.n').textContent=rest;box.dataset.cfN=String(rest);setTimeout(cfAplicar,0);
+  /* o total do Início e do menu acompanha o que sobrou, depois de tirar o que já foi visto */
+  {const n=[...document.querySelectorAll('#avisosUps .cf-card')].filter(c=>+c.dataset.cfN>0).length;if(n!==nAvisosUps){nAvisosUps=n;renderRail();renderInicio()}}
   if(!rest){const tw=box.querySelector('.tw');if(tw)tw.outerHTML='<div class="aviso-ok">'+AVI.ok+'Nenhuma atividade fora do DE_PARA pendente neste dia.</div>';const ic=box.querySelector('.aviso-hd .ic');if(ic){ic.className='ic i';ic.innerHTML=AVI.i}}
   else if(ehAdm())tb.querySelectorAll('tr[data-fdpr]').forEach(tr=>{tr.style.cursor='pointer';tr.onclick=()=>fdpAbrir(tr.dataset.fdpr,d)});
 }
