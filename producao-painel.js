@@ -510,7 +510,7 @@
   }
   async function svMeses() {
     const el = document.querySelector('#prdGPag .sg-meses'); if (!el) return;
-    try { if (!svHist) { const r = await fetch('servicos-hist.json'); if (r.ok) svHist = await r.json(); } } catch (e) { svHist = null; }
+    try { if (!svHist) { const r = await fetch('/api/doc?c=volumetria&id=historico', { credentials: 'same-origin' }), j = r.ok ? await r.json() : null; if (j && j.existe) svHist = j.dados.meses; } } catch (e) { svHist = null; }
     const at = el.dataset.atual, H = svHist || {}, nomes = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
     const itens = nomes.map((n, i) => { const k = at.slice(0, 4) + '-' + String(i + 1).padStart(2, '0'), h = H[k], v = k === at ? +el.dataset.v : h ? Object.entries((svBase ? h.bases[svBase] || {} : h).g || {}).reduce((t, [g, q]) => svNome(g) === svNome(svFam) ? t + q : t, 0) : 0; return { v, rot: n + (k === at ? '<br>parcial' : ''), topo: !v ? 'sem dado' : svN(v) }; });
     el.innerHTML = svCap(itens, Math.max(...itens.map(x => x.v), 1)) + '<p class="cg-lg">' + (svHist ? 'Janeiro a julho: banco de volumetria. Mês atual: Central, ainda incompleto. Agosto a novembro ainda não foram trazidos.' : 'Por enquanto o site só tem o mês atual, ainda incompleto. Os meses anteriores ainda não foram carregados.') + '</p>';
