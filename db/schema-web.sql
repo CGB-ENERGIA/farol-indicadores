@@ -8,6 +8,8 @@ create table if not exists documentos (
   atualizado  timestamptz not null default now(),
   primary key (colecao, id)
 );
+-- Listas do site são lidas por coleção na ordem da última alteração.
+create index if not exists ix_documentos_atualizado on documentos (colecao, atualizado, id);
 
 -- Usuários do sistema (a senha nunca é guardada: só o hash scrypt).
 create table if not exists usuarios (

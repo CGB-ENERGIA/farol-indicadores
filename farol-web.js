@@ -21,6 +21,15 @@
       });
     });
   }
+  /* números e datas em português com formatador reaproveitado: mesmo texto do toLocaleString, sem criar um formatador a cada número */
+  var FORMATOS = {};
+  window.numBR = function (v, min, max) {
+    var k = min + '|' + max;
+    return (FORMATOS[k] || (FORMATOS[k] = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: min, maximumFractionDigits: max }))).format(v);
+  };
+  var DIA_SP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' });
+  window.hojeSP = function () { return DIA_SP.format(new Date()); }; /* aaaa-mm-dd no horário de Brasília */
+
   var fetch0 = window.fetch.bind(window);
   /* os .json de dados só saem para quem fez login */
   window.fetch = function (u, o) {

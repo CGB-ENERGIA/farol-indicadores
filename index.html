@@ -3161,8 +3161,8 @@ const envioDatas=()=>{const f=window.__envioDatas;return Array.isArray(f)&&f.len
 let DEF_ULT_VISTA=null,indAnt=null;
 let ULT=null, ordem={k:'pct',dir:1}, cfgBase=null, cad={prefixos:{},feriados:{},folgas:{},feriadosMun:{},aderRegras:{},metas:{},listas:{}}, diasAgg={}, nAvisos=0;
 
-const pct=v=>v==null||isNaN(v)?'–':(v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
-const horas=m=>Math.round(m/60).toLocaleString('pt-BR');
+const pct=v=>v==null||isNaN(v)?'–':numBR(v*100,1,1)+'%';
+const horas=m=>numBR(Math.round(m/60));
 const dataBR=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
 const mesNome=ym=>{if(!ym)return'';const[y,m]=ym.split('-');return MESES[+m-1]+'/'+y};
 const hhmm=m=>m==null?'':String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m%60)).padStart(2,'0');
@@ -4354,7 +4354,7 @@ function topoCarrega(){
   if(Date.now()-TOPO_T<30000)return TOPO_P||Promise.resolve();
   TOPO_T=Date.now();
   const cs=[...new Set(Object.values(TOPO_COL).flat())].join(',');
-  TOPO_P=fetch('/api/mudancas?c='+cs,{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ultimo)TOPO_AT=j.ultimo}).catch(()=>{});
+  TOPO_P=claude.use('db').then(()=>fetch('/api/mudancas?c='+cs,{credentials:'same-origin'})).then( /* espera o login: antes dele a API recusa */r=>r.ok?r.json():null).then(j=>{if(j&&j.ultimo)TOPO_AT=j.ultimo}).catch(()=>{});
   return TOPO_P;
 }
 function topoValor(p,ind){
@@ -4671,6 +4671,8 @@ function mapaCalor(rows,ordemEst,dias){
 /* ---------- avisos de conferência ---------- */
 const AVI={r:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',i:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',ok:'<svg class="ico" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M5 12l5 5 9-10"/></svg>'};
 let cfUlt=null;
+/* refaz os avisos quando chegam dados de outros indicadores (UPS, Produção, Início, defeitos); o Início mostra o total, então acompanha */
+function avisosRefaz(){try{if(cfUlt&&cfg&&cfg.prefixos){const n=nAvisos;renderAvisos(...cfUlt);if(nAvisos!==n)renderInicio()}}catch(e){console.error('avisos',e)}}
 function renderAvisos(todosMes,diaRef){
   cfUlt=[todosMes,diaRef];
   $('ativosAv').innerHTML=$('ativos').innerHTML;
@@ -5057,7 +5059,8 @@ let _etSrc,_et=null;
 function estTabela(){const ov=(typeof cad!=='undefined'&&cad&&cad.estruturas)||{};if(_et&&_etSrc===ov)return _et;const o={};for(const k in EST_PADRAO)o[k]=Object.assign({},EST_PADRAO[k]);for(const k in ov){const K=estNorm(k);if(ov[k]===null){delete o[K];continue}o[K]=Object.assign({},o[K]||{},ov[k])}/* processo da UPS e código da produção saem do grupo: não são mais cadastrados */
   for(const k in o){const i=o[k],t=GRUPO_TEC[i.gr||i.t];if(t){i.u=i.u||t.u;i.pt=i.pt||t.pt}}
   _etSrc=ov;_et=o;return o}
-const estInfo=e=>estTabela()[estNorm(e)]||null;
+let _eiT=null,_eiM=null; /* resposta guardada por nome; refeita quando o cadastro de estruturas muda */
+const estInfo=e=>{const T=estTabela();if(_eiT!==T){_eiT=T;_eiM=new Map()}let r=_eiM.get(e);if(r===undefined){r=T[estNorm(e)]||null;_eiM.set(e,r)}return r};
 /* classificação única: a Estrutura do cadastro é o nome usado em todos os indicadores; o código da produção (pt) é só técnico */
 const estPrd=e=>{const i=estInfo(e);return i&&i.pt?[i.pt,i.t||estNorm(e)]:null};
 /* regras do subtipo (aba Estruturas) usadas para preencher o período; o usuário pode editar depois */
@@ -5995,8 +5998,8 @@ let UCFG=null, UHIST=null, upsDocs=[], upsLocais={}, escalaDb=null, escalaDbInfo
 const SIGLAS=['BCB','ITM','PDS','PDT','STI'];
 const NOME_SIGLA={BCB:'Bacabal',ITM:'Itapecuru Mirim',PDS:'Pedreiras',PDT:'Presidente Dutra',STI:'Santa Inês'};
 const CL_COR={A:'#40c746',B:'#f2e33a',C:'#ed7b24',D:'#f24141'};
-const n0=v=>Math.round(v||0).toLocaleString('pt-BR');
-const n1=v=>v==null?'–':(+v).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const n0=v=>numBR(Math.round(v||0));
+const n1=v=>v==null?'–':numBR(+v,1,1);
 const clsPill=c=>c?'<span class="cl cl-'+c+'">'+c+'</span>':'<span class="pill nd">–</span>';
 const clsCell=p=>{const c=UPSCalc.classe(p);return '<span class="pct cl-p-'+(c||'x')+'">'+pct(p)+'</span>'};
 function indAtual(){const p=pag().id;if(p==='ups-regras'||p==='prd-precos')return null;if(p.startsWith('ups-'))return'ups';if(p.startsWith('ader-'))return'ader';if(p.startsWith('ini-'))return'ini';if(p.startsWith('def-'))return'def';if(p.startsWith('prd-'))return'prd';if(p.startsWith('trf-'))return'trf';if(p==='mix-causa')return null;if(p.startsWith('mix-'))return'mix';if(p.startsWith('tm-'))return'tm';if(['painel','prefixos','cobranca'].includes(p))return'disp';return null}
@@ -6008,11 +6011,11 @@ function upsCadOv(c){const o=cad&&cad.prefixos&&cad.prefixos[c.rec];if(!o)return
 function upsEscalaCad(escala){
   const P=(cfg&&cfg.prefixos)||{},rs=Object.keys(P).filter(k=>periodosPref(P[k]).length>1&&hierOk(k));
   if(!rs.length)return escala;
-  const N=Math.max(400,...escala.map(c=>String(c.d||'').length)),ini=UCFG.escalaInicio,t0=Date.parse(ini+'T00:00:00Z'),dd=k=>new Date(t0+k*864e5),iso=x=>x.toISOString().slice(0,10),set=new Set(rs);
+  const N=Math.max(400,...escala.map(c=>String(c.d||'').length)),ini=UCFG.escalaInicio,t0=Date.parse(ini+'T00:00:00Z'),dd=k=>new Date(t0+k*864e5),iso=x=>x.toISOString().slice(0,10),set=new Set(rs),DIAS=Array.from({length:N},(_,k)=>{const x=dd(k);return[iso(x),(x.getUTCDay()+6)%7]});
   const out=escala.filter(c=>!set.has(c.rec));
   for(const r of rs){const v=P[r];
     periodosPref(v).forEach((q,i)=>{const inf=estInfo(q.e)||{};let d='';const de=q.de||'',ate=q.ate||'9999-12-31';
-      for(let k=0;k<N;k++){const x=dd(k),ds=iso(x),wd=(x.getUTCDay()+6)%7;d+=(ds>=de&&ds<=ate&&(q.j||[])[wd]>0)?'1':'0'}
+      for(const[ds,wd]of DIAS){d+=(ds>=de&&ds<=ate&&(q.j||[])[wd]>0)?'1':'0'}
       out.push({cod:'CAD-'+r+'-'+(i+1),rec:r,bc:siglaDeBase(v.b)||String(v.b||''),tipo:inf.u||'',sub:q.e||'',ger:v.g||'',sup:'',coord:'',tdias:'',treg:'PROD',d,ini:q.ini})})}
   return out}
 /* feriados municipais viram a regra por tipo e base da UPS (o plantão de todos os dias continua contando) */
@@ -6031,7 +6034,7 @@ function montarUPS(){
   UR.dias=diasF;UR.escala=escala;
   URH=null;
   if(upsHojeDb&&upsHojeDb.data===hojeIso()&&(!UR.ultima||upsHojeDb.data>UR.ultima)){try{const d2=Object.assign({},dias);d2[upsHojeDb.data]=upsHojeDb.eq;const dF2=hierDias(d2);URH=UPSCalc.calcular(UCFG,escala,dF2,cfg.feriados,ferUps);URH.dias=dF2;URH.escala=escala;URH.em=upsHojeDb.em;if(URH.ultima!==upsHojeDb.data)URH=null}catch(e){console.error('URH',e);URH=null}}
-  preencherFiltrosUps();renderUPS();renderInicio();renderAvisosUps();renderSemClasse();renderRgUps();renderCadUps();renderRail();if(typeof montarAder==='function'&&ACFG)montarAder();atualizaTipos();if(pag().id==='prazos'&&typeof CT!=='undefined'&&CT.meta)try{ctRenderP()}catch(e){}
+  preencherFiltrosUps();renderUPS();renderAvisosUps();avisosRefaz();/* antes do Início: ele mostra o total de avisos */renderInicio();renderSemClasse();renderRgUps();renderCadUps();renderRail();if(typeof montarAder==='function'&&ACFG)montarAder();atualizaTipos();if(pag().id==='prazos'&&typeof CT!=='undefined'&&CT.meta)try{ctRenderP()}catch(e){}
 }
 const UF=['u-base','u-tipo','u-coord','u-rec','u-de','u-ate'];
 const UF_NOME={'u-base':'Base','u-tipo':'Tipo','u-coord':'Coordenador','u-rec':'Prefixo','u-de':'De','u-ate':'Até'};
@@ -6046,7 +6049,7 @@ let _tpSrc=null,_tpIR=null,_tpMap={};
 function tipoDe(rec,data){{const c=classeEq(rec,data);if(c.t)return c.t}const src=(typeof escalaLocal!=='undefined'&&escalaLocal)||(typeof escalaDb!=='undefined'&&escalaDb)||(UCFG&&UCFG.escala)||[];const ir=(typeof IR!=='undefined'&&IR&&IR.linhas)||null;
   if(_tpSrc!==src||_tpIR!==ir){_tpSrc=src;_tpIR=ir;_tpMap={};if(ir)for(const l of ir)if(l.rec&&l.tipo&&!_tpMap[l.rec])_tpMap[l.rec]=String(l.tipo).trim();for(const e of src)if(e&&e.rec&&e.tipo)_tpMap[e.rec]=String(e.tipo).trim()}
   return _tpMap[rec]||''}
-function tiposLista(recs){const t=new Set();for(const r of recs){const v=tipoDe(r);if(v)t.add(v);nomesDoRec(r).forEach(x=>t.add(x))}return[...t].sort((a,b)=>{const ga=grupoEq(a),gb=grupoEq(b);return ga<gb?-1:ga>gb?1:a<b?-1:a>b?1:0})}
+function tiposLista(recs){const t=new Set();for(const r of new Set(recs)){const v=tipoDe(r);if(v)t.add(v);nomesDoRec(r).forEach(x=>t.add(x))}const G=new Map([...t].map(x=>[x,grupoEq(x)]));return[...t].sort((a,b)=>{const ga=G.get(a),gb=G.get(b);return ga<gb?-1:ga>gb?1:a<b?-1:a>b?1:0})}
 /* lista de prefixos em cascata: só mostra os que combinam com os outros filtros; só refaz quando a lista muda */
 function recOpts(id,vals,todos){const el=$(id);const cur=el.msel?el.msel.vals:[...el.options].map(o=>o.value).filter(Boolean);
   if(JSON.stringify(cur)!==JSON.stringify(vals)){const v=el.msel?null:el.value;opts(el,vals,todos);if(v&&vals.includes(v))el.value=v}
@@ -7691,8 +7694,8 @@ let prdEscolheu=false;let PCFG=null,PHIST=null,prdDocs={},prdLocais={},PR=null,o
 const prdGer=k=>{const v=cfg&&cfg.prefixos&&cfg.prefixos[k];return (v&&v.g)||'(sem setor)'};
 const PF=['p-ger','p-ct','p-base','p-tipo','p-rec'];
 const PF_NOME={'p-ger':'Setor','p-ct':'Contrato','p-base':'Base','p-tipo':'Tipo de equipe','p-rec':'Prefixo'};
-const brl=v=>(v<0?'-':'')+'R$ '+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const brl0=v=>(v<0?'-':'')+'R$ '+Math.abs(v).toLocaleString('pt-BR',{maximumFractionDigits:0});
+const brl=v=>(v<0?'-':'')+'R$ '+numBR(Math.abs(v),2,2);
+const brl0=v=>(v<0?'-':'')+'R$ '+numBR(Math.abs(v),undefined,0);
 const prdTxt=v=>v==null?'':(typeof v==='number'&&Number.isInteger(v)?String(v):String(v));
 function prdPrep(){
   if(PCFG.idx)return;PCFG.idx={};PCFG.prefixos.forEach((p,i)=>PCFG.idx[p[0]]={ord:i,pre:p[0],base:p[1],est:p[2],meta:p[3],tipo:p[4]});
@@ -8047,7 +8050,7 @@ function defData(v){if(v==null||v==='')return null;if(typeof v==='number'){const
 const defTxt=v=>v==null?'':(typeof v==='number'&&Number.isInteger(v)?String(v):String(v).trim());
 /* mesma regra da coluna SITUAÇÃO da DEFEITOS.002 */
 const defEmTrat=s=>{const u=String(s||'').trim().toLowerCase();return u==='contestação parceira'||u==='tratamento de defeitos'};
-const pct2=v=>v==null||isNaN(v)?'–':(v*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+const pct2=v=>v==null||isNaN(v)?'–':numBR(v*100,2,2)+'%';
 const hojeIso=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 
 /* ---------- banco DEFEITOS: um documento por defeito da CGB (coleção defeitos_base) ----------
@@ -8174,7 +8177,7 @@ function defTecDeLinhas(wb){
 const defTatSet=()=>new Set((defTatLocal&&defTatLocal.notas)||(defTatDb&&defTatDb.notas)||DCFG.tatico);
 function defObj(a,S){return{id:a[0],pep:S?S[a[1]]:a[1],sigla:a[2],pri:a[3],tipo:S?S[a[4]]:a[4],desc:S?S[a[5]]:a[5],recom:S?S[a[6]]:a[6],mun:S?S[a[7]]:a[7],dist:S?S[a[8]]:a[8],nota:S?S[a[9]]:a[9],cod:S?S[a[10]]:a[10],fisc:S?(a[11]==null?null:dIso(a[11])):a[11],venc:S?(a[12]==null?null:dIso(a[12])):a[12],st:S?S[a[13]]:a[13],barr:S?'':(a[15]||'')}}
 /* quando os defeitos mudam (envio do SISCO ou ajuste), a Conferência refaz o aviso de defeitos sem base */
-setTimeout(()=>{const md=montarDef;montarDef=function(){const r=md.apply(this,arguments);try{if(cfUlt&&cfg&&cfg.prefixos)renderAvisos(...cfUlt)}catch(e){console.error('avisos',e)}return r}},0);
+setTimeout(()=>{const md=montarDef;montarDef=function(){const r=md.apply(this,arguments);avisosRefaz();return r}},0);
 function montarDef(){
   if(!DCFG||!defBase)return;
   const tat=defTatSet();
@@ -8238,7 +8241,7 @@ function preencherDiasDef(){
 /* ---------- Defeitos · componentes visuais ---------- */
 const D_ICO={moeda:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1.2-1.7-1.8-3-1.8-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.3-3 2.3-1.4 0-2.6-.7-3.1-1.9M12 6v1.7M12 16.8v1.7"/>',total:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',ent:'<path d="M12 5v14M5 12l7 7 7-7"/>',res:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',prog:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',mapa:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',bar:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',lista:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'};
 const dIco=k=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+D_ICO[k]+'</svg>';
-const dN=v=>Number(v).toLocaleString('pt-BR');
+const dN=v=>numBR(Number(v));
 function dTipEl(){let t=$('dTip');if(!t){t=document.createElement('div');t.id='dTip';t.className='dtip';t.hidden=true;document.body.appendChild(t)}return t}
 function dTipShow(e,html){const t=dTipEl();t.innerHTML=html;t.hidden=false;const w=t.offsetWidth,h=t.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;t.style.left=Math.max(8,x)+'px';t.style.top=Math.max(8,y)+'px'}
 function dTipHide(){const t=$('dTip');if(t)t.hidden=true}
@@ -8900,10 +8903,14 @@ $('tq-busca').addEventListener('input',()=>renderTm());
     document.querySelectorAll('table.cardz').forEach(t=>{t.classList.remove('cardz');t.querySelectorAll('[data-label]').forEach(x=>x.removeAttribute('data-label'));t.querySelectorAll('tr.cz-grp').forEach(x=>x.classList.remove('cz-grp'))});
     document.querySelectorAll('[data-fz]').forEach(e=>{e.style.zoom='';e.removeAttribute('data-fz')});
   }
+  /* primeiro mede todas, depois altera: medir e alterar uma por uma fazia o navegador recalcular a página a cada tabela */
   function tabelas(){
+    const fila=[];
     document.querySelectorAll('table').forEach(t=>{
       if(!t.offsetParent||t.classList.contains('bk-t')||(t.id==='tiAcTb'&&innerWidth>=900))return; /* ações nos trafos: no computador rola de lado, como a planilha */
-      const w=t.closest('.tw')||t.parentElement;if(!w)return;const cw=w.clientWidth,sw=t.scrollWidth;if(!cw||sw<=cw+2)return;
+      const w=t.closest('.tw')||t.parentElement;if(!w)return;const cw=w.clientWidth,sw=t.scrollWidth;if(!cw||sw<=cw+2)return;fila.push([t,cw,sw]);
+    });
+    fila.forEach(([t,cw,sw])=>{
       const r=sw/cw;
       if(r<=1.5){t.style.zoom=Math.max(.66,cw/sw).toFixed(3);t.setAttribute('data-fz','1');return}
       const hs=rotulos(t);if(!hs){t.style.zoom=Math.max(.45,cw/sw).toFixed(3);t.setAttribute('data-fz','1');return}
@@ -9992,7 +9999,7 @@ const CARGA={fim:false,pend:new Map(),ini:0,tq:null,ORDEM:['montar','montarPrd',
 function cargaDescarregar(){
   if(CARGA.fim)return;CARGA.fim=true;clearTimeout(CARGA.tq);
   const fila=CARGA.ORDEM.filter(n=>CARGA.pend.has(n));
-  const passo=()=>{const n=fila.shift();if(!n)return;const x=CARGA.pend.get(n);if(x){CARGA.pend.delete(n);try{x.f.apply(x.t,x.a)}catch(e){console.error(n,e)}}if(fila.length)setTimeout(passo,0)};
+  const passo=()=>{const n=fila.shift();if(!n)return;const x=CARGA.pend.get(n);if(x){CARGA.pend.delete(n);try{x.f.apply(x.t,x.a)}catch(e){console.error(n,e)}}if(fila.length)setTimeout(passo,0);else avisosRefaz()};
   passo();
 }
 function cargaEmbrulhar(n,f){
@@ -10081,7 +10088,7 @@ montarTrf=cargaEmbrulhar('montarTrf',montarTrf);montarBanco=cargaEmbrulhar('mont
 
  function enRede(){const cv=document.querySelector('section[data-pag="inicio"] .en-rede');if(!cv)return;if(cv._on)return;cv._on=1;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const x=cv.getContext('2d');let W=0,H=0,P=[];const dp=devicePixelRatio||1;
   const rs=()=>{if(!cv.offsetWidth)return;W=cv.width=cv.offsetWidth*dp;H=cv.height=cv.offsetHeight*dp;P=Array.from({length:60},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35}))};rs();
-  const d=()=>{if(!cv.isConnected)return;if(cv.offsetWidth&&cv.offsetWidth*dp!==W)rs();if(!document.hidden&&W){x.clearRect(0,0,W,H);for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1}const L=170*dp;
+  const d=()=>{if(!cv.isConnected)return;const lg=cv.offsetWidth;if(lg&&lg*dp!==W)rs();if(!document.hidden&&lg&&W){x.clearRect(0,0,W,H);for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1}const L=170*dp;
     for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],dd=Math.hypot(a.x-b.x,a.y-b.y);if(dd<L){x.strokeStyle='rgba(255,210,220,'+(0.22*(1-dd/L))+')';x.lineWidth=1;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}}
     for(const p of P){x.fillStyle='rgba(255,220,228,.7)';x.beginPath();x.arc(p.x,p.y,1.8*dp,0,7);x.fill()}}requestAnimationFrame(d)};d()}
  function enConta(){document.querySelectorAll('section[data-pag="inicio"] .icard .ic-v,section[data-pag="inicio"] .en-mini b,section[data-pag="inicio"] .en-anel b').forEach(el=>{if(el._c)return;const t=el.textContent,m=t.match(/^([^\d-]*)([\d.]+(?:,\d+)?)(.*)$/);if(!m)return;el._c=1;const alvo=parseFloat(m[2].replace(/\./g,'').replace(',','.')),dec=(m[2].split(',')[1]||'').length,t0=performance.now();

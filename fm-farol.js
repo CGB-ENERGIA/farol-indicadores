@@ -46,7 +46,8 @@
 
   /* cartão na Visão geral, com o resumo que fica no banco (fm/resumo) */
   let RES = null;
-  fetch('/api/doc?c=fm&id=resumo', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.existe) { RES = j.dados; try { cartao(); railFm(); } catch (e) {} } }).catch(() => {});
+  /* espera o login: antes dele a API recusa e o cartão só aparecia recarregando a página */
+  window.claude.use('db').then(() => fetch('/api/doc?c=fm&id=resumo', { credentials: 'same-origin' })).then(r => r.ok ? r.json() : null).then(j => { if (j && j.existe) { RES = j.dados; try { cartao(); railFm(); } catch (e) {} } }).catch(() => {});
   function cartao() {
     const el = document.getElementById('inicioCards'); if (!el || !RES || el.querySelector('[data-fm]')) return;
     const n = RES.novos || {}, tot = n.tot || 0, pc = tot ? n.D / tot : 0, risco = (n.C || 0) + (n.F || 0);

@@ -21,7 +21,7 @@
   const ST = { ok: 'No horário', tol: 'Na tolerância', fora: 'Atrasado', ind: 'Indisponível', sem: 'Sem registro', hor: 'Horário a cadastrar' };
 
   /* ---------- ajuda ---------- */
-  const el = id => document.getElementById(id), num = v => Number(v || 0).toLocaleString('pt-BR');
+  const el = id => document.getElementById(id), num = v => numBR(Number(v || 0));
   const hm = m => m == null || isNaN(m) ? '–' : String(Math.floor(Math.round(m) / 60) % 24).padStart(2, '0') + ':' + String(Math.round(m) % 60).padStart(2, '0');
   const dur = m => { if (m == null || isNaN(m)) return '–'; m = Math.round(m); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); };
   const pc = (a, b, n) => b && a != null ? (a / b * 100).toLocaleString('pt-BR', { minimumFractionDigits: n == null ? 1 : n, maximumFractionDigits: n == null ? 1 : n }) + '%' : '–';

@@ -18,8 +18,8 @@
   const COR = { ok: '#2a8f30', atr: '#c8102e', nao: '#8a7f82', falta: '#c8102e', ind: '#eb6834', pla: '#2a78d6' };
   const el = id => document.getElementById(id);
   const hm = m => m == null ? '–' : String(Math.floor(Math.round(m) / 60)).padStart(2, '0') + ':' + String(Math.round(m) % 60).padStart(2, '0');
-  const num = v => Number(v || 0).toLocaleString('pt-BR');
-  const perc = (a, b) => b ? (a / b * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%' : '–';
+  const num = v => numBR(Number(v || 0));
+  const perc = (a, b) => b ? numBR(a / b * 100, 1, 1) + '%' : '–';
   const pl = (n, s, p) => num(n) + ' ' + (n === 1 ? s : p);
   const limpo = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
   const titulo = s => String(s || '').toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Do|Da|De)\b/g, x => x.toLowerCase());
@@ -30,7 +30,7 @@
   const dSem = d => d ? dataBR(d) + '\u00a0' + SEM[diaSem(d)] : ''; // data sempre com o dia da semana
   const curto = r => r; // prefixo completo, igual ao cadastro
   const media = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
-  const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const hoje = window.hojeSP;
   const svg = p => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
   const IC = { rel: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', pes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M17 9l5 5M22 9l-5 5"/>', band: '<path d="M5 21V4h13l-3 4 3 4H5"/>', cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', lista: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', mapa: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', al: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', up: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', mais: '<path d="M12 5v14M5 12h14"/>', dow: '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>' };
 

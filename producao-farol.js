@@ -34,13 +34,13 @@
   const inicial = () => PGS.find(p => p.id === ID);
 
   /* ---------- ajuda ---------- */
-  const el = id => document.getElementById(id), num = v => Number(v || 0).toLocaleString('pt-BR');
-  const brl = v => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const brl0 = v => 'R$ ' + Math.round(Number(v || 0)).toLocaleString('pt-BR');
+  const el = id => document.getElementById(id), num = v => numBR(Number(v || 0));
+  const brl = v => 'R$ ' + numBR(Number(v || 0), 2, 2);
+  const brl0 = v => 'R$ ' + numBR(Math.round(Number(v || 0)));
   const mil = v => { v = Number(v || 0); const a = Math.abs(v); return a >= 1e6 ? 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi' : a >= 1e3 ? 'R$ ' + (v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : 'R$ ' + Math.round(v).toLocaleString('pt-BR'); };
   const ck = v => { v = Number(v || 0); const a = Math.abs(v); return a >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi' : a >= 1e3 ? (v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : Math.round(v).toLocaleString('pt-BR'); };
-  const pct = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2, minimumFractionDigits: 2 }) + '%';
-  const pct1 = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + '%';
+  const pct = v => numBR(v * 100, 2, 2) + '%';
+  const pct1 = v => numBR(v * 100, 1, 1) + '%';
   /* DIVIDE do Power BI com resultado alternativo 1: sem meta, o percentual vale 100% */
   const div1 = (a, b) => b ? a / b : 1;
   const limpo = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();

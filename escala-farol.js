@@ -13,7 +13,7 @@
   { const i = PAGINAS.findIndex(p => p.g === 'Administração'); PAGINAS.splice(i < 0 ? PAGINAS.length : i, 0, { id: ID, nm: 'Calendário das equipes', sub: 'Em manutenção · quem trabalha em cada dia', ic: 'cal', g: G, fora: true }); GRUPO_ICO[G] = 'cal'; GRUPO_SUB[G] = GRUPO_SUB[G] || 'Produção e quem trabalha em cada dia'; }
 
   /* ---------- ajuda ---------- */
-  const el = id => document.getElementById(id), num = v => Number(v || 0).toLocaleString('pt-BR');
+  const el = id => document.getElementById(id), num = v => numBR(Number(v || 0));
   const limpo = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
   const mais = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   const SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], wd = d => new Date(d + 'T12:00:00Z').getUTCDay(), dSem = d => d ? dataBR(d) + ' ' + SEM[wd(d)] : '';

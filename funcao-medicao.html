@@ -3377,13 +3377,6 @@ const nFilAlm = () => Object.keys(AFL).filter(k => AF[k]).length;
 const afTxt = (k, v) => k === "b" ? BASES_ALM[v] || v : k === "mes" ? mesNm(v) : k === "st" || k === "area" ? v.charAt(0) + v.slice(1).toLowerCase() : title(v);
 
 /* resumo usado pela tela de entrada da Logística */
-function almResumo() {
-  const L = ALM.inc, reg = L.filter(r => r.st !== "PENDENTE").length, pr = L.length ? reg / L.length : 1, G = porInc(L);
-  const hoje = Date.now(), W = 7 * 864e5, serie = Array(10).fill(0);
-  G.forEach(g => { const t = g.d ? Date.parse(g.d + "T12:00:00") : null; if (!t) return; const k = Math.floor((hoje - t) / W); if (k >= 0 && k < 10) serie[9 - k]++; });
-  const last = L.map(r => r.d).filter(Boolean).sort().at(-1) || "";
-  return { pr, c: clsReg(pr), inc: G.length, gp: G.filter(g => g.p).length, itp: L.length - reg, serie, last: last ? isoBr(last) : "–", ob: porObra(ALM.ob).length, sb: ALM.ob.filter(r => r.st === "SOBRA").length };
-}
 
 /* ---------- peças comuns ---------- */
 const almHead = (t, s) => {
@@ -3914,7 +3907,6 @@ function giFiltra(skip) {
 }
 const giPill = g => g.sit === "concluido" ? `<span class="pill ate">Concluído</span>` : giVencido(g) ? `<span class="pill nao">Prazo vencido</span>` : g.sit === "andamento" ? `<span class="pill par">Em andamento</span>` : `<span class="pill nd">Pendente</span>`;
 const giEt = g => (GI_ET[g.etapa] || [g.etapa || "–"])[0];
-const giBar = (items, set) => items.length ? `<div class="alb">${items.map(([k, n, sub, mx, nm]) => `<button type="button" class="alb-r${GF[set] === k ? " on" : ""}" data-giset="${set}|${esc(k)}"><span class="alb-k" title="${esc(nm || k)}">${esc(nm || k)}</span><span class="alb-t"><i style="width:${Math.max(2, n / mx * 100)}%"></i></span><span class="alb-v"><b>${fmt(n)}</b>${sub ? `<small>${sub}</small>` : ""}</span></button>`).join("")}</div>` : VX.vazio("Nenhum incidente no recorte.");
 
 const giHead = (t, s) => {
   const ch = [["b", "Base", GI_BASES[GF.b]], ["et", "Etapa", GI_ET[GF.et] && GI_ET[GF.et][0]], ["rp", "Responsável", GF.rp], ["sit", "Situação", GF.sit === "abertos" ? "" : GI_SIT[GF.sit]], ["pz", "Prazo", { venc: "Vencido", sem7: "Vence em até 7 dias", sem: "Sem prazo" }[GF.pz]]].filter(x => x[2]);
@@ -4159,10 +4151,6 @@ const gccMed = L => L.length ? Math.round(L.reduce((s, g) => s + giDiasS(g), 0) 
 const gccPend = g => (g.itens || []).filter(i => i.st !== "REGULARIZADO");
 const gccBase = b => GI_BASES[b] || b;
 
-function gccChips() {
-  const ch = [["b", "Base", gfLista("b").map(b => GI_BASES[b] || b).join(", ")], ["et", "Etapa", gfLista("et").map(k => GI_ET[k] ? GI_ET[k][0] : k).join(", ")], ["rp", "Responsável", GF.rp], ["pz", "Prazo", { venc: "Vencido", sem7: "Vence em até 7 dias", sem: "Sem prazo" }[GF.pz]], ["q", "Busca", GF.q.trim()]].filter(x => x[2]);
-  return ch.length ? `<div class="ativos alm-at gcc-at"><span class="gcc-at-l">Recorte:</span>${ch.map(([k, l, v]) => `<span class="chipf"><small>${l}</small>${esc(v)}<button type="button" data-gix="${k}" aria-label="Remover filtro">${ico("x")}</button></span>`).join("")}<button type="button" class="link-btn" data-gix="*">Limpar tudo</button></div>` : "";
-}
 
 /* faixa de abertura: status geral + números principais */
 function gccHero(A, T) {
@@ -5663,19 +5651,6 @@ function fillSelects() {
 }
 
 /* velocímetro: arco dividido nas 4 faixas, ponteiro no fim da faixa "dentro do prazo" */
-function gaugeSvg(c) {
-  const cx = 130, cy = 128, r = 100, sw = 24;
-  const pt = f => { const a = Math.PI * (1 - f); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
-  const arc = (f0, f1, stroke, tip) => { const [x0, y0] = pt(f0), [x1, y1] = pt(f1); return `<path d="M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" fill="none" stroke="${stroke}" stroke-width="${sw}"${tip ? ` data-tip="${tip}"` : ""}/>`; };
-  let f = 0, segs = "";
-  if (c.tot) ORDER.forEach(s => { const w = c[s] / c.tot; if (!w) return; const gap = w > .01 ? .004 : 0; segs += arc(f + (f ? gap : 0), f + w, `var(--s-${s.toLowerCase()})`, `${ST[s]}|${fmt(c[s])} medidores · ${pct(c[s], c.tot)}`); f += w; });
-  const p = c.tot ? c.D / c.tot : 0, a = Math.PI * (1 - p), at = d => [cx + d * Math.cos(a), cy - d * Math.sin(a)], [ix, iy] = at(r - sw / 2 - 7), [nx, ny] = at(r + sw / 2 + 7);
-  return `<svg viewBox="0 0 260 150" role="img" aria-label="${pct(c.D, c.tot)} no prazo">${arc(0, 1, "var(--sunken)")}${segs}
-    <line x1="${ix.toFixed(1)}" y1="${iy.toFixed(1)}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#2b2a2a" stroke-width="3.5" stroke-linecap="round"/>
-    <text class="g-v" x="${cx}" y="${cy - 22}" text-anchor="middle">${c.tot ? pctN(c.D, c.tot).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" : "–"}</text>
-    <text class="g-s" x="${cx}" y="${cy - 2}" text-anchor="middle">no prazo</text>
-    <text class="g-n" x="${cx - r}" y="${cy + 18}" text-anchor="middle">0%</text><text class="g-n" x="${cx + r}" y="${cy + 18}" text-anchor="middle">100%</text></svg>`;
-}
 function renderHealth(c, list) {
   const CLS = { D: "vx-ok", A: "vx-par", C: "vx-cri", F: "vx-bad" };
   const parts = ORDER.map(st => ({ nm: ST[st], n: c[st], cls: CLS[st], st }));
@@ -5730,14 +5705,6 @@ function renderInsights(list, c) {
   $("insights").parentElement.hidden = !out.length;
 }
 
-function colsChart(plotId, yId, xId, cs, labels, tipLbl) {
-  const raw = Math.max(1, ...cs.map(c => c.tot));
-  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 1500, 2000, 2500, 5000].find(s => s * 4 >= raw) || Math.ceil(raw / 4);
-  const top = step * 4;
-  $(yId).innerHTML = [4, 3, 2, 1, 0].map(i => `<span>${fmt(step * i)}</span>`).join("");
-  $(plotId).innerHTML = cs.map((c, i) => `<div class="col">${ORDER.filter(s => c[s]).map(s => `<i class="seg-${s}" style="height:calc(${c[s] / top * 100}% - 2px)" data-tip="${tipLbl(i)} · ${ST[s]}|${fmt(c[s])} de ${fmt(c.tot)} medidores"></i>`).join("")}${c.tot ? `<span class="top" style="bottom:calc(${c.tot / top * 100}% + 3px)">${fmt(c.tot)}</span>` : ""}</div>`).join("");
-  $(xId).innerHTML = labels.map(l => `<span>${l}</span>`).join("");
-}
 
 
 function renderMov() {
