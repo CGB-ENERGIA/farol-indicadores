@@ -65,11 +65,10 @@
   }
   /* cascata: o que levou da meta ao realizado */
   function cascata(gs) {
-    const meta = soma(gs, 'm'), real = soma(gs, 're'), passos = gs.map(g => [g.k, g.re - g.m]).sort((a, b) => b[1] - a[1]); if (!meta) return '<p class="cg-vz">Sem meta.</p>';
-    let ac = meta; const barras = [['META', 0, meta, '#6b6265']].concat(passos.map(([k, v]) => { const de = ac; ac += v; return [k, de, ac, v >= 0 ? COR.ok : COR.ab, v]; }), [['REALIZADO', 0, real, '#8c1a30']]);
-    const lo = Math.min(meta, real, ...barras.slice(1, -1).flatMap(b => [b[1], b[2]])) * 0.93, hi = Math.max(meta, real, ...barras.slice(1, -1).flatMap(b => [b[1], b[2]])) * 1.02;
-    const W = Math.max(760, barras.length * 62), H = 280, cw = W / barras.length, y = v => 20 + 190 * (1 - (Math.max(lo, v) - lo) / (hi - lo));
-    return svg(W, H, barras.map((b, i) => { const x = i * cw, y1 = y(Math.max(b[1], b[2])), y2 = y(Math.min(b[1], b[2])) ; return '<g><title>' + esc(b[0] + ': ' + (b[4] == null ? brl(b[2]) : (b[4] >= 0 ? '+' : '-') + brl(Math.abs(b[4])))) + '</title><rect x="' + (x + cw * .18) + '" y="' + y1 + '" width="' + cw * .64 + '" height="' + Math.max(2, (b[4] == null ? 210 : y2) - y1) + '" rx="2" fill="' + b[3] + '"/></g>' + txt(x + cw / 2, y1 - 5, b[4] == null ? rs(b[2]) : (b[4] >= 0 ? '+' : '-') + rs(Math.abs(b[4])), 'cg-ey', 'middle') + '<text transform="translate(' + (x + cw / 2) + ' 224) rotate(-35)" class="cg-ex" style="text-anchor:end">' + esc(b[0]) + '</text>'; }).join(''), 'Da meta ao realizado, por tipo de equipe', W > 760 ? W * .8 : 600) + '<p class="cg-lg">O eixo não começa no zero, para as diferenças aparecerem.</p>';
+    const ls = gs.map(g => [g.k, g.re - g.m]).filter(l => Math.abs(l[1]) >= .5).sort((a, b) => b[1] - a[1]), zerados = gs.filter(g => Math.abs(g.re - g.m) < .5).map(g => g.k);
+    if (!ls.length) return '<p class="cg-vz">Tudo exatamente na meta.</p>';
+    const neg = Math.max(0, ...ls.map(l => -l[1])), pos = Math.max(0, ...ls.map(l => l[1])), sob = gs.reduce((a, g) => a + g.re - g.m, 0);
+    return '<p class="cg-lg"><b>No total, ' + (sob >= 0 ? 'sobrou ' : 'faltou ') + mil(Math.abs(sob)) + ' em relação à meta até o dia.</b></p><div class="cg-sf" style="--n:' + Math.max(neg, pos * .02).toFixed(0) + 'fr;--p:' + Math.max(pos, neg * .02).toFixed(0) + 'fr">' + ls.map(l => { const up = l[1] > 0, w = (Math.abs(l[1]) / (up ? Math.max(pos, neg * .02) : Math.max(neg, pos * .02)) * 100).toFixed(1); return '<div><span>' + esc(l[0]) + '</span><i>' + (up ? '' : '<em style="width:' + w + '%;background:' + COR.ab + '"></em>') + '</i><i>' + (up ? '<em style="width:' + w + '%;background:' + COR.ok + '"></em>' : '') + '</i><b>' + (up ? '+' : '−') + rs(Math.abs(l[1])) + '</b></div>'; }).join('') + '</div>' + (zerados.length ? '<p class="cg-lg">Exatamente na meta: ' + esc(zerados.join(', ')) + '.</p>' : '');
   }
   /* halteres: antes e agora, média por dia útil */
   function halteres(linhas, na, nb) {
@@ -110,16 +109,15 @@
 
   /* ---------- estilo shadcn: área empilhada, meia-lua e radar ---------- */
   function areaDias(L, D, D0) {
-    const dias = D.filter(d => d <= D0); if (dias.length < 2) return '<p class="cg-vz">Poucos dias.</p>';
-    const ars = AREAS.filter(a => L.some(l => l.q.ar === a)), v = dias.map(d => ars.map(a => { let r = 0; for (const l of L) if (l.q.ar === a) for (const x of l.ds) if (x.d === d) r += x.r; return r; }));
-    const mx = Math.max(1, ...v.map(z => z.reduce((a, b) => a + b, 0))) * 1.08, W = 760, H = 270, x = i => 72 + i / (dias.length - 1) * 674, y = n => 232 - n / mx * 218;
-    let s = '<defs>' + ars.map((a, k) => '<linearGradient id="cgG' + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + PAL[k] + '" stop-opacity=".9"/><stop offset="1" stop-color="' + PAL[k] + '" stop-opacity=".25"/></linearGradient>').join('') + '</defs>';
-    for (const f of [0, .5, 1]) s += '<line class="cg-gl" x1="72" x2="746" y1="' + y(mx / 1.08 * f) + '" y2="' + y(mx / 1.08 * f) + '"/>' + txt(66, y(mx / 1.08 * f) + 4, rs(mx / 1.08 * f), 'cg-ey');
-    let base = dias.map(() => 0);
-    ars.forEach((a, k) => { const topo = base.map((b, i) => b + v[i][k]); s += '<path fill="url(#cgG' + k + ')" stroke="' + PAL[k] + '" stroke-width="2" d="' + topo.map((t, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(t).toFixed(1)).join('') + base.map((b, i) => 'L' + x(i).toFixed(1) + ' ' + y(b).toFixed(1)).reverse().join('') + 'Z"/>'; base = topo; });
-    const passo = 674 / (dias.length - 1);
-    s += dias.map((d, i) => { if (i % Math.ceil(dias.length / 10) === 0) s += txt(x(i), 252, d.slice(8)); return '<rect class="cg-hv" x="' + (x(i) - passo / 2) + '" y="10" width="' + passo + '" height="222" data-tip="' + esc([dSem(d)].concat(ars.map((a, k) => AREA_NM[a] + ': ' + brl(v[i][k])), ['Total: ' + brl(base[i])]).join('|')) + '"/>'; }).join('');
-    return svg(W, H, s, 'Produção por dia, empilhada por área') + '<p class="cg-lg">' + ars.map((a, k) => '<span><i style="background:' + PAL[k] + '"></i>' + AREA_NM[a] + '</span>').join('') + '<span>toque num dia para ver os valores</span></p>';
+    const dias = D.filter(d => d <= D0); if (!dias.length) return '<p class="cg-vz">Sem dias.</p>';
+    const ars = AREAS.filter(a => L.some(l => l.q.ar === a));
+    const v = dias.map(d => { let m = 0, r = 0; const por = ars.map(() => 0); for (const l of L) for (const x of l.ds) if (x.d === d) { m += x.m; r += x.r; const k = ars.indexOf(l.q.ar); if (k >= 0) por[k] += x.r; } return { d, m, r, por }; });
+    const mx = Math.max(1, ...v.map(z => Math.max(z.m, z.r))) * 1.08, W = 760, H = 270, cw = 674 / dias.length, y = n => 232 - n / mx * 218;
+    let s = ''; for (const f of [0, .5, 1]) s += '<line class="cg-gl" x1="72" x2="746" y1="' + y(mx / 1.08 * f) + '" y2="' + y(mx / 1.08 * f) + '"/>' + txt(66, y(mx / 1.08 * f) + 4, rs(mx / 1.08 * f), 'cg-ey');
+    s += v.map((z, i) => { const x = 72 + i * cw, q = z.m ? z.r / z.m : null;
+      return '<rect x="' + (x + cw * .18) + '" y="' + y(z.r) + '" width="' + cw * .64 + '" height="' + (232 - y(z.r)) + '" rx="3" fill="' + (q == null ? '#8a7f82' : COR[tom(q)]) + '"/>' + (z.m ? '<line class="cg-mt" x1="' + (x + cw * .06) + '" x2="' + (x + cw * .94) + '" y1="' + y(z.m) + '" y2="' + y(z.m) + '"/>' : '') + txt(x + cw / 2, 252, z.d.slice(8)) +
+        '<rect class="cg-hv" x="' + x + '" y="10" width="' + cw + '" height="222" data-tip="' + esc([dSem(z.d), 'Feito: ' + brl(z.r), 'Meta: ' + brl(z.m) + (q == null ? '' : ' (' + pct1(q) + ')')].concat(ars.map((a, k) => AREA_NM[a] + ': ' + brl(z.por[k]))).join('|')) + '"/>'; }).join('');
+    return svg(W, H, s, 'Produção de cada dia contra a meta do próprio dia') + '<p class="cg-lg"><span><i style="background:' + COR.ok + '"></i>bateu a meta</span><span><i style="background:' + COR.at + '"></i>perto</span><span><i style="background:' + COR.ab + '"></i>abaixo</span><span>traço = meta do dia · toque para ver por área</span></p>';
   }
   function meiaLua(E) {
     const gs = agrupa(E, e => e.q.ar), meta = soma(E, 'mMes'), feito = soma(E, 're'); if (!meta) return '<p class="cg-vz">Sem meta.</p>';
@@ -128,13 +126,9 @@
     return '<div class="cg-meia"><svg viewBox="0 0 300 185" role="img" aria-label="Quanto da meta do mês já foi feito"><path d="M40 150A110 110 0 0 1 260 150" fill="none" stroke="var(--sunken)" stroke-width="44"/>' + arco + txt(150, 128, rs(feito), 'cg-ct') + txt(150, 148, pct1(feito / meta) + ' da meta do mês') + txt(150, 178, meta > feito ? 'falta ' + rs(meta - feito) : 'meta do mês batida') + '</svg></div><p class="cg-lg">' + gs.map((g, i) => '<span><i style="background:' + PAL[i % 3] + '"></i>' + AREA_NM[g.k] + ' ' + rs(g.re) + '</span>').join('') + '</p>';
   }
   function radar(E) {
-    const gs = agrupa(E, e => e.q.b).sort((a, b) => a.k.localeCompare(b.k)); if (gs.length < 3) return '<p class="cg-vz">Precisa de 3 bases ou mais.</p>';
-    const n = gs.length, C = 180, R = 120, mx = Math.max(1.2, ...gs.map(g => g.re / g.m)), pt = (i, q) => { const t = -Math.PI / 2 + i / n * 2 * Math.PI, r = q / mx * R; return [(C + r * Math.cos(t)).toFixed(1), (C + r * Math.sin(t)).toFixed(1)]; };
-    const pol = f => gs.map((g, i) => pt(i, f(g)).join(',')).join(' ');
-    let s = [.5, 1].map(q => '<polygon points="' + pol(() => q) + '" fill="none" class="' + (q === 1 ? 'cg-meta' : 'cg-gl') + '"/>').join('') + gs.map((g, i) => '<line class="cg-gl" x1="' + C + '" y1="' + C + '" x2="' + pt(i, mx)[0] + '" y2="' + pt(i, mx)[1] + '"/>').join('');
-    s += '<polygon points="' + pol(g => g.re / g.m) + '" fill="rgba(200,16,46,.35)" stroke="#c8102e" stroke-width="2.5"/>';
-    s += gs.map((g, i) => { const q = g.re / g.m, a = pt(i, q), l = pt(i, mx * 1.2); return '<circle class="cg-dot" cx="' + a[0] + '" cy="' + a[1] + '" r="7" fill="' + COR[tom(q)] + '" data-tip="' + esc(g.k + '|' + brl(g.re) + ' de ' + brl(g.m) + '|' + pct1(q) + ' da meta') + '"/>' + txt(l[0], +l[1], g.k, 'cg-ey', 'middle') + txt(l[0], +l[1] + 13, rs(g.re)); }).join('');
-    return '<div class="cg-radar"><svg viewBox="0 0 360 360" role="img" aria-label="Atingimento por base">' + s + '</svg></div><p class="cg-lg">Tracejado = 100% da meta. Quanto mais para fora, melhor.</p>';
+    const gs = agrupa(E, e => e.q.b).sort((a, b) => b.re / b.m - a.re / a.m); if (!gs.length) return '<p class="cg-vz">Sem bases.</p>';
+    const mx = Math.max(1.2, ...gs.map(g => g.re / g.m));
+    return '<div class="cg-bs">' + gs.map(g => { const q = g.re / g.m; return '<div class="cg-hv2" data-tip="' + esc(g.k + '|' + brl(g.re) + ' de ' + brl(g.m) + '|' + pct1(q) + ' da meta') + '"><b>' + esc(g.k) + '</b><i><em style="width:' + (q / mx * 100).toFixed(1) + '%;background:' + COR[tom(q)] + '"></em><u style="left:' + (100 / mx).toFixed(1) + '%"></u></i><span><b>' + pct1(q) + '</b><small>' + rs(g.re) + '</small></span></div>'; }).join('') + '</div><p class="cg-lg">Traço = 100% da meta. Da melhor base para a mais fraca.</p>';
   }
 
   /* ---------- painéis visuais ---------- */
@@ -231,8 +225,8 @@
     const abaixo = comM.filter(e => e.re < e.m - 0.5).sort((a, b) => (a.re - a.m) - (b.re - b.m));
     const chamar = (ls, f) => ls.length ? '<div class="cg-ls">' + ls.slice(0, 8).map(e => '<button type="button" data-eq="' + esc(e.r) + '"><b>' + esc(curto(e.r)) + '</b><span>' + f(e) + '</span></button>').join('') + '</div>' : '<p class="cg-vz">Nada a cobrar.</p>';
     const sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length), ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal);
-    return frase + kpis + '<div class="cg-grid">' + placar(E) + box('Produção dia a dia por área', 'As cores somam o total do dia', areaDias(L, D, D0), 1) + box('Meta do mês', 'Quanto já foi feito e quanto falta', meiaLua(E)) + box('Radar das bases', '% da meta até o dia em cada base', radar(E)) + box('O mês num olhar', 'Cada quadro é um dia', calendario(D, D0, porDia), 1) + cartoesArea(E) +
-      box('De onde vem a produção', 'Parte de cada área no realizado', rosca(agrupa(E, e => e.q.ar))) + box('Da meta ao realizado', 'Quem somou (verde) e quem tirou (vermelho), por tipo de equipe', cascata(agrupa(E, e => e.q.te))) +
+    return frase + kpis + '<div class="cg-grid">' + placar(E) + box('Cada dia contra a meta', 'Coluna = produção do dia; traço = meta do próprio dia', areaDias(L, D, D0), 1) + box('Meta do mês', 'Quanto já foi feito e quanto falta', meiaLua(E)) + box('Qual base está abaixo', '% da meta até o dia', radar(E)) + box('O mês num olhar', 'Cada quadro é um dia', calendario(D, D0, porDia), 1) + cartoesArea(E) +
+      box('De onde vem a produção', 'Parte de cada área no realizado', rosca(agrupa(E, e => e.q.ar))) + box('Da meta ao realizado', 'Quanto cada tipo de equipe sobrou (verde) ou faltou (vermelho)', cascata(agrupa(E, e => e.q.te))) +
       box('Tendência de cada tipo de equipe', 'Um gráfico por tipo, mesma escala', minis(L, dias), 1) +
       box('Ritmo: mês anterior × este mês', 'Média por dia útil de cada tipo de equipe (sem poda)', ritmo(R, dias), 1) +
       box('Produção dia a dia', 'Coluna = realizado · linha = meta', colunas(dias, porDia.slice(0, dias.length).map(x => x[0]), porDia.slice(0, dias.length).map(x => x[1]), 'Realizado e meta por dia'), 1) +
@@ -334,6 +328,8 @@
 #prdGPag .cg-svg rect[fill]{rx:5px}#prdGPag .cg-svg rect[fill],#prdGPag .cg-pt{filter:drop-shadow(0 2px 4px rgba(0,0,0,.18))}
 .cg-par button,.cg-dia:not(.cg-fut){background-image:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,0) 55%,rgba(0,0,0,.12));box-shadow:0 2px 6px rgba(0,0,0,.14)}
 .cg-dot{filter:drop-shadow(0 0 5px rgba(0,0,0,.3))}
+.cg-mt{stroke:var(--fg);stroke-width:2.5}.cg-bs{display:grid;gap:10px}.cg-bs>div{display:grid;grid-template-columns:40px minmax(0,1fr) 84px;gap:10px;align-items:center;cursor:pointer;font-size:13px}.cg-bs i{position:relative;height:18px;border-radius:99px;background:var(--sunken)}.cg-bs em{position:absolute;left:0;top:0;bottom:0;border-radius:99px;animation:cg-larga .8s ease-out both}.cg-bs u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--fg)}.cg-bs span{display:grid;line-height:1.2}.cg-bs small{font-size:11px;color:var(--muted)}
+.cg-sf{display:grid;gap:6px}.cg-sf>div{display:grid;grid-template-columns:minmax(64px,120px) minmax(0,var(--n)) minmax(0,var(--p)) 78px;align-items:center;font-size:12px}.cg-sf span{font-weight:800;padding-right:6px}.cg-sf i{display:flex;height:16px}.cg-sf i:first-of-type{justify-content:flex-end;border-right:2px solid var(--fg)}.cg-sf em{display:block;min-width:3px;border-radius:0 4px 4px 0}.cg-sf i:first-of-type em{border-radius:4px 0 0 4px}.cg-sf b{text-align:right;white-space:nowrap}
 .cg-vz{margin:0;color:var(--muted);font-size:12.5px}
 @media (max-width:600px){.cg-bl.cg-v{grid-template-columns:minmax(0,1fr) auto}.cg-v>span{grid-column:1/-1;white-space:normal}.cg-kp strong{font-size:20px}}
 @media (max-width:900px){.cg-grid{grid-template-columns:minmax(0,1fr)}.cg-4{grid-template-columns:repeat(2,minmax(0,1fr))}.cg-fr{font-size:15px}.cg-placar{grid-template-columns:repeat(3,minmax(0,1fr))}.cg-placar>:first-child{grid-column:1/-1}.cg-anel figcaption b{font-size:11.5px;letter-spacing:0}.cg-an{font-size:17px}.cg-an2{fill:#fff;font-size:10px;font-weight:700;text-anchor:middle;opacity:.9}.cg-anel figcaption{font-size:10.5px}.cg-cal{gap:3px}.cg-dia{padding:5px 2px;min-height:52px}.cg-dia strong{font-size:9.5px;white-space:nowrap;letter-spacing:-.02em}.cg-dia small{display:none}.cg-fut strong{font-size:8.5px}.cg-pod strong{font-size:12px}.cg-pod span{font-size:14px}}`;
