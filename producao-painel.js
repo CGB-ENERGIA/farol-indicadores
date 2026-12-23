@@ -104,7 +104,7 @@
   }
 
   /* ---------- estilo shadcn: área empilhada, meia-lua e radar ---------- */
-  function areaDias(L, D, D0) {
+  function areaDias(L, D, D0, simples) {
     const dias = D.filter(d => d <= D0); if (!dias.length) return '<p class="cg-vz">Sem dias.</p>';
     const ars = AREAS.filter(a => L.some(l => l.q.ar === a));
     const v = dias.map(d => { let m = 0, r = 0; const por = ars.map(() => 0); for (const l of L) for (const x of l.ds) if (x.d === d) { m += x.m; r += x.r; const k = ars.indexOf(l.q.ar); if (k >= 0) por[k] += x.r; } return { d, m, r, por }; });
@@ -122,7 +122,8 @@
     const best = com.slice().sort((a, b) => b.r - a.r)[0], worst = ut.slice().sort((a, b) => a.r - b.r)[0];
     const k = (t, n, d, cls) => '<div class="' + (cls || '') + '"><small>' + t + '</small><strong>' + n + '</strong><span>' + d + '</span></div>';
     const resumo = '<div class="cg-rs">' + (ut.length ? k('Média por dia útil', mil(ut.reduce((a, z) => a + z.r, 0) / ut.length), 'meta ' + mil(ut.reduce((a, z) => a + z.m, 0) / ut.length)) : '') + (best ? k('Melhor dia', mil(best.r), dia(best)) : '') + (worst ? k('Pior dia útil', mil(worst.r), dia(worst) + ' · ' + pct1(worst.r / worst.m) + ' da meta') : '') + k('Saldo no mês', (saldo >= 0 ? '+ ' : '− ') + mil(Math.abs(saldo)), saldo >= 0 ? 'acima do previsto' : 'abaixo do previsto', saldo >= 0 ? 'ok' : 'ab') + '</div>';
-    return resumo + svg(W, H, s, 'Produção de cada dia contra a meta do próprio dia') + '<p class="cg-lg"><span><i style="background:' + COR.ok + '"></i>bateu a meta</span><span><i style="background:' + COR.at + '"></i>perto</span><span><i style="background:' + COR.ab + '"></i>abaixo</span><span>▲ subiu · ▼ caiu (contra o dia anterior do mesmo tipo) · número = % da meta do dia · traço = meta · faixa cinza = fim de semana · toque para ver por área</span></p>';
+    const linha = simples ? '<p class="cg-lg">' + (best ? '<span>Melhor dia: <b>' + mil(best.r) + '</b> (' + dia(best) + ')</span>' : '') + (worst ? '<span>Pior dia útil: <b>' + mil(worst.r) + '</b> (' + dia(worst) + ')</span>' : '') + (ut.length ? '<span>Média por dia útil: <b>' + mil(ut.reduce((a, z) => a + z.r, 0) / ut.length) + '</b></span>' : '') + '</p>' : '';
+    return (simples ? linha : resumo) + svg(W, H, s, 'Produção de cada dia contra a meta do próprio dia') + '<p class="cg-lg"><span><i style="background:' + COR.ok + '"></i>bateu a meta</span><span><i style="background:' + COR.at + '"></i>perto</span><span><i style="background:' + COR.ab + '"></i>abaixo</span><span>▲ subiu · ▼ caiu (contra o dia anterior do mesmo tipo) · número = % da meta do dia · traço = meta · faixa cinza = fim de semana · toque para ver por área</span></p>';
   }
   function meiaLua(E) {
     const gs = agrupa(E, e => e.q.ar), meta = soma(E, 'mMes'), feito = soma(E, 're'); if (!meta) return '<p class="cg-vz">Sem meta.</p>';
@@ -148,11 +149,39 @@
   }
   /* parede: cada equipe é um quadrado; a cor diz como está */
   const calor = q => q >= 1.2 ? '#00893a' : q >= .99999 ? '#12c25a' : q >= .9 ? '#ffb800' : q >= .7 ? '#ff6a00' : '#f4002f';
-  function parede(E) {
-    const com = E.filter(e => e.m > 0), bloco = (ar) => { const es = com.filter(e => e.q.ar === ar).sort((a, b) => b.re / b.m - a.re / a.m); if (!es.length) return ''; const bs = [...new Set(es.map(e => e.q.b))].sort();
-      return '<div class="cg-par-a"><h5>' + AREA_NM[ar] + ' <small>' + es.length + ' equipes</small></h5>' + bs.map(b => '<div class="cg-par-l"><span>' + esc(b) + '</span><div>' + es.filter(e => e.q.b === b).map((e, i) => '<button type="button" data-eq="' + esc(e.r) + '" style="background:' + calor(e.re / e.m) + ';--i:' + i + '" title="' + esc(curto(e.r) + ' · ' + e.q.te + ' · ' + pct1(e.re / e.m) + ' · ' + mil(e.re)) + '" aria-label="' + esc(curto(e.r) + ' ' + pct1(e.re / e.m)) + '"><b>' + esc(curto(e.r)) + '</b><span>' + esc(rs(e.re)) + '</span></button>').join('') + '</div></div>').join('') + '</div>'; };
-    return '<div class="cg-par">' + AREAS.map(bloco).join('') + '</div><p class="cg-lg">' + [['120% ou mais', 1.3], ['bateu a meta', 1], ['90 a 99%', .95], ['70 a 89%', .8], ['abaixo de 70%', .5]].map(([t, q]) => '<span><i style="background:' + calor(q) + '"></i>' + t + '</span>').join('') + '<span>prefixo e R$ produzido · cor = % da meta · toque para abrir</span></p>';
+  /* parede: escolhe a área e a situação; abre em quem está abaixo da meta, do maior valor que falta para o menor */
+  let parA = '', parS = 'ab';
+  function parede(E, L, corte) {
+    const linhas = new Map((L || []).map(l => [l.q.r, l]));
+    const com = E.filter(e => e.m > 0), falta = e => Math.max(0, e.m - e.re), ok = e => e.re >= e.m - .5;
+    const ars = AREAS.filter(a => com.some(e => e.q.ar === a)); if (!ars.includes(parA)) parA = '';
+    const bt = (k, v, t, on) => '<button type="button" ' + k + '="' + esc(v) + '" aria-pressed="' + on + '">' + t + '</button>';
+    const grade = (a, s) => { const es = com.filter(e => (!a || e.q.ar === a) && ok(e) === (s === 'ok')); if (!es.length) return '<p>Nenhuma equipe ' + (s === 'ok' ? 'na meta' : 'abaixo da meta') + ' aqui.</p>';
+      const soma = x => x.reduce((t, e) => t + (s === 'ok' ? e.re - e.m : falta(e)), 0), bs = [...new Set(es.map(e => e.q.b))].sort((x, y) => soma(es.filter(e => e.q.b === y)) - soma(es.filter(e => e.q.b === x)));
+      return bs.map(b => { const x = es.filter(e => e.q.b === b).sort((m, n) => s === 'ok' ? n.re / n.m - m.re / m.m : falta(n) - falta(m));
+        return '<div class="cg-pb"><h5>' + esc(b) + ' <small>' + x.length + (s === 'ok' ? ' na meta · sobram ' : ' abaixo · faltam ') + '<b>' + mil(soma(x)) + '</b></small></h5><div>' + x.map(e => { const q = e.re / e.m;
+          /* pista até a meta; tocando, abre o calor de cada dia do mês */
+          const l = linhas.get(e.r), dias = l ? l.ds.filter(d => d.d <= corte) : [], pos = Math.min(100, q / 1.3 * 100).toFixed(1), pc = (q < 0.99999 ? Math.floor(q * 100) : Math.round(q * 100)) + '%', bons = dias.filter(d => d.m && d.r >= d.m - .5).length, uteis = dias.filter(d => d.m).length;
+          return '<details class="cg-pc" data-nm="' + esc(curto(e.r).toLowerCase()) + '" style="--c:' + calor(q) + '"><summary><span class="cg-enm"><b>' + esc(curto(e.r)) + '</b><em>' + esc(e.q.te) + '</em></span><i class="cg-pista"><u style="width:' + pos + '%"></u><s></s><em style="left:' + pos + '%"></em></i><strong>' + pc + '</strong><span class="cg-efa">' + (s === 'ok' ? 'sobram ' + mil(e.re - e.m) : 'faltam ' + mil(falta(e))) + '</span></summary>' +
+            '<div class="cg-calor"><p>' + mil(e.re) + ' de ' + mil(e.m) + ' · bateu a meta em <b>' + bons + ' de ' + uteis + '</b> dias</p><div>' + dias.map(d => { const z = d.m ? d.r / d.m : null; return '<span class="' + (z == null ? 'vz' : '') + '"' + (z == null ? '' : ' style="background:' + calor(z) + ';color:' + (z >= .9 && z < 1 ? '#1d1416' : '#fff') + '"') + ' title="' + esc(dSem(d.d) + ' · ' + brl(d.r) + ' de ' + brl(d.m)) + '"><small>' + d.d.slice(8) + '</small>' + (d.r ? esc(rs(d.r)) : '–') + '</span>'; }).join('') + '</div><button type="button" data-eq="' + esc(e.r) + '">Abrir o dia da equipe</button></div></details>'; }).join('') + '</div></div>'; }).join(''); };
+    const op = [''].concat(ars), n = (a, s) => com.filter(e => (!a || e.q.ar === a) && ok(e) === (s === 'ok')).length;
+    const piores = com.filter(e => !ok(e)).sort((a, b) => falta(b) - falta(a)).slice(0, 3), total = com.reduce((t, e) => t + falta(e), 0);
+    const topo = piores.length ? '<div class="cg-cob"><div><small>Falta nas equipes abaixo</small><strong>' + mil(total) + '</strong></div>' + piores.map((e, i) => '<button type="button" data-eq="' + esc(e.r) + '"><small>Cobrar ' + (i + 1) + 'º</small><strong>' + esc(curto(e.r)) + '</strong><span>faltam ' + mil(falta(e)) + '</span></button>').join('') + '</div>' : '';
+    return '<div class="cg-par">' + topo + '<input type="search" class="cg-bsc" placeholder="Buscar prefixo…" aria-label="Buscar prefixo">' + '<div class="cg-abas" role="group" aria-label="Área">' + op.map(a => bt('data-para', a, a ? esc(AREA_NM[a]) : 'Todas', a === parA)).join('') + '</div>' +
+      op.map(a => '<div data-parv="' + esc(a) + '"' + (a === parA ? '' : ' hidden') + '><div class="cg-abas" role="group" aria-label="Situação">' + [['ab', 'Abaixo da meta'], ['ok', 'Na meta']].map(([s, t]) => bt('data-pars', s, t + ' · ' + n(a, s), s === parS)).join('') + '</div>' +
+        ['ab', 'ok'].map(s => '<div data-parg="' + s + '"' + (s === parS ? '' : ' hidden') + '>' + grade(a, s) + '</div>').join('') + '</div>').join('') +
+      '</div><p class="cg-lg">' + [['120% ou mais', 1.3], ['bateu a meta', 1], ['90 a 99%', .95], ['70 a 89%', .8], ['abaixo de 70%', .5]].map(([t, q]) => '<span><i style="background:' + calor(q) + '"></i>' + t + '</span>').join('') + '<span>cor = % da meta · toque na equipe para abrir o dia</span></p>';
   }
+  document.addEventListener('input', ev => {
+    const i = ev.target.closest && ev.target.closest('#prdGPag .cg-bsc'); if (!i) return; const t = i.value.trim().toLowerCase();
+    i.closest('.cg-par').querySelectorAll('.cg-pb').forEach(b => { let n = 0; b.querySelectorAll('.cg-pc').forEach(x => { x.hidden = !!t && !x.dataset.nm.includes(t); if (!x.hidden) n++; }); b.hidden = !n; });
+  });
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest && ev.target.closest('#prdGPag [data-para]'), s = ev.target.closest && ev.target.closest('#prdGPag [data-pars]'); if (!a && !s) return;
+    if (a) parA = a.dataset.para; else parS = s.dataset.pars; const cx = (a || s).closest('.cg-par');
+    cx.querySelectorAll('[data-para]').forEach(x => x.setAttribute('aria-pressed', x.dataset.para === parA)); cx.querySelectorAll('[data-pars]').forEach(x => x.setAttribute('aria-pressed', x.dataset.pars === parS));
+    cx.querySelectorAll('[data-parv]').forEach(x => x.hidden = x.dataset.parv !== parA); cx.querySelectorAll('[data-parg]').forEach(x => x.hidden = x.dataset.parg !== parS);
+  });
   /* calendário: o mês inteiro, cada dia colorido pelo resultado */
   /* o mesmo calendário para a CGB e para cada área, trocado por botões */
   let calA = '';
@@ -162,13 +191,28 @@
     if (!ars.includes(calA)) calA = '';
     const de = a => D.map(d => { let m = 0, r = 0; for (const l of L) if (l.q.ar === a) for (const x of l.ds) if (x.d === d) { m += x.m; r += x.r; } return [m, r]; });
     const op = [['', 'Todas']].concat(ars.map(a => [a, AREA_NM[a]]));
-    return '<div class="cg-ab" role="group" aria-label="Área do calendário">' + op.map(([a, n]) => '<button type="button" data-cal="' + esc(a) + '" aria-pressed="' + (a === calA) + '">' + esc(n) + '</button>').join('') + '</div>' +
+    return '<div class="cg-abas" role="group" aria-label="Área do calendário">' + op.map(([a, n]) => '<button type="button" data-cal="' + esc(a) + '" aria-pressed="' + (a === calA) + '">' + esc(n) + '</button>').join('') + '</div>' +
       op.map(([a]) => '<div data-calv="' + esc(a) + '"' + (a === calA ? '' : ' hidden') + '>' + calendario(D, D0, a ? de(a) : porDia) + '</div>').join('');
   }
   document.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('#prdGPag [data-cal]'); if (!b) return;
     calA = b.dataset.cal; const cx = b.closest('.cg-bx');
     cx.querySelectorAll('[data-cal]').forEach(x => x.setAttribute('aria-pressed', x === b)); cx.querySelectorAll('[data-calv]').forEach(x => x.hidden = x.dataset.calv !== calA);
+  });
+  /* um gráfico completo só, com um botão para cada tipo de equipe */
+  let tipoA = '';
+  function porTipoEq(L, D, D0) {
+    const tps = AREAS.flatMap(a => [...new Set(L.filter(l => l.q.ar === a).map(l => l.q.te))].sort()); if (!tps.length) return '';
+    if (!tps.includes(tipoA)) tipoA = tps[0];
+    const um = t => { const ls = L.filter(l => l.q.te === t); let m = 0, r = 0, n = 0, ok = 0; for (const l of ls) { let a = 0, b = 0; for (const x of l.ds) if (x.d <= D0) { a += x.m; b += x.r; } m += a; r += b; if (a > 0) { n++; if (b >= a - .5) ok++; } }
+      const k = (nm, v) => '<span><small>' + nm + '</small>' + v + '</span>';
+      return '<div class="cg-tn">' + k('Atingimento', m ? sinal(r / m) : '<b>—</b>') + k('Realizado', '<b>' + mil(r) + '</b>') + k('Meta até o dia', '<b>' + mil(m) + '</b>') + k(r >= m ? 'Sobrou' : 'Faltou', '<b>' + mil(Math.abs(r - m)) + '</b>') + k('Equipes na meta', '<b>' + ok + ' de ' + n + '</b>') + '</div>' + areaDias(ls, D, D0, 1).replace('toque para ver por área', 'toque na coluna para ver os valores'); };
+    return '<div class="cg-abas cg-abt" role="group" aria-label="Tipo de equipe">' + tps.map(t => '<button type="button" data-tpe="' + esc(t) + '" aria-pressed="' + (t === tipoA) + '">' + esc(t) + '</button>').join('') + '</div>' + tps.map(t => '<div data-tpv="' + esc(t) + '"' + (t === tipoA ? '' : ' hidden') + '>' + um(t) + '</div>').join('');
+  }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('#prdGPag [data-tpe]'); if (!b) return;
+    tipoA = b.dataset.tpe; const cx = b.closest('.cg-bx');
+    cx.querySelectorAll('[data-tpe]').forEach(x => x.setAttribute('aria-pressed', x === b)); cx.querySelectorAll('[data-tpv]').forEach(x => x.hidden = x.dataset.tpv !== tipoA);
   });
   function calendario(D, D0, porDia) {
     const ini = new Date(D[0] + 'T12:00:00Z').getUTCDay(), vazios = (ini + 6) % 7;
@@ -257,7 +301,7 @@
     const sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length), ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal);
     return '<div class="cg-grid">' + placar(E).replace('<!--topo-->', '<header class="cg-ph cg-b-' + tom(p) + '">' + frase.replace(/^<p[^>]*>|<\/p>$/g, '') + '<small>Meta do mês <b>' + mil(mm) + '</b> · ' + (re >= m ? 'sobram ' : 'faltam ') + '<b>' + mil(Math.abs(re - m)) + '</b> sobre o previsto até o dia</small></header>') + box(tDias, 'Coluna = produção do dia; traço = meta do próprio dia', areaDias(L, D, D0), 1) + box(tMes, 'Quanto cada área já fez e quanto falta', meiaLua(E)) + box(tBases, '% da meta até o dia · toque para ver só a base', radar(E)) + box('O mês num olhar', 'Cada quadro é um dia', calendarios(L, D, D0, porDia), 1) + cartoesArea(E) +
       box(tSobra, 'Quanto cada tipo de equipe sobrou (verde) ou faltou (vermelho) até o dia', cascata(porTipo)) + box('Por coordenador', 'Toque para ver só a carteira dele', balas(grupo(e => e.q.co), k => k, 'co')) +
-      box('Tendência de cada tipo de equipe', 'Um gráfico por tipo, mesma escala', minis(L, dias), 1) +
+      box('Tendência de cada tipo de equipe', 'Escolha o tipo: produção de cada dia contra a meta', porTipoEq(L, D, D0), 1) +
       box('Quem acelerou e quem caiu', 'Média por dia útil de cada tipo de equipe, contra o mês anterior (sem poda)', ritmo(R, dias), 1) +
       box('Acumulado do mês', 'Onde estamos e onde vamos fechar', curva(D, D0, porDia.map(x => x[0]), porDia.map(x => x[1])), 1) + dia +
       box('Base × dia', 'Número = R$ produzido no dia · verde bateu a meta, amarelo perto, vermelho longe', mapa, 1) +
@@ -278,28 +322,69 @@
   document.addEventListener('mousemove', dica); addEventListener('scroll', () => { const t = document.getElementById('cgTip'); if (t) t.hidden = true; }, true);
 
   function equipes(R) {
-    const D0 = R.D0, de = F.de && F.de <= D0 ? F.de : '', Rp = de ? Object.assign({}, R, { L: R.L.map(l => Object.assign({}, l, { ds: l.ds.filter(x => x.d >= de) })) }) : R, E = G.porEquipe(Rp), ult = R.D.filter(d => d <= D0 && d >= de).slice(-14);
+    const D0 = R.D0, de = F.de && F.de <= D0 ? F.de : '', Rp = de ? Object.assign({}, R, { L: R.L.map(l => Object.assign({}, l, { ds: l.ds.filter(x => x.d >= de) })) }) : R, E = G.porEquipe(Rp);
     const ls = E.filter(e => e.m > 0 || e.re > 0).sort((a, b) => div(a.re, a.m || 1) - div(b.re, b.m || 1));
-    const risco = e => { const l = R.L.find(x => x.q.r === e.r); return '<span class="cg-rs">' + ult.map(d => { const x = l.ds.find(y => y.d === d), q = x && x.m ? x.r / x.m : null; return '<i class="' + (q == null ? (x && x.r ? 'cg-c-ok' : '') : 'cg-c-' + tom(q)) + '" title="' + esc(dSem(d) + ' · ' + brl(x ? x.r : 0)) + '"></i>'; }).join('') + '</span>'; };
     const comM = E.filter(e => e.m > 0), bat = comM.filter(e => e.re >= e.m - .5).length;
-    return '<p class="cg-fr cg-b-' + tom(div(bat, comM.length) >= .5 ? 1 : .9) + '"><b>' + bat + ' de ' + comM.length + '</b> equipes bateram a meta até ' + dSem(D0) + '; <b>' + (comM.length - bat) + '</b> estão abaixo.</p><p class="cg-lg">Período: <b>' + dSem(de || R.D[0]) + '</b> até <b>' + dSem(D0) + '</b></p><div class="cg-bar"><button type="button" class="btn sm" data-pg="xlsx">Baixar em Excel</button><span>' + ls.length + ' equipes · da mais distante da meta para a melhor · quadradinhos: últimos 14 dias</span></div>' + box('Parede das equipes', 'Todas de uma vez, por área e base, da melhor para a pior', parede(E), 1) + '<div class="cg-eqs">' +
-      ls.map(e => { const p = div(e.re, e.m); return '<button type="button" class="cg-eq cg-b-' + (e.m ? tom(p) : 'ok') + '" data-eq="' + esc(e.r) + '"><span><b>' + esc(curto(e.r)) + '</b>' + (e.m ? sinal(p) : '') + '</span><small>' + esc(AREA_NM[e.q.ar] + ' · ' + e.q.b + ' · ' + e.q.te) + '</small><small>' + mil(e.re) + ' de ' + mil(e.m) + '</small>' + risco(e) + '</button>'; }).join('') + '</div>';
+    return '<p class="cg-fr cg-b-' + tom(div(bat, comM.length) >= .5 ? 1 : .9) + '"><b>' + bat + ' de ' + comM.length + '</b> equipes bateram a meta até ' + dSem(D0) + '; <b>' + (comM.length - bat) + '</b> estão abaixo.</p><p class="cg-lg">Período: <b>' + dSem(de || R.D[0]) + '</b> até <b>' + dSem(D0) + '</b></p><div class="cg-bar"><button type="button" class="btn sm" data-pg="xlsx">Baixar em Excel</button><span>' + ls.length + ' equipes no período</span></div>' + box('Parede das equipes', 'Todas de uma vez, por área e base, da melhor para a pior', parede(E, R.L, D0), 1);
   }
 
   /* ---------- ficha da equipe ---------- */
   let dlg = null;
+  /* horários de cada atividade do dia, direto do banco do SIGA (mesma fonte da Produção do dia) */
+  let vigia;
+  async function horarios(b) {
+
+    const cx = b.nextElementSibling; cx.hidden = false; b.hidden = true;
+    if (cx.dataset.ok) return; cx.textContent = 'Carregando os horários…';
+    let A; try { A = await window.FAROL_EXT.atividades(b.dataset.r, b.dataset.hr); } catch (e) { cx.textContent = 'Não consegui ler o SIGA agora.'; b.hidden = false; return; }
+    cx.dataset.ok = 1;
+    if (!A.length) { const q = window.CGB.atual(b.dataset.r), s = (q && q.q.prod && q.q.prod.s && q.q.prod.s[b.dataset.hr.slice(8)]) || []; cx.innerHTML = '<p>Este dia não tem atividades dessa equipe no banco do SIGA.</p>' + (s.length ? '<ul>' + s.map(z => '<li>' + esc(z[0]) + ' <small>' + z[1].toLocaleString('pt-BR') + ' un · ' + brl(z[2]) + '</small></li>').join('') + '</ul>' : ''); return; }
+    const hm = t => t == null ? '–' : String(Math.floor(t / 60) % 24).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'), tempo = n => n >= 60 ? Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + String(n % 60).padStart(2, '0') : '') : n + ' min';
+    /* GSTC: valor de cada atividade, pela mesma regra de preços da Produção do dia */
+    const gstc = b.dataset.ar === 'GSTC', fis = b.dataset.ar === 'FISCALIZACAO' || b.dataset.ar === 'FISCALIZAÇÃO';
+    let P = []; if (gstc) try { P = await window.FAROL_EXT.precos(b.dataset.r, b.dataset.hr); } catch (e) { P = []; }
+    const chave = (ini, os) => ini + '|' + (os || ''), valor = new Map(P.map(x => [chave(x.ini, x.os), x]));
+    const min = t => { const m = String(t || '').match(/^(\d+):(\d\d)/); return m ? +m[1] * 60 + +m[2] : 0; };
+    let fimAnt = null, parado = 0, desl = 0, acum = 0, comValor = 0, feitas = 0, naoFeitas = 0, linhas = '';
+    const inis = A.map(x => x.ini).filter(v => v != null), fins = A.map(x => x.fim == null ? null : x.fim < x.ini ? x.fim + 1440 : x.fim).filter(v => v != null);
+    const dado = (t, v, cls) => v ? '<span class="' + (cls || '') + '"><small>' + t + '</small>' + v + '</span>' : '';
+    for (const x of A) {
+      let antes = 0; if (fimAnt != null && x.ini != null && x.ini - fimAnt >= 15) { antes = x.ini - fimAnt; parado += antes; linhas += '<li class="par">Sem atividade registrada · ' + tempo(antes) + '</li>'; }
+      const st = String(x.st || '').toLowerCase(), nc = /cancel|não conclu/.test(st), fim = x.fim == null ? null : x.fim < x.ini ? x.fim + 1440 : x.fim, pr = valor.get(chave(x.ini, x.os)), v = pr ? pr.v || 0 : 0;
+      const cls = nc ? 'ab' : st === 'concluído' ? (gstc && pr && !pr.nao && !v ? 'at' : 'ok') : 'at', sit = nc ? 'Não concluída' : st === 'concluído' ? (gstc && pr && !pr.nao && !v ? 'Sem valor' : 'Concluída') : x.st || 'Sem situação';
+      if (nc) naoFeitas++; else if (st === 'concluído') feitas++; desl += min(x.desl); acum += v; if (v > 0) comValor++;
+      linhas += '<li class="' + cls + '"><time>' + hm(x.ini) + '<small>' + hm(x.fim) + '</small></time><div><p><b>' + esc(x.tipo || 'Sem tipo') + '</b><i>' + esc(sit) + '</i></p><div class="cg-dd">' +
+        dado('Duração', fim == null || x.ini == null ? '' : tempo(fim - x.ini)) + dado('Deslocamento', min(x.desl) ? tempo(min(x.desl)) : '') + dado(gstc ? 'Ordem de serviço' : 'Ordem / nota', esc(x.os)) +
+        dado('Local', [x.end, x.bai, x.cid].filter(Boolean).map(esc).join(' · ')) + dado('Conclusão', esc(x.conc)) + (gstc && pr && !pr.nao ? dado('Valor', brl(v), 'vl') + dado('Acumulado', brl(acum), 'vl') : '') +
+        dado('Justificativa', pr && pr.just ? esc(pr.just) : '') + dado('Observação', esc(x.obs)) + '</div></div></li>';
+      if (fim != null) fimAnt = Math.max(fimAnt || 0, fim);
+    }
+    const k = (t, v) => '<div><small>' + t + '</small><b>' + v + '</b></div>', meta = +b.dataset.m, real = +b.dataset.v;
+    const L = window.CGB.atual && window.CGB.atual(b.dataset.r), disp = L && L.q.tp === 'DISP', dd = b.dataset.hr.slice(8), sv = (L && L.q.prod && L.q.prod.s && L.q.prod.s[dd]) || [];
+    const porTipo = new Map(); for (const x of A) { const t = x.tipo || 'Sem tipo', o = porTipo.get(t) || porTipo.set(t, { n: 0, t: 0, v: 0, nc: 0 }).get(t), fim = x.fim == null || x.ini == null ? 0 : (x.fim < x.ini ? x.fim + 1440 : x.fim) - x.ini, pr = valor.get(chave(x.ini, x.os)); o.n++; o.t += fim; o.v += pr ? pr.v || 0 : 0; if (/cancel|não conclu/.test(String(x.st || '').toLowerCase())) o.nc++; }
+    const tab = (tit, cab, ls) => '<h6 class="cg-sub">' + tit + '</h6><div class="cg-tb"><table><thead><tr>' + cab.map(t => '<th>' + t + '</th>').join('') + '</tr></thead><tbody>' + ls.map(l => '<tr>' + l.map(v => '<td>' + v + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+    const extra = (disp ? '<p class="cg-av">Equipe de disponibilidade: o valor do dia é a meta menos as faltas, não a soma das atividades.</p>' : '') +
+      tab(fis ? 'Fiscalizações e atividades por tipo' : 'O dia por tipo de atividade', ['Tipo', 'Quantidade', 'Tempo', 'Não concluídas'].concat(gstc ? ['Valor'] : []), [...porTipo].sort((x, y) => y[1].t - x[1].t).map(([t, o]) => [esc(t), o.n, tempo(o.t), o.nc].concat(gstc ? [brl(o.v)] : []))) +
+      (sv.length ? tab('Serviços apontados na planilha', ['Serviço', 'Quantidade', 'Valor', 'Cidade'], sv.slice().sort((x, y) => y[2] - x[2]).map(s => [esc(s[0]), s[1].toLocaleString('pt-BR'), brl(s[2]), esc(s[3] || '—')])) : '') + '<h6 class="cg-sub">Horário a horário</h6>';
+    cx.innerHTML = '<div class="cg-tk">' + k('Meta do dia', brl(meta)) + k('Realizado', brl(real)) + k('% da meta', meta ? pct1(real / meta) : '—') + k('Começou', hm(inis.length ? Math.min(...inis) : null)) + k('Terminou', hm(fins.length ? Math.max(...fins) : null)) +
+      k(fis ? 'Inspeções e atividades' : 'Atividades', A.length) + k('Concluídas', feitas) + k('Não concluídas', naoFeitas) + (gstc ? k('Atividades com valor', comValor) : '') + k('Deslocamento', desl ? tempo(desl) : '—') + k('Sem atividade', parado ? tempo(parado) : '—') + '</div>' + extra + '<ol class="cg-tlh">' + linhas + '</ol>' +
+      (b.dataset.ar === 'GOMAN' ? '<p class="cg-lg">GOMAN: o valor vem da planilha de apontamento e está por serviço na tabela acima, não por horário.</p>' : fis ? '<p class="cg-lg">Fiscalização: conta a disponibilidade da equipe, não o valor por atividade.</p>' : '');
+  }
+  document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('.cg-dlg [data-hr]'); if (b) horarios(b); });
   function ficha(R, r) {
+    window.CGB.atual = p => R.L.find(x => x.q.r === p);
     const l = R.L.find(x => x.q.r === r); if (!l) return; const e = G.porEquipe(Object.assign({}, R, { L: [l] }))[0], D0 = R.D0, dias = R.D.filter(d => d <= D0);
     if (!dlg) { dlg = document.createElement('dialog'); dlg.className = 'cg-dlg'; document.body.appendChild(dlg); dlg.addEventListener('click', ev => { if (ev.target === dlg || ev.target.closest('[data-x]')) dlg.close(); }); }
     const xs = dias.map(d => l.ds.find(x => x.d === d));
-    const linhas = xs.slice().reverse().filter(x => x.m || x.r).map(x => { const dd = x.d.slice(8), sv = (l.q.prod && l.q.prod.s && l.q.prod.s[dd]) || [], viu = G.viu(r, dd);
+    const linhas = xs.slice().reverse().filter(x => x.d === D0 && (x.m || x.r)).map(x => { const dd = x.d.slice(8), sv = (l.q.prod && l.q.prod.s && l.q.prod.s[dd]) || [], viu = G.viu(r, dd);
       return '<li><div><b>' + dSem(x.d) + '</b><span>' + brl0(x.r) + ' <small>de ' + brl0(x.m) + '</small></span>' + (x.m ? sinal(x.r / x.m) : '') + '</div>' +
-        (sv.length ? '<ul>' + sv.slice().sort((a, b) => b[2] - a[2]).map(s => '<li>' + esc(s[0]) + ' <small>' + s[1].toLocaleString('pt-BR') + ' un · ' + brl0(s[2]) + (s[3] ? ' · ' + esc(s[3]) : '') + '</small></li>').join('') + '</ul>' : '') +
-        (x.j ? '<p>Justificativa: ' + esc(x.j) + '</p>' : '') + (l.q.ar === 'GOMAN' && l.q.tp !== 'DISP' && viu && !x.pv ? '<p class="cg-ab">Apareceu no SIGA e não tem apontamento.</p>' : '') + '</li>'; }).join('');
+        (x.j ? '<p>Justificativa: ' + esc(x.j) + '</p>' : '') + (l.q.ar === 'GOMAN' && l.q.tp !== 'DISP' && viu && !x.pv ? '<p class="cg-ab">Apareceu no SIGA e não tem apontamento.</p>' : '') + '<button type="button" class="cg-hr" data-hr="' + x.d + '" data-r="' + esc(r) + '" data-ar="' + esc(l.q.ar) + '" data-m="' + x.m + '" data-v="' + x.r + '" aria-expanded="false" hidden>◷ Tentar de novo</button><div class="cg-tm" hidden></div></li>'; }).join('');
     dlg.innerHTML = '<header><div><h3>' + esc(r) + '</h3><small>' + esc(AREA_NM[l.q.ar] + ' · ' + l.q.b + ' · ' + l.q.sub + (l.q.co ? ' · coordenação ' + l.q.co : '')) + '</small></div><button type="button" data-x aria-label="Fechar">✕</button></header><div class="cg-dc">' +
-      '<div class="cg-kps cg-4"><div class="cg-kp"><small>Atingimento</small><strong>' + (e.m ? sinal(e.re / e.m) : '—') + '</strong><span>até ' + dm(D0) + '</span></div><div class="cg-kp"><small>Realizado</small><strong>' + mil(e.re) + '</strong><span>de ' + mil(e.m) + '</span></div><div class="cg-kp"><small>Dias com produção</small><strong>' + e.com + '</strong><span>' + e.zero + ' zerados</span></div><div class="cg-kp"><small>Média por dia</small><strong>' + (e.com ? mil(e.re / e.com) : '—') + '</strong><span>nos dias com produção</span></div></div>' +
-      colunas(dias, xs.map(x => x.m), xs.map(x => x.r), 'Dia a dia da equipe') + '<h5>Dia a dia' + (l.q.ar === 'GOMAN' ? ' e serviços feitos' : '') + '</h5><ol class="cg-dl">' + linhas + '</ol></div>';
+      '<h5>O dia ' + dSem(D0) + '</h5>' + (linhas ? '<ol class="cg-dl">' + linhas + '</ol>' : '<p>Sem meta e sem produção neste dia.</p>') + '</div>';
     dlg.showModal(); dlg.scrollTop = 0;
+    if (vigia) vigia.disconnect();
+    vigia = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { vigia.unobserve(e.target); horarios(e.target.querySelector('[data-hr]')); } }, { root: dlg, rootMargin: '200px 0px' });
+    dlg.querySelectorAll('.cg-dl>li').forEach(li => vigia.observe(li));
   }
   let ULT = null;
   sec.addEventListener('click', ev => {
@@ -349,12 +434,32 @@
 .cg-fds{fill:rgba(128,128,128,.12)}.cg-st{font-size:13px;text-anchor:middle}.cg-st.sobe{fill:#0a8f3f}.cg-st.cai{fill:#d40f33}.cg-dw{font-size:10.5px;fill:var(--muted);text-anchor:middle}.cg-pc2{font-size:9.5px;font-weight:800;fill:var(--fg);text-anchor:middle}@media (max-width:900px){.cg-rs{grid-template-columns:repeat(2,minmax(0,1fr))}.cg-rs strong{font-size:18px}}
 #prdGPag .cg-placar .cg-anel{align-content:start}#prdGPag .cg-placar .cg-anel svg{height:200px}#prdGPag .cg-placar .cg-anel figcaption{display:grid;width:100%;max-width:260px;font-size:12px}#prdGPag .cg-placar .cg-anel figcaption b{padding-bottom:7px;font-size:14px}#prdGPag .cg-placar .cg-anel figcaption span{padding:6px 0;border-top:1px solid rgba(255,255,255,.22)}
 @media (max-width:900px){#prdGPag .cg-placar .cg-anel svg{height:auto}#prdGPag .cg-placar .cg-anel figcaption{font-size:10.5px}#prdGPag .cg-placar .cg-anel figcaption b{font-size:11.5px}}
-.cg-ab{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;width:max-content;max-width:100%;margin:-38px 0 10px auto;padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--surface);box-shadow:0 8px 20px -16px rgba(106,18,36,.7)}.cg-ab button{min-height:30px;padding:0 12px;border:0;border-radius:99px;background:none;color:var(--muted);font:800 11.5px/1 inherit;letter-spacing:.02em;cursor:pointer;transition:background .2s,color .2s}.cg-ab button:hover{color:var(--fg)}.cg-ab button[aria-pressed=true]{background:linear-gradient(155deg,#83162c,#43091a);color:#fff}
-@media (max-width:600px){.cg-ab{border-radius:16px;margin-top:0}.cg-ab button{min-height:36px;padding:0 9px;font-size:11px}}
+.cg-abas{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;width:max-content;max-width:100%;margin:-38px 0 10px auto;padding:3px;border:1px solid var(--line);border-radius:99px;background:var(--surface);box-shadow:0 8px 20px -16px rgba(106,18,36,.7)}.cg-abas button{min-height:30px;padding:0 12px;border:0;border-radius:99px;background:none;color:var(--muted);font:800 11.5px/1 inherit;letter-spacing:.02em;cursor:pointer;transition:background .2s,color .2s}.cg-abas button:hover{color:var(--fg)}.cg-abas button[aria-pressed=true]{background:linear-gradient(155deg,#83162c,#43091a);color:#fff}
+@media (max-width:600px){.cg-abas{border-radius:16px;margin-top:0}.cg-abas button{min-height:36px;padding:0 9px;font-size:11px}}
 .cg-3a{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}.cg-3a>.cg-bx{align-content:start;border-radius:8px 30px 10px 30px;min-width:0}
 .cg-tl{border-top:1px solid var(--line)}.cg-tl>summary{display:grid;grid-template-columns:12px minmax(70px,118px) minmax(0,1fr) 62px;gap:8px;align-items:center;min-height:40px;cursor:pointer;list-style:none;font-size:12px}.cg-tl>summary::-webkit-details-marker{display:none}.cg-tl>summary::before{content:"▸";color:var(--muted)}.cg-tl[open]>summary::before{content:"▾"}.cg-tl summary span{font-weight:800;line-height:1.2}.cg-tl summary span em{font-style:normal;font-weight:600;font-size:10px;color:var(--muted)}.cg-tl summary>b{text-align:right;white-space:nowrap}
 .cg-tl summary i{position:relative;height:10px;border-radius:99px;background:var(--sunken)}.cg-tl summary i em{display:block;height:100%;border-radius:99px}.cg-tl summary i u{position:absolute;left:76.9%;top:-3px;bottom:-3px;width:2px;background:var(--fg)}.cg-tl>p{margin:2px 0 8px;font-size:11.5px;color:var(--muted)}
 @media (max-width:1100px){.cg-3a{grid-template-columns:minmax(0,1fr)}}
+.cg-hr{margin-top:8px;min-height:34px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--fg);font:800 12px/1 inherit;cursor:pointer}.cg-hr[aria-expanded=true]{background:linear-gradient(155deg,#83162c,#43091a);color:#fff;border-color:transparent}.cg-dl>li>div.cg-tm:not([hidden]){display:block;margin-top:10px;font-size:12.5px}
+.cg-tk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cg-tk>div{display:grid;gap:1px;padding:8px 10px;border:1px solid var(--line);border-bottom:4px solid #6a1224;border-radius:5px 18px 6px 18px}.cg-tk small{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}.cg-tk b{font-size:16px}
+.cg-dl .cg-tlh{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.cg-tlh li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:5px 16px 6px 16px;background:var(--sunken);border-left:5px solid #10b453}.cg-tlh li.at{border-left-color:#ffa800}.cg-tlh li.ab{border-left-color:#f0133c}.cg-tlh time{display:grid;font-weight:800;font-variant-numeric:tabular-nums}.cg-tlh small{display:block;font-weight:500}.cg-tlh em{font-style:normal;font-weight:800;white-space:nowrap}.cg-tlh li.par{display:block;text-align:center;background:none;border:1px dashed var(--line);color:var(--muted)}
+@media (max-width:600px){.cg-tk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cg-tk{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important}.cg-tlh li{grid-template-columns:52px minmax(0,1fr)!important;align-items:start!important}.cg-tlh p{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px}.cg-tlh p i{font-style:normal;font-size:10.5px;font-weight:800;text-transform:uppercase;padding:3px 9px;border-radius:99px;white-space:nowrap;background:#0f7a3d;color:#fff}.cg-tlh li.at p i{background:#8a5200}.cg-tlh li.ab p i{background:#c0102f}
+.cg-dd{display:flex;flex-wrap:wrap;gap:6px 18px}.cg-dd span{display:grid;gap:1px;font-weight:700;min-width:0}.cg-dd small{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}.cg-dd .vl{color:var(--fg);font-weight:900}
+.cg-dlg h6.cg-sub{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em}.cg-tb{overflow-x:auto;border:1px solid var(--line);border-radius:6px 18px 8px 18px}.cg-tb table{width:100%;border-collapse:collapse;font-size:12px}.cg-tb th{background:#6a1224;color:#fff;font-size:11px;text-align:right;padding:7px 10px}.cg-tb td{padding:7px 10px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.cg-tb th:first-child,.cg-tb td:first-child{text-align:left;font-weight:700}.cg-av{margin:12px 0 0;padding:8px 12px;border:1px dashed var(--line);border-radius:12px}
+.cg-dlg .cg-tk{display:flex!important;flex-wrap:wrap;gap:8px 22px;padding:10px 14px;border:1px solid var(--line);border-left:5px solid #6a1224;border-radius:6px 18px 8px 18px}.cg-dlg .cg-tk>div{display:flex;align-items:baseline;gap:6px;padding:0;border:0;border-radius:0}.cg-dlg .cg-tk b{font-size:14px}
+#prdGPag .cg-abas.cg-abt{margin:0 0 12px auto;justify-content:flex-end;border-radius:18px}
+.cg-tn{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 12px}.cg-tn span{display:grid;gap:1px;font-size:18px;font-variant-numeric:tabular-nums}.cg-tn small{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+#prdGPag .cg-par .cg-abas{margin:0 0 8px auto;justify-content:flex-end}#prdGPag .cg-par .cg-abas button{width:auto;height:auto;min-height:34px;box-shadow:none;animation:none;border-radius:99px}#prdGPag .cg-par .cg-abas button:not([aria-pressed=true]){background:none;color:var(--muted)}
+.cg-cob{display:grid;grid-template-columns:1.2fr repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px;padding:14px;border-radius:8px 34px 10px 34px;background:linear-gradient(155deg,#83162c,#43091a);color:#fff}.cg-cob>div,#prdGPag .cg-par .cg-cob button{display:grid;gap:2px;align-content:center;justify-items:start;width:auto;height:auto;padding:10px 14px;border:0;border-radius:6px 22px 8px 22px;background:rgba(255,255,255,.1);color:#fff;font:inherit;text-align:left;cursor:pointer}.cg-cob small{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.8}.cg-cob strong{font-size:22px}.cg-cob span{font-size:12px}
+.cg-bsc{width:min(280px,100%);min-height:40px;margin-bottom:8px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--fg);font:inherit}
+.cg-pb[hidden],.cg-pb .cg-pc[hidden]{display:none!important}.cg-pb h5{margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid #6a1224;font-size:15px}.cg-pb h5 small{color:var(--muted);font-weight:600}.cg-pb>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+#prdGPag .cg-par .cg-pb>div{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.cg-pc{border-radius:6px 20px 8px 20px;border:1px solid var(--line);background:var(--surface)}.cg-pc[open]{border-color:var(--c);box-shadow:0 14px 28px -20px rgba(67,9,26,.8)}.cg-pc>summary{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) 62px 118px;gap:14px;align-items:center;min-height:46px;padding:4px 14px;cursor:pointer;list-style:none}.cg-pc>summary::-webkit-details-marker{display:none}
+.cg-pc .cg-enm{display:grid;line-height:1.2}.cg-pc .cg-enm b{font-size:13px}.cg-pc .cg-enm em{font-style:normal;font-size:9.5px;font-weight:800;color:var(--muted);text-transform:uppercase}.cg-pc summary>strong{font-size:19px;text-align:right;font-variant-numeric:tabular-nums}.cg-pc .cg-efa{font-size:12px;font-weight:700;color:var(--muted);text-align:right}
+.cg-pista{position:relative;display:block;height:12px;margin:0 11px 0 0;border-radius:99px;background:var(--sunken)}.cg-pista u{display:block;height:100%;border-radius:99px;background:var(--c);text-decoration:none}.cg-pista s{position:absolute;left:76.9%;top:-12px;bottom:-12px;border-left:2px dashed var(--fg);opacity:.55}.cg-pista em{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.cg-calor{padding:4px 14px 14px;border-top:1px solid var(--line)}.cg-calor p{margin:8px 0;font-size:12.5px}.cg-calor>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:5px}.cg-calor span{display:grid;justify-items:center;padding:5px 2px;border-radius:9px;font-size:11px;font-weight:800;white-space:nowrap}.cg-calor span.vz{background:var(--sunken);color:var(--muted)}.cg-calor small{font-size:9.5px;opacity:.85}#prdGPag .cg-par .cg-calor button{width:auto;height:auto;margin-top:10px;min-height:36px;padding:0 16px;border:0;border-radius:99px;background:linear-gradient(155deg,#83162c,#43091a);color:#fff;font:800 12px/1 inherit;cursor:pointer}
+.cg-cob{}@media (max-width:700px){.cg-cob{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cg-pc>summary{grid-template-columns:minmax(0,1fr) auto;row-gap:6px;padding:8px 12px}.cg-pc .cg-pista{grid-column:1/-1;order:3}.cg-pc .cg-efa{order:4;text-align:left}}
 @keyframes cg-arco{from{stroke-dasharray:0 100}}@keyframes cg-surge{from{opacity:0;transform:translateY(8px)}}@keyframes cg-larga{from{width:0}}@keyframes cg-sobe{from{opacity:0;transform:translateY(40px)}}
 @media (prefers-reduced-motion:reduce){#prdGPag *{animation:none!important}}
 @media print{#prdGPag *{animation:none!important}}

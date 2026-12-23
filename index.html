@@ -4418,7 +4418,7 @@ const envio={card:o=>'<div class="ba env" data-env="'+o.k+'"><b>'+o.t+'</b><span
   msg:(el,k,t)=>{const m=el.querySelector('[data-env="'+k+'"] .env-m');if(m)m.textContent=t||''},st:(el,k,h)=>{const m=el.querySelector('[data-env="'+k+'"] em');if(m)m.innerHTML=h||''}};
 /* arquivo que tem cartão próprio, solto na área do SIGA: diz onde enviar */
 const envioCerto=NN=>/FALTAS?\b/.test(NN)?'da GERE: use o cartão Planilha de faltas, nesta mesma tela':/ANALISE.*MEDIDOR|MEDIDORES (NOVOS|RETIRADOS)|\bIQ09\b|MED[. ]*(DEV|DATAS)\b|TRATATIVA|BASE DE EQUIPE/.test(NN)?'da Função Medição: use os cartões da Função Medição, nesta mesma tela':'';
-window.FAROL_EXT={envio,lerFis:async f=>{f=await csvParaPlanilha(f);const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),ws=wb.Sheets['Page 1']||wb.Sheets[wb.SheetNames[0]];return bancoDeLinhas(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}),'FIS')},spotDe,get spotSti(){return CT_GOM_STI},PAGINAS,GRUPO_ICO,GRUPO_SUB,pag,esc,dataBR,toast,ehNaoCgb,ehAdm:()=>ehAdm(),cadastro:()=>({cad,cfgBase,HIER}),mostrar:()=>mostrarPagina(),printAbre:()=>{printCv=null;printLista=null;printRot=null;printUm=false;abrirModalPrint('Gerando o print da tela…','',false)},print:(cvs,rot,msg)=>{printLista=cvs;printRot=rot;printCv=cvs[0];return mostrarPartes().then(()=>{if(msg)$('printMsg').textContent=msg})},printFecha:()=>{$('modalPrint').hidden=true},foto:alvo=>gerarPrintPagina(alvo),printMsg:t=>{$('printMsg').textContent=t}}; /* usado por fm-farol.js (Função Medição) */
+window.FAROL_EXT={atividades:(r,d)=>iniAtividadesDia(r,d),precos:(r,d)=>bancoIdxDe('COI')[d]?prdAtividades(r,d):Promise.resolve([]),envio,lerFis:async f=>{f=await csvParaPlanilha(f);const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),ws=wb.Sheets['Page 1']||wb.Sheets[wb.SheetNames[0]];return bancoDeLinhas(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}),'FIS')},spotDe,get spotSti(){return CT_GOM_STI},PAGINAS,GRUPO_ICO,GRUPO_SUB,pag,esc,dataBR,toast,ehNaoCgb,ehAdm:()=>ehAdm(),cadastro:()=>({cad,cfgBase,HIER}),mostrar:()=>mostrarPagina(),printAbre:()=>{printCv=null;printLista=null;printRot=null;printUm=false;abrirModalPrint('Gerando o print da tela…','',false)},print:(cvs,rot,msg)=>{printLista=cvs;printRot=rot;printCv=cvs[0];return mostrarPartes().then(()=>{if(msg)$('printMsg').textContent=msg})},printFecha:()=>{$('modalPrint').hidden=true},foto:alvo=>gerarPrintPagina(alvo),printMsg:t=>{$('printMsg').textContent=t}}; /* usado por fm-farol.js (Função Medição) */
 $('hamb').onclick=()=>{if(matchMedia('(max-width:1000px)').matches){const on=document.body.classList.toggle('rail-on');$('railFundo').hidden=!on}else{const on=document.body.classList.toggle('rail-pin');document.body.classList.remove('rail-peek');try{localStorage.setItem('rail.pin',on?'1':'0')}catch(e){}renderRail()}};
 document.addEventListener('click',e=>{if(!e.target.isConnected)return;if(document.body.classList.contains('rail-peek')&&!e.target.closest('#rail')&&!e.target.closest('#hamb'))document.body.classList.remove('rail-peek')});
 $('railFundo').onclick=()=>{document.body.classList.remove('rail-on');$('railFundo').hidden=true};
@@ -6750,7 +6750,7 @@ async function iniIdxDia(d){
     const iT=ix('Tipo de Atividade#2')>=0?ix('Tipo de Atividade#2'):ix('Tipo de Atividade (2)')>=0?ix('Tipo de Atividade (2)'):ix('Tipo de Atividade'),g=(r,n)=>{const i=ix(n);return i<0||r[i]==null?'':String(r[i]).trim()};
     const iI=ix('Início'),iF=ix('Fim');
     for(const r of D.rows){const k=iChv(r[iR]);let L=m.get(k);if(!L)m.set(k,L=[]);
-      L.push({f,ini:Disp.parseHora(r[iI]),fim:Disp.parseHora(r[iF]),tipo:iT>=0&&r[iT]!=null?String(r[iT]).trim():'',os:g(r,'Ordem de Serviço')||g(r,'Número da Nota'),cid:g(r,'Cidade'),bai:g(r,'Bairro'),end:g(r,'Endereço'),st:g(r,'Status da Atividade'),desl:g(r,'Tempo de Deslocamento'),dur:g(r,'Duração'),obs:g(r,'Observação')})}}
+      L.push({f,ini:Disp.parseHora(r[iI]),fim:Disp.parseHora(r[iF]),tipo:iT>=0&&r[iT]!=null?String(r[iT]).trim():'',os:g(r,'Ordem de Serviço')||g(r,'Número da Nota'),cid:g(r,'Cidade'),bai:g(r,'Bairro'),end:g(r,'Endereço'),st:g(r,'Status da Atividade'),desl:g(r,'Tempo de Deslocamento'),dur:g(r,'Duração'),obs:g(r,'Observação'),conc:g(r,'Tipo de Conclusão Executada')||g(r,'Tipo de Conclusão Não Executada')})}}
   iAtvCache.set(d,{ver,m});return m}
 async function iniAtividadesDia(rec,d){const m=await iniIdxDia(d),out=(m.get(iChv(rec))||[]).slice();out.sort((a,b)=>(a.ini==null?1e9:a.ini)-(b.ini==null?1e9:b.ini));return out}
 /* deslocamento informado no SIGA para a 1ª atividade do turno (minutos); null se não houver */
@@ -7888,11 +7888,7 @@ function renderPrecos0(){
   const rs=$('b-prcReset');if(rs)rs.onclick=()=>{if(confirm('Voltar todos os preços ao que está no Relatório de Produção? As alterações feitas aqui serão apagadas.'))precoGravar(x=>{x.dp={};x.esp={}},'Preços restaurados ao original.')};
 }
 /* linha do tempo da equipe no dia: todas as atividades (produção e não produção) em ordem de horário */
-async function prdTimeline(rec,d){
-  const x=prdLinhasDia(d).find(q=>q.pre===rec)||{};
-  abrirDet({tit:rec+' · '+semana(d)+', '+dataBR(d),kpis:[],semTab:true,aviso:'',extra:'<div id="prdTlBox"><p class="muted" style="margin:12px 0 0;font-size:12.5px">Carregando as atividades do dia…</p></div>'});
-  const box=()=>$('prdTlBox');
-  if(!bancoIdxDe('COI')[d]){if(box())box().innerHTML='<p class="muted" style="margin:12px 0 0;font-size:12.5px">Este dia ainda não está no banco SIGA, então não há detalhe por atividade. Envie o COI do dia em Atualizar com o SIGA.</p>';return}
+async function prdAtividades(rec,d){
   const A=[];
   try{const D=await bancoDia('COI',d),c=D.cols,ix=n=>c.indexOf(n),iR=ix('Recurso'),iS=ix('Status da Atividade');
     if(iR>=0&&iS>=0){
@@ -7902,6 +7898,14 @@ async function prdTimeline(rec,d){
         const K=g(r,iK);let v=null;try{v=prdPreco(rec,g(r,iO),K,g(r,iEx),g(r,iNe),g(r,iJ),g(r,iG),g(r,iQ),st,g(r,iM),g(r,iV))}catch(e){}
         const nao=interna.test(K);const jt=/^indisponibilidade/i.test(K)?[g(r,iTi),g(r,iOb)].filter((x,i,a)=>x&&a.findIndex(y=>y.toLowerCase()===x.toLowerCase())===i).join(' · '):'';A.push({just:jt,ini:Disp.parseHora(r[iI]),fim:Disp.parseHora(r[iF]),k:K,os:g(r,iO),st,v:nao?0:v,nao,loc:[g(r,iB),g(r,iC)].filter(Boolean).join(' · ')})}}
   }catch(e){console.error('timeline',e)}
+  return A;
+}
+async function prdTimeline(rec,d){
+  const x=prdLinhasDia(d).find(q=>q.pre===rec)||{};
+  abrirDet({tit:rec+' · '+semana(d)+', '+dataBR(d),kpis:[],semTab:true,aviso:'',extra:'<div id="prdTlBox"><p class="muted" style="margin:12px 0 0;font-size:12.5px">Carregando as atividades do dia…</p></div>'});
+  const box=()=>$('prdTlBox');
+  if(!bancoIdxDe('COI')[d]){if(box())box().innerHTML='<p class="muted" style="margin:12px 0 0;font-size:12.5px">Este dia ainda não está no banco SIGA, então não há detalhe por atividade. Envie o COI do dia em Atualizar com o SIGA.</p>';return}
+  const A=await prdAtividades(rec,d);
   if(!box())return;
   A.sort((a,b)=>(a.ini==null?1e9:a.ini)-(b.ini==null?1e9:b.ini)||(a.fim==null?1e9:a.fim)-(b.fim==null?1e9:b.fim));
   const hm=t=>t==null?'–':hhmm(t),dur=(a,b)=>a==null||b==null?'–':(b<a?b+1440-a:b-a)+' min';
