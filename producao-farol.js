@@ -152,7 +152,8 @@
 
   /* ---------- estado ---------- */
   let PRES = {}, SIG = {}, FIS = {}, ESC = null, FAL_GERE = {}, CAD = null, MET = null, FER = null, CFG = null, PRDS = {}, ocup = false, erro = '', pronto = false, carregadoMes = '', msA = '';
-  const F = { mes: hoje().slice(0, 7), dia: '', ar: '', vis: 'prev', esc: 'sim', vg: 'mes', vt: 'dia', med: 'META', base: '', tp: '', te: '', co: '', ct: '', sp: '', eq: '', pmin: '', pmax: '' };
+  const F = { mes: hoje().slice(0, 7), dia: '', ar: '', vis: 'prev', esc: 'sim', vg: 'mes', vt: 'dia', med: 'META', base: '', tp: '', te: '', co: '', ct: '', sp: '', eq: '', pmin: '', pmax: '', busca: '', sit: '' };
+  const SIT = { ok: 'Bateu a meta', no: 'Abaixo da meta', zero: 'Sem produção' };
   const lst = k => F[k] ? F[k].split('|') : [], bate = (k, v) => !F[k] || lst(k).includes(v);
   const FILT = [['ar', 'Área', 'Todas'], ['base', 'Base', 'Todas'], ['tp', 'Tipo', 'Todos'], ['te', 'Tipo de equipe', 'Todos'], ['co', 'Coordenador', 'Todos'], ['ct', 'Contrato', 'Todos'], ['sp', 'Spot', 'Todos'], ['eq', 'Equipe', 'Todas']];
   const botoes = (k, ops) => '<div class="tabs pg-abas" role="group" aria-label="O que mostrar">' + ops.map(([v, t]) => '<button type="button" data-pg="' + k + '" data-v="' + v + '" aria-pressed="' + (F[k] === v) + '">' + t + '</button>').join('') + '</div>';
@@ -232,7 +233,7 @@
     }
     return L.sort((a, b) => a.b.localeCompare(b.b) || a.te.localeCompare(b.te) || a.r.localeCompare(b.r));
   }
-  const passaFiltro = q => q.ok && bate('ar', q.ar) && bate('base', q.b) && bate('tp', q.tp) && bate('te', q.te) && bate('co', q.co) && bate('ct', q.ct) && bate('sp', q.sp) && bate('eq', q.r);
+  const passaFiltro = q => q.ok && bate('ar', q.ar) && bate('base', q.b) && bate('tp', q.tp) && bate('te', q.te) && bate('co', q.co) && bate('ct', q.ct) && bate('sp', q.sp) && bate('eq', q.r) && (!F.busca || String(q.r).toUpperCase().includes(F.busca.trim().toUpperCase()));
   /* uma linha por equipe e dia; comEsc = trocar a frequência pela escala onde houver escala */
   function linhasDo(ym, comEsc) {
     const D = diasDe(ym), H = hoje(), P = prodDoMes(ym), Q = equipesDo(ym, P), metas = Object.fromEntries(Object.entries((MET && MET.m) || {}).map(([k, v]) => [limpo(k), v])), fal = (CAD && CAD.fal && CAD.fal[ym]) || {}, falj = (CAD && CAD.falj && CAD.falj[ym]) || {};
@@ -286,7 +287,10 @@
     const R = linhasDo(F.mes, F.esc === 'sim'), H = R.H, ult = R.D[R.D.length - 1];
     const padrao = F.mes === H.slice(0, 7) ? (mais(H, -1) >= R.D[0] ? mais(H, -1) : R.D[0]) : F.mes < H.slice(0, 7) ? ult : R.D[0];
     R.corte = cortes(F.mes); const usados = (F.ar ? lst('ar') : AREAS).map(a => R.corte[a]).filter(Boolean).sort();
-    R.D0 = F.dia && F.dia.slice(0, 7) === F.mes ? F.dia : usados[0] || padrao; R.M = medidas(R.L, R.D0);
+    R.D0 = F.dia && F.dia.slice(0, 7) === F.mes ? F.dia : usados[0] || padrao;
+    /* situação: olha cada equipe do começo do mês até a data escolhida */
+    if (F.sit) R.L = R.L.filter(l => { let m = 0, r = 0; for (const x of l.ds) if (x.d <= R.D0) { m += x.m; r += x.r; } return F.sit === 'ok' ? m > 0 && r >= m - 0.5 : F.sit === 'no' ? m > 0 && r < m - 0.5 : m > 0 && r <= 0; });
+    R.M = medidas(R.L, R.D0);
     return R;
   }
 
@@ -521,10 +525,13 @@
     const manut = '<p class="pg-mt" role="note"><b>Em manutenção</b> Esta tela ainda está sendo conferida com o Power BI "Relatório de Produção". Os números podem mudar; para cobrar e fechar a produção, continue usando o Power BI.</p>';
     if (erro) { sec.innerHTML = topo + manut + '<div class="dcard"><p>' + esc(erro) + '</p><button type="button" class="btn" data-pg="denovo">Tentar de novo</button></div>'; pintaFil(null); return; }
     if (!pronto) { sec.innerHTML = topo + manut + '<div class="gm-sk" role="status" aria-label="Carregando"><i></i><i></i><i></i><i></i></div>'; return; }
-    const R = calcula(), at = FILT.filter(x => F[x[0]]), n = el('filtrosN'); if (aqui() && n) { n.hidden = !at.length; n.textContent = at.length; }
-    const ch = at.length ? '<div class="ct-fat"><span class="ct-fat-t">Filtros ativos:</span>' + at.map(x => '<button type="button" class="chipf ge-cx" data-pg="tira" data-v="' + x[0] + '" aria-label="Tirar o filtro ' + x[1] + '">' + x[1] + ': ' + esc(lst(x[0]).join(', ')) + '<span class="ge-x"> ✕</span></button>').join('') + '<button type="button" class="btn sm" data-pg="limpa">Limpar filtros</button></div>' : '';
+    const R = calcula(), n = el('filtrosN');
+    const at = FILT.filter(x => F[x[0]]).map(x => [x[0], x[1], lst(x[0]).map(v => AREA_NM[v] || v).join(', ')]).concat(F.busca ? [['busca', 'Prefixo', F.busca]] : [], F.sit ? [['sit', 'Situação', SIT[F.sit]]] : [], F.de ? [['de', 'Equipes a partir de', dSem(F.de)]] : [], F.dia ? [['dia', 'Data', dSem(F.dia)]] : [], F.vis === 'real' ? [['vis', 'Visão', 'REAL']] : [], F.esc === 'nao' ? [['esc', 'Meta', 'igual ao Power BI']] : []);
+    if (aqui() && n) { n.hidden = !at.length; n.textContent = at.length; }
+    const barra = '<div class="pg-fb"><button type="button" class="pg-fbt" data-pg="filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filtros' + (at.length ? '<b>' + at.length + '</b>' : '') + '</button><span>' + mesTxt(F.mes) + ' · até ' + dSem(R.D0) + ' · ' + pl(R.L.length, 'equipe', 'equipes') + '</span></div>';
+    const ch = at.length ? '<div class="ct-fat"><span class="ct-fat-t">Filtros ativos:</span>' + at.map(x => '<button type="button" class="chipf ge-cx" data-pg="tira" data-v="' + x[0] + '" aria-label="Tirar o filtro ' + x[1] + '">' + x[1] + ': ' + esc(x[2]) + '<span class="ge-x"> ✕</span></button>').join('') + '<button type="button" class="btn sm" data-pg="limpa">Limpar filtros</button></div>' : '';
         const corpo = !R.L.length ? '<div class="dcard"><p>' + (CAD && MET ? 'Nenhuma equipe com esses filtros em ' + mesTxt(F.mes) + '.' : 'Envie as bases em <b>Atualizar com o SIGA</b> (planilhas de produção, EQUIPES E FREQUÊNCIA, METAS e FERIADOS) para a produção aparecer.') + '</p></div>' : ({ res: x => window.CGB.painel ? window.CGB.painel(x) : pagPro(x), eqs: x => window.CGB.equipes(x), mon: pagMon, gra: pagGra, tab: pagTab, pai: x => window.CGB.destaques(x) })[pg.v](R);
-    sec.innerHTML = topo + abas(pg.id) + manut + (['res', 'eqs', 'pai', 'mon'].includes(pg.v) && pg.id !== ID + '-graf' ? '' : '<p class="ge-nt ge-sit" role="status">' + fontes() + '</p>' + faixaEscala(R) + ch + '<p class="pg-ctx">' + pl(R.L.length, 'equipe', 'equipes') + ' · data escolhida <b>' + dSem(R.D0) + '</b> · troque a data, a visão e os filtros no botão Filtros</p>') + (['res', 'eqs', 'pai', 'mon'].includes(pg.v) ? ch : '') + corpo + (pg.v === 'pai' ? '<details class="dcard pg-conf"><summary>Conferência dos dados das planilhas</summary><p class="ge-nt">' + fontes() + '</p>' + pagPai(R) + apontamento(R) + conferencia(R) + '<p class="pg-mais"><a class="btn sm" href="#prod-goman">Tabela meta x real</a> <a class="btn sm" href="#prod-goman-tab">Grade equipe × dia</a> <a class="btn sm" href="#esc-equipes">Calendário das equipes</a></p></details>' : '');
+    sec.innerHTML = topo + abas(pg.id) + barra + manut + (['res', 'eqs', 'pai', 'mon'].includes(pg.v) && pg.id !== ID + '-graf' ? '' : '<p class="ge-nt ge-sit" role="status">' + fontes() + '</p>' + faixaEscala(R) + ch + '<p class="pg-ctx">' + pl(R.L.length, 'equipe', 'equipes') + ' · data escolhida <b>' + dSem(R.D0) + '</b> · troque a data, a visão e os filtros no botão Filtros</p>') + (['res', 'eqs', 'pai', 'mon'].includes(pg.v) ? ch : '') + corpo + (pg.v === 'pai' ? '<details class="dcard pg-conf"><summary>Conferência dos dados das planilhas</summary><p class="ge-nt">' + fontes() + '</p>' + pagPai(R) + apontamento(R) + conferencia(R) + '<p class="pg-mais"><a class="btn sm" href="#prod-goman">Tabela meta x real</a> <a class="btn sm" href="#prod-goman-tab">Grade equipe × dia</a> <a class="btn sm" href="#esc-equipes">Calendário das equipes</a></p></details>' : '');
     pintaFil(R);
   }
   function pintaFil(R) {
@@ -533,15 +540,18 @@
     const op = { ar: un(q => q.ar), base: un(q => q.b), tp: un(q => q.tp), te: un(q => q.te), co: un(q => q.co), ct: un(q => q.ct), sp: ['Spot BDC', 'Spot STI', 'Demais equipes'], eq: Q.filter(q => outros('eq')(q) || lst('eq').includes(q.r)).map(q => q.r) };
     const a = document.activeElement, fo = a && fil.contains(a) ? a.id : '', D = diasDe(F.mes), D0 = R ? R.D0 : '';
     const sel = (id, t, v, ops) => '<div class="fld"><label for="' + id + '">' + t + '</label><select id="' + id + '">' + ops.map(([k, x]) => '<option value="' + esc(k) + '"' + (k === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>';
-    fil.innerHTML = '<div class="grp">Período e visão</div><div class="fld"><label for="pg-mes">Mês</label><input type="month" id="pg-mes" value="' + F.mes + '"></div>' +
-      sel('pg-dia', 'Data (dia, acumulado e projeção)', D0, D.map(d => [d, dSem(d)])) +
-      sel('pg-de', 'Período das equipes: a partir de', F.de || '', [['', 'Início do mês']].concat(D.map(d => [d, dSem(d)]))) +
-      sel('pg-vis', 'Visão', F.vis, [['prev', 'PREVISTO (padrão do Power BI)'], ['real', 'REAL (meta só com X)']]) +
-      sel('pg-esc', 'Meta pela escala', F.esc, [['sim', 'Sim · escala do Controle de Jornada'], ['nao', 'Não · igual ao Power BI']]) +
-      '<div class="grp">Equipes</div>' +
-      FILT.map(([k, t, td]) => { const l = lst(k); return '<div class="fld"><span class="ge-fr" id="pgl-' + k + '">' + t + (l.length > 1 ? ' <b class="ge-msn">' + l.length + '</b>' : '') + '</span><details class="ge-ms" data-k="' + k + '"' + (msA === k ? ' open' : '') + '><summary aria-labelledby="pgl-' + k + ' pgv-' + k + '"><span id="pgv-' + k + '">' + esc(l.length ? l.join(', ') : td) + '</span></summary><div class="ge-op" role="group" aria-labelledby="pgl-' + k + '">' + (op[k] || []).map((v, i) => '<label><input type="checkbox" id="pgc-' + k + '-' + i + '" data-k="' + k + '" value="' + esc(v) + '"' + (l.includes(v) ? ' checked' : '') + '><span>' + esc(v) + '</span></label>').join('') + '</div></details></div>'; }).join('') +
-      '<div class="grp">Diário Financeiro</div>' + sel('pg-med', 'Mostrar na tabela', F.med, MEDS.map(m => [m, m])) +
-      '<div class="grp">Controle dos Dados</div><div class="fld"><label for="pg-pmin">% do dia a partir de</label><input type="number" id="pg-pmin" inputmode="decimal" value="' + esc(F.pmin) + '" placeholder="ex.: 0"></div><div class="fld"><label for="pg-pmax">% do dia até</label><input type="number" id="pg-pmax" inputmode="decimal" value="' + esc(F.pmax) + '" placeholder="ex.: 99,99"></div>';
+    const cartao = (t, c) => '<section class="pg-fc"><h4>' + t + '</h4>' + c + '</section>';
+    const marcas = k => '<div class="pg-ch" role="group" aria-label="' + FILT.find(x => x[0] === k)[1] + '">' + (op[k] || []).map((v, i) => '<label><input type="checkbox" id="pgc-' + k + '-' + i + '" data-k="' + k + '" value="' + esc(v) + '"' + (lst(k).includes(v) ? ' checked' : '') + '><span>' + esc(AREA_NM[v] || v) + '</span></label>').join('') + '</div>';
+    const um = (k, ops, rot) => '<div class="pg-ch" role="group" aria-label="' + rot + '">' + ops.map(([v, t]) => '<button type="button" data-fk="' + k + '" data-v="' + v + '" aria-pressed="' + (F[k] === v) + '">' + t + '</button>').join('') + '</div>';
+    const lista = ([k, t, td]) => { const l = lst(k); return '<div class="fld"><span class="ge-fr" id="pgl-' + k + '">' + t + (l.length > 1 ? ' <b class="ge-msn">' + l.length + '</b>' : '') + '</span><details class="ge-ms" data-k="' + k + '"' + (msA === k ? ' open' : '') + '><summary aria-labelledby="pgl-' + k + ' pgv-' + k + '"><span id="pgv-' + k + '">' + esc(l.length ? l.join(', ') : td) + '</span></summary><div class="ge-op" role="group" aria-labelledby="pgl-' + k + '">' + (op[k] || []).map((v, i) => '<label><input type="checkbox" id="pgc-' + k + '-' + i + '" data-k="' + k + '" value="' + esc(v) + '"' + (l.includes(v) ? ' checked' : '') + '><span>' + esc(v) + '</span></label>').join('') + '</div></details></div>'; };
+    const ate = R ? R.D0 : '', volta = n => { const i = D.indexOf(ate); return i < 0 ? '' : D[Math.max(0, i - n + 1)]; };
+    fil.innerHTML = cartao('Quando', '<div class="fld"><label for="pg-mes">Mês</label><input type="month" id="pg-mes" value="' + F.mes + '"></div>' + sel('pg-dia', 'Contar até o dia', D0, D.map(d => [d, dSem(d)])) +
+        '<span class="pg-fr">Período da aba Equipes</span>' + um('de', [['', 'Mês todo'], [volta(1), 'Só o dia'], [volta(7), '7 dias'], [volta(15), '15 dias']], 'Período da aba Equipes') + sel('pg-de', 'ou a partir de', F.de || '', [['', 'Início do mês']].concat(D.map(d => [d, dSem(d)])))) +
+      cartao('Situação da equipe', um('sit', [['', 'Todas'], ['ok', SIT.ok], ['no', SIT.no], ['zero', SIT.zero]], 'Situação da equipe') + '<div class="fld"><label for="pg-busca">Procurar prefixo</label><input type="search" id="pg-busca" value="' + esc(F.busca) + '" placeholder="ex.: BCB-O002M" autocomplete="off"></div>' + lista(FILT.find(x => x[0] === 'eq'))) +
+      cartao('Área', marcas('ar')) + cartao('Base', marcas('base')) +
+      cartao('Tipo e responsável', FILT.filter(x => ['te', 'tp', 'co', 'ct', 'sp'].includes(x[0])).map(lista).join('')) +
+      cartao('Como calcular', sel('pg-vis', 'Visão', F.vis, [['prev', 'PREVISTO (padrão do Power BI)'], ['real', 'REAL (meta só com X)']]) + sel('pg-esc', 'Meta pela escala', F.esc, [['sim', 'Sim · escala do Controle de Jornada'], ['nao', 'Não · igual ao Power BI']])) +
+      '<details class="pg-fc"><summary>Só para as tabelas antigas</summary>' + sel('pg-med', 'Diário Financeiro: mostrar', F.med, MEDS.map(m => [m, m])) + '<div class="fld"><label for="pg-pmin">% do dia a partir de</label><input type="number" id="pg-pmin" inputmode="decimal" value="' + esc(F.pmin) + '" placeholder="ex.: 0"></div><div class="fld"><label for="pg-pmax">% do dia até</label><input type="number" id="pg-pmax" inputmode="decimal" value="' + esc(F.pmax) + '" placeholder="ex.: 99,99"></div></details>';
     if (fo && el(fo)) el(fo).focus({ preventScroll: true });
   }
 
@@ -550,17 +560,19 @@
     ct: v => { F.ct = v; desenha(); }, vg: v => { F.vg = v; desenha(); const b = sec.querySelector('[data-pg="vg"][data-v="' + v + '"]'); if (b) b.focus({ preventScroll: true }); },
     vt: v => { F.vt = v; desenha(); const b = sec.querySelector('[data-pg="vt"][data-v="' + v + '"]'); if (b) b.focus({ preventScroll: true }); },
     xlsx: () => baixar(), novo: () => carrega(true), denovo: () => carrega(false),
-    tira: k => { F[k] = ''; desenha(); }, limpa: () => { FILT.forEach(([k]) => { F[k] = ''; }); F.pmin = F.pmax = F.de = F.dia = ''; desenha(); }
+    filtros: () => { const b = el('filtrosN'); if (b) b.closest('button').click(); },
+    tira: k => { F[k] = k === 'vis' ? 'prev' : k === 'esc' ? 'sim' : ''; desenha(); }, limpa: () => { FILT.forEach(([k]) => { F[k] = ''; }); F.pmin = F.pmax = F.de = F.dia = F.busca = F.sit = ''; F.vis = 'prev'; F.esc = 'sim'; desenha(); }
   };
   sec.addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b && AC[b.dataset.pg]) AC[b.dataset.pg](b.dataset.v, b); });
   fil.addEventListener('change', e => {
     const t = e.target;
     if (t.id === 'pg-mes') { if (/^\d{4}-\d{2}$/.test(t.value) && t.value !== F.mes) { F.mes = t.value; F.dia = ''; F.de = ''; carrega(false); } return; }
-    const m = { 'pg-de': 'de', 'pg-dia': 'dia', 'pg-vis': 'vis', 'pg-esc': 'esc', 'pg-med': 'med', 'pg-pmin': 'pmin', 'pg-pmax': 'pmax' }[t.id];
-    if (m) { F[m] = String(t.value).replace(',', '.'); desenha(); return; }
+    const m = { 'pg-de': 'de', 'pg-dia': 'dia', 'pg-vis': 'vis', 'pg-esc': 'esc', 'pg-med': 'med', 'pg-pmin': 'pmin', 'pg-pmax': 'pmax', 'pg-busca': 'busca' }[t.id];
+    if (m) { F[m] = m === 'busca' ? t.value.trim() : String(t.value).replace(',', '.'); desenha(); return; }
     if (t.dataset.k) { const l = lst(t.dataset.k).filter(x => x !== t.value); if (t.checked) l.push(t.value); F[t.dataset.k] = l.join('|'); desenha(); }
   });
   fil.addEventListener('toggle', e => { const d = e.target; if (!d.matches('.ge-ms') || !d.isConnected) return; if (d.open) { msA = d.dataset.k; fil.querySelectorAll('.ge-ms[open]').forEach(x => { if (x !== d) x.open = false; }); } else if (msA === d.dataset.k) msA = ''; }, true);
+  fil.addEventListener('click', e => { const b = e.target.closest('[data-fk]'); if (!b) return; const k = b.dataset.fk; F[k] = b.dataset.v; desenha(); const q = fil.querySelector('[data-fk="' + k + '"][data-v="' + b.dataset.v + '"]'); if (q) q.focus({ preventScroll: true }); });
   fil.addEventListener('limpar', () => { if (pronto) AC.limpa(); });
 
   /* ---------- envio das bases: cartões na tela Atualizar com o SIGA (só administrador) ---------- */
@@ -633,6 +645,9 @@
   window.CGB = { F, esc, dSem, dataBR, brl, brl0, mil, pct1, AREAS, AREA_NM, duCal, porEquipe, linhasDo, mesTxt, desenha: () => desenha(), viu: (r, dd) => !!(PRES[r] && PRES[r][dd]),
     mesAnterior: ym => { const a = mais(ym + '-01', -1).slice(0, 7); return a.slice(0, 4) === ym.slice(0, 4) ? a : ''; }, temMes: ym => !!PRDS[ym] };
   const css = document.createElement('style'); css.textContent = `
+.pg-fb{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.pg-fbt{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 24px;border:0;border-radius:99px;font:800 15px/1 inherit;color:#fff;cursor:pointer;background:linear-gradient(120deg,#8c0f2e,#f0133c 70%,#ff6a00);box-shadow:0 6px 18px rgba(240,19,60,.35)}.pg-fbt:hover{filter:brightness(1.08);transform:translateY(-1px)}.pg-fbt svg{width:19px;height:19px;fill:currentColor}.pg-fbt b{min-width:22px;height:22px;border-radius:99px;background:#fff;color:#8c0f2e;display:grid;place-items:center;font-size:12px}.pg-fb span{font-size:13px;color:var(--muted);font-weight:600}
+.pg-fc{display:grid;gap:10px;padding:14px;margin-bottom:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.pg-fc h4,.pg-fc>summary{margin:0;font-size:13px;font-weight:900;color:var(--fg);border-left:4px solid #f0133c;padding-left:8px}.pg-fc>summary{cursor:pointer}.pg-fc .fld{margin:0}.pg-fr{font-size:12px;font-weight:700;color:var(--muted)}
+.pg-ch{display:flex;flex-wrap:wrap;gap:7px}.pg-ch button,.pg-ch label span{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--fg);font:700 13px/1 inherit;cursor:pointer}.pg-ch label{position:relative}.pg-ch input{position:absolute;opacity:0;width:1px;height:1px}.pg-ch button[aria-pressed=true],.pg-ch input:checked+span{background:#c8102e;border-color:#c8102e;color:#fff}.pg-ch input:focus-visible+span{outline:2px solid #0a7cff;outline-offset:2px}
 .pg-mt{margin:0;padding:10px 14px;border:1px solid #d99100;border-left:6px solid #d99100;border-radius:10px;background:color-mix(in srgb,#d99100 12%,var(--surface));font-size:13px;line-height:1.45}.pg-mt b{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:99px;background:#d99100;color:#1d1416;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
 #prdGPag{--pg-ink:#1d1416;--pg-navy:#09124F}html[data-tema="escuro"] #prdGPag{--pg-ink:#f1e9eb;--pg-navy:#6b7bdc}
 #prdGPag .ubar{background:radial-gradient(60% 200% at 60% 120%,rgba(90,170,255,.30),transparent 62%),linear-gradient(135deg,#6a1224,#2c0710)}#prdGPag .uprint{min-height:40px}#prdGPag .es-mb{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35)}#prdGPag .es-mb:hover{background:rgba(255,255,255,.24)}
