@@ -2951,6 +2951,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     const tipos = h.map((x, i) => (x === 'Tipo de Atividade' ? i : -1)).filter(i => i >= 0);
     const iTipo = tipos.length > 1 ? tipos[1] : tipos[0];
     if (iRec < 0 || iData < 0 || iSt < 0 || iIni < 0 || iFim < 0) throw new Error('Colunas Recurso/Data/Status/Início/Fim não encontradas');
+    const iInd = idx('Tipo de Indisponibilidade'), ij = {}; /* interjornadas do dia, por equipe */
     const dias = {}; let linhas = 0; const iv = {}; const bl = {}, vm = [], andando = [];
     for (let r = 1; r < rows.length; r++) {
       const row = rows[r]; if (!row) continue;
@@ -2986,16 +2987,27 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
         else if (ini != null) o.at.push([ini, vira ? fim + 1440 : fim != null && fim >= ini ? fim : ini]); }
       /* almoço e indisponibilidade: apontamento real do SIGA, em todas as fontes (inclusive FIS). Ficam guardados como intervalos para não contar em dobro (apontamentos repetidos ou indisponibilidade sobreposta ao almoço) */
       const tAl = tipoCk != null ? String(tipoCk).trim() : null;
-      if (ini != null && tt > 0 && (tAl === 'Intervalo para almoço' || tAl === 'Indisponibilidade')) { const k2 = data + '|' + rec, o = iv[k2] || (iv[k2] = { d: data, r: rec, a: [], i: [] }); (tAl === 'Indisponibilidade' ? o.i : o.a).push([ini, ini + tt]); }
+      if (ini != null && tt > 0 && (tAl === 'Intervalo para almoço' || tAl === 'Indisponibilidade')) { const k2 = data + '|' + rec, o = iv[k2] || (iv[k2] = { d: data, r: rec, a: [], i: [] }); (tAl === 'Indisponibilidade' ? o.i : o.a).push([ini, ini + tt]);
+        if (tAl === 'Indisponibilidade' && iInd >= 0 && /interjornada/i.test(String(row[iInd] || ''))) (ij[k2] = ij[k2] || []).push([ini, ini + tt]); }
       linhas++;
     }
     const uni = l => { const s = l.slice().sort((x, y) => x[0] - y[0]), o = []; for (const q of s) { const u = o[o.length - 1]; if (u && q[0] <= u[1]) u[1] = Math.max(u[1], q[1]); else o.push([q[0], q[1]]); } return o; };
     const soma = l => l.reduce((t, q) => t + (q[1] - q[0]), 0);
     const inter = (A, B) => { let t = 0; for (const x of A) for (const y of B) t += Math.max(0, Math.min(x[1], y[1]) - Math.max(x[0], y[0])); return t; };
+    /* [11] = hora em que a equipe ficou liberada da interjornada (fim do descanso ou o checklist, o que vier antes). Só quando abriu o turno depois dela; atraso além do descanso não conta */
+    for (const k in ij) { const o = bl[k], [d, rc] = k.split('|'); let L = null; for (const q of uni(ij[k])) { const c = o.c.filter(v => v > q[0]); if (c.length) L = Math.max(L || 0, Math.min(q[1], ...c)); } if (L != null) dias[d][rc][11] = L; }
     for (const k in iv) { const o = iv[k], A = uni(o.a), I = uni(o.i), a = dias[o.d][o.r]; a[3] = soma(A); a[4] = Math.max(0, soma(I) - inter(A, I)); if (A.length) a[8] = A; if (I.length) a[9] = I; }
     for (const k of andando) { const [d, rc] = k.split('|'); if (dias[d] && dias[d][rc]) dias[d][rc][10] = 1; }
     for (const k in bl) { const b = blocos(bl[k]); if (b) dias[bl[k].d][bl[k].r][6] = b; }
     for (const [a, i, f] of vm) if (i >= (a[5] != null ? a[5] : a[0])) { if (a[6] === undefined) a[6] = null; a[7] = Math.max(a[7] || 0, f); }
+    /* indisponibilidade fora do turno (ex.: interjornada das 08:00 às 14:07 com checklist às 14:06) não sai das horas trabalhadas: só desconta o que cai dentro do turno */
+    for (const k in iv) {
+      const o = iv[k], a = dias[o.d][o.r]; if (!a[9]) continue;
+      const S = a[5] != null ? a[5] : a[0]; let E = a[2] != null ? a[2] : a[7] != null ? a[7] : a[1]; if (E == null) continue; if (E < S) E += 1440;
+      const J = a[6] ? a[6] : [[S, E]], dentro = []; for (const q of a[9]) for (const w of J) { const x = Math.max(q[0], w[0]), y = Math.min(q[1], w[1]); if (y > x) dentro.push([x, y]); }
+      a[4] = Math.max(0, soma(dentro) - inter(a[8] || [], dentro));
+      a[9] = a[9].map(q => [Math.max(q[0], S), q[1]]).filter(q => q[1] > q[0]); if (!a[9].length) delete a[9];
+    }
     return { dias, linhas };
   }
 
@@ -3024,6 +3036,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
     if (a[8] || b[8]) r[8] = (a[8] || []).concat(b[8] || []);
     if (a[9] || b[9]) r[9] = (a[9] || []).concat(b[9] || []);
     if (a[10] || b[10]) r[10] = 1;
+    const lb = mx(a[11], b[11]); if (lb != null) r[11] = lb;
     return r;
   }
 
@@ -3058,10 +3071,13 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
         let ind = a ? a[4] : 0;
         let real = disp < 0 ? 0 : (alm + ind > disp ? 0 : disp - alm - ind);
         /* início e fim do turno cadastrados: só conta o que o turno real tem dentro do horário previsto; almoço e indisponibilidade entram na proporção */
-        const ti = Number.isFinite(p.ini) ? p.ini : null, tf = Number.isFinite(p.fim) ? p.fim : null;
+        let ti = Number.isFinite(p.ini) ? p.ini : null, tf = Number.isFinite(p.fim) ? p.fim : null, desl = 0;
         let dentro = null;
         if (a && ti != null && tf != null && tf > ti && disp > 0) {
-          dentro = BK ? BK.reduce((t, q) => t + Math.max(0, Math.min(q[1], tf) - Math.max(q[0], ti)), 0) : Math.max(0, Math.min(fimR, tf) - Math.max(ini, ti));
+          const noTurno = (x, y) => BK ? BK.reduce((t, q) => t + Math.max(0, Math.min(q[1], y) - Math.max(q[0], x)), 0) : Math.max(0, Math.min(fimR, y) - Math.max(ini, x));
+          dentro = noTurno(ti, tf);
+          /* interjornada: o descanso empurrou o começo, então o turno previsto inteiro anda junto (nunca conta menos do que no horário normal) */
+          if (a[11] != null && a[11] > ti && a[11] < tf) { const x = a[11] - ti, dd = noTurno(ti + x, tf + x); if (dd >= dentro) { desl = x; dentro = dd; ti += x; tf += x; } }
           real = alm + ind > disp ? 0 : Math.max(0, dentro - (alm + ind) * (dentro / disp));
         }
         const feriado = cfg.folgas[p.b + '|' + p.e + '|' + data] || cfg.feriados[data] || (cfg.mun && cfg.mun[String(p.b).toUpperCase() + '|' + data]) || '';
@@ -3096,7 +3112,7 @@ html:not([data-tema="escuro"]){--surface:#fcfafb!important}
           prev = prevP; real = Math.min(real, prev);
         }
         if (EXP) { real = 0; dentro = null; }
-        out.push({ rec, data, mes: data.slice(0, 7), dia: DIAS[wd], base: p.b, ger: p.g, est: cfg.nomeEst ? cfg.nomeEst(p.e) : p.e, ini: a ? ini : null, fim: a ? (BK ? fimB % 1440 : fimT) : null, blocos: BK, ti, tf, dentro, disp, alm, ind, real, prev: EXP ? 0 : (prev == null ? 0 : prev), feriado, ativo: !!a, noite, exp: EXP, parcial, corte: CT });
+        out.push({ rec, data, mes: data.slice(0, 7), dia: DIAS[wd], base: p.b, ger: p.g, est: cfg.nomeEst ? cfg.nomeEst(p.e) : p.e, ini: a ? ini : null, fim: a ? (BK ? fimB % 1440 : fimT) : null, blocos: BK, ti, tf, desl, dentro, disp, alm, ind, real, prev: EXP ? 0 : (prev == null ? 0 : prev), feriado, ativo: !!a, noite, exp: EXP, parcial, corte: CT });
       }
     }
     return out;
@@ -4624,7 +4640,7 @@ function abrirPrefixo(rec){
   const R=L.reduce((s,r)=>s+r.real,0),P=L.reduce((s,r)=>s+r.prev,0),pp=P?R/P:null,at=L.filter(r=>r.ativo&&r.real>0).length,sem=L.filter(r=>r.prev>0&&!r.real).length,r0=L[0];
   const sit=(r,p)=>!r.ativo||(!r.real&&r.ini==null)?(r.feriado&&!r.prev?'<span class="pill nd">'+esc(r.feriado)+'</span>':'<span class="pill nao">Sem atividade</span>'):r.exp?'<span class="pill nd" title="Expurgado pelo administrador'+(r.exp.motivo?': '+esc(r.exp.motivo):'')+'">Expurgado</span>':(r.ini!=null&&r.fim!=null&&r.disp===0&&r.fim<r.ini)?'<span class="pill par" title="O fim registrado é anterior ao início. O turno não é contado.">Fim inconsistente</span>':!r.prev?'<span class="pill nd">Sem previsto</span>':'<span class="pill '+cls(p)+'">'+Disp.classificar(p).txt+'</span>';
   const linha=r=>{const p=r.prev?r.real/r.prev:null,ok=r.ativo&&r.ini!=null;
-    return '<tr><td class="nw"><b>'+dataBR(r.data).slice(0,5)+'</b> <span class="muted">'+esc(String(r.dia||'').slice(0,3))+'</span></td><td class="n">'+(r.prev?hhmm(r.prev):'–')+'</td><td class="n nw">'+(r.ti!=null&&r.tf!=null?hhmm(r.ti)+' – '+hhmm(r.tf):'–')+'</td><td class="n"><b>'+(ok?hhmm(r.ini):'–')+'</b></td><td class="n"><b>'+(ok&&r.fim!=null?hhmm(r.fim)+(r.noite?' <small class="muted" title="O turno terminou no dia seguinte">+1 dia</small>':''):'–')+'</b></td><td class="n"><b>'+hhmm(r.real)+'</b></td><td class="n"'+(r.alm>ALM_MAX?' style="background:var(--nao-soft);color:var(--nao);font-weight:800" title="Almoço acima de 120 minutos"':'')+'>'+(r.alm?hhmm(r.alm)+(r.alm>ALM_MAX?' ▲':''):'–')+'</td><td class="n">'+(r.ind?hhmm(r.ind):'–')+'</td><td class="n"><b>'+(p==null?'–':pct(p))+'</b></td><td>'+sit(r,p)+'</td></tr>'};
+    return '<tr><td class="nw"><b>'+dataBR(r.data).slice(0,5)+'</b> <span class="muted">'+esc(String(r.dia||'').slice(0,3))+'</span></td><td class="n">'+(r.prev?hhmm(r.prev):'–')+'</td><td class="n nw">'+(r.ti!=null&&r.tf!=null?hhmm(r.ti%1440)+' – '+hhmm(r.tf%1440)+(r.desl?' <small class="muted" title="Turno previsto deslocado '+hhmm(r.desl)+' por causa da interjornada">interjornada</small>':''):'–')+'</td><td class="n"><b>'+(ok?hhmm(r.ini):'–')+'</b></td><td class="n"><b>'+(ok&&r.fim!=null?hhmm(r.fim)+(r.noite?' <small class="muted" title="O turno terminou no dia seguinte">+1 dia</small>':''):'–')+'</b></td><td class="n"><b>'+hhmm(r.real)+'</b></td><td class="n"'+(r.alm>ALM_MAX?' style="background:var(--nao-soft);color:var(--nao);font-weight:800" title="Almoço acima de 120 minutos"':'')+'>'+(r.alm?hhmm(r.alm)+(r.alm>ALM_MAX?' ▲':''):'–')+'</td><td class="n">'+(r.ind?hhmm(r.ind):'–')+'</td><td class="n"><b>'+(p==null?'–':pct(p))+'</b></td><td>'+sit(r,p)+'</td></tr>'};
   $('mdTit').textContent=rec+' · dia a dia';
   $('mdCorpo').innerHTML='<div class="md-k"><div><span>Disponibilidade</span><b class="'+(pp==null?'':cls(pp))+'">'+(pp==null?'–':pct(pp))+'</b></div><div><span>Turno real</span><b>'+hhmm(R)+'</b></div><div><span>Previsto</span><b>'+hhmm(P)+'</b></div><div><span>Dias com atividade</span><b>'+at+'</b></div><div><span>Dias sem atividade</span><b>'+sem+'</b></div></div>'
     +'<p class="muted" style="margin:0 0 8px;font-size:12.5px">'+esc(r0.base)+' · '+esc(r0.est)+(r0.ger?' · '+esc(r0.ger):'')+'</p>'
@@ -5299,7 +5315,7 @@ let limCob=METAS.dispMeta, cobGrupos=[], cobDia=null;
 document.querySelectorAll('[data-lim]').forEach(b=>b.onclick=()=>{limCob=b.dataset.lim==='meta'?METAS.dispMeta:b.dataset.lim==='par'?METAS.dispPar:+b.dataset.lim;document.querySelectorAll('[data-lim]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));render()});
 function motivo(r){
   if(!r.ativo) return '<span class="sem">Sem atividade no SIGA</span>';
-  return 'Início '+hhmm(r.ini)+' · fim '+hhmm(r.fim)+(r.ti!=null&&r.tf!=null?' · previsto '+hhmm(r.ti)+'–'+hhmm(r.tf)+(r.dentro!=null&&r.disp>0&&r.dentro<r.disp?' (fora do horário: só '+hhmm(r.dentro)+' de '+hhmm(r.disp)+' contam)':''):'')+(r.alm?' · '+(r.alm>ALM_MAX?'<b style="color:var(--nao)">almoço '+hhmm(r.alm)+' (acima de 2h)</b>':'almoço '+hhmm(r.alm)):'')+(r.ind?' · indisp. '+hhmm(r.ind):'');
+  return 'Início '+hhmm(r.ini)+' · fim '+hhmm(r.fim)+(r.ti!=null&&r.tf!=null?' · previsto '+hhmm(r.ti%1440)+'–'+hhmm(r.tf%1440)+(r.desl?' (deslocado pela interjornada)':'')+(r.dentro!=null&&r.disp>0&&r.dentro<r.disp?' (fora do horário: só '+hhmm(r.dentro)+' de '+hhmm(r.disp)+' contam)':''):'')+(r.alm?' · '+(r.alm>ALM_MAX?'<b style="color:var(--nao)">almoço '+hhmm(r.alm)+' (acima de 2h)</b>':'almoço '+hhmm(r.alm)):'')+(r.ind?' · indisp. '+hhmm(r.ind):'');
 }
 function renderCobranca(todosMes,diaRef){
   cobDia=diaRef;

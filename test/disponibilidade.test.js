@@ -66,3 +66,37 @@ test('dia parcial: GOMAN com serviço iniciado: está em campo e o almoço padr�
   const x = D.calcularResumo(c, JSON.parse(JSON.stringify(a)), [r])[0];
   assert.equal(x.alm, 0); assert.ok(x.real >= x.prev - 1, x.real + ' de ' + x.prev);
 });
+test('interjornada antes do checklist não desconta das horas trabalhadas', () => {
+  const x = conta([['08:00 AM', '02:07 PM', 'Indisponibilidade'], ['02:06 PM', '02:08 PM', CK], ['03:12 PM', '08:10 PM', 'S']], { ini: 480, fim: 1080 });
+  assert.equal(x.ind, 1); assert.ok(x.real > 230 && x.real <= 234);
+});
+test('indisponibilidade no meio do turno continua descontando', () => {
+  const x = conta([['08:00 AM', '08:05 AM', CK], ['10:00 AM', '11:00 AM', 'Indisponibilidade'], ['04:00 PM', '05:00 PM', 'S']], { ini: 480, fim: 1080 });
+  assert.equal(x.ind, 60); assert.equal(x.real, 480);
+});
+test('dia inteiro de indisponibilidade, sem checklist, continua zerado', () => {
+  const x = conta([['08:00 AM', '11:31 PM', 'Indisponibilidade']], { ini: 480, fim: 1080 });
+  assert.equal(x.real, 0);
+});
+/* interjornada: o turno previsto anda junto com o descanso */
+const contaIj = (L, turno) => {
+  const r = 'MA-ZZZ-E001T', a = D.agregarArquivo([[...CAB, 'Tipo de Indisponibilidade'], ...L.map(x => [r, '01/12/26', 'concluído', x[0], x[1], x[2], x[3] || ''])], 'COI').dias;
+  return D.calcularResumo({ inicio: '2026-12-01', prefixos: { [r]: Object.assign({ b: 'BASE', g: 'GSTC', e: 'PLANTÃO', j: Array(7).fill(480) }, turno) }, folgas: {}, feriados: {} }, JSON.parse(JSON.stringify(a)), [r])[0];
+};
+const T8 = { ini: 480, fim: 1080 }, IJ = 'Interjornada';
+test('interjornada empurra o turno previsto e conta o trabalho depois das 18:00', () => {
+  const x = contaIj([['08:00 AM', '02:00 PM', 'Indisponibilidade', IJ], ['02:00 PM', '02:02 PM', CK], ['04:00 PM', '10:00 PM', 'S']], T8);
+  assert.equal(x.real, 480); assert.equal(x.desl, 360); assert.equal(x.ti, 840); assert.equal(x.tf, 1440);
+});
+test('atraso depois do fim da interjornada não é perdoado', () => {
+  const x = contaIj([['08:00 AM', '10:00 AM', 'Indisponibilidade', IJ], ['01:00 PM', '01:02 PM', CK], ['04:00 PM', '10:00 PM', 'S']], T8);
+  assert.equal(x.desl, 120); assert.equal(x.real, 420);
+});
+test('outro tipo de indisponibilidade não desloca o turno', () => {
+  const x = contaIj([['08:00 AM', '02:00 PM', 'Indisponibilidade', 'Problemas mecânicos'], ['02:00 PM', '02:02 PM', CK], ['04:00 PM', '10:00 PM', 'S']], T8);
+  assert.equal(x.desl, 0); assert.equal(x.real, 240);
+});
+test('interjornada no fim do dia ou o dia todo não desloca', () => {
+  assert.equal(contaIj([['08:00 AM', '08:02 AM', CK], ['09:00 AM', '05:00 PM', 'S'], ['06:00 PM', '11:00 PM', 'Indisponibilidade', IJ]], T8).desl, 0);
+  assert.equal(contaIj([['08:00 AM', '11:31 PM', 'Indisponibilidade', IJ]], T8).real, 0);
+});
