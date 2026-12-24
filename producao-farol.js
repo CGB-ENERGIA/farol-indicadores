@@ -25,11 +25,15 @@
     { id: ID + '-sv', nm: 'Volumetria', sub: 'Acompanhamento · postes, cabos e outros serviços', ic: 'painel', g: G, v: 'sv', t: 'Volumetria' },
     { id: ID + '-graf', nm: 'Gráficos', sub: 'Acompanhamento · por mês, por dia e por equipe', ic: 'painel', g: G, v: 'mon', t: 'Meta x Real' },
     { id: ID + '-tab', nm: 'Diário e Semanal', sub: 'Tabelas · equipe × dia', ic: 'lista', g: G, v: 'tab', t: 'Diário e Semanal' },
+    { id: ID + '-par', nm: 'Dias parados', sub: 'Acompanhamento · Meta no dia e produção zero', ic: 'painel', g: G, v: 'par', t: 'Dias parados' },
+    { id: ID + '-rx', nm: 'Raio-X', sub: 'Acompanhamento · Por que a equipe está abaixo', ic: 'painel', g: G, v: 'rx', t: 'Raio-X da equipe' },
+    { id: ID + '-rt', nm: 'Precisa por dia', sub: 'Acompanhamento · Quanto falta para fechar o mês', ic: 'painel', g: G, v: 'rt', t: 'Precisa por dia' },
+    { id: ID + '-cf', nm: 'Conferência', sub: 'Acompanhamento · O que acertar antes de cobrar', ic: 'painel', g: G, v: 'cf', t: 'Conferência dos números' },
     { id: ID + '-conf', nm: 'Destaques e avisos', sub: 'Melhores, piores e o que conferir', ic: 'alerta', g: G, v: 'pai', t: 'Destaques e avisos' }];
   { const i = PAGINAS.findIndex(p => p.g === G || p.g === 'Administração'); PAGINAS.splice(i < 0 ? PAGINAS.length : i, 0, ...PGS.map(({ v, t, ...p }, k) => k ? Object.assign(p, { fora: true }) : p)); GRUPO_ICO[G] = 'painel'; GRUPO_SUB[G] = 'Em manutenção · GOMAN, GSTC e Fiscalização'; }
   const aqui = () => PGS.find(p => p.id === pag().id);
   /* um item só no menu; as telas são abas */
-  const ABAS = [[ID, 'Monitoramento'], [ID + '-res', 'Áreas'], [ID + '-eq', 'Equipes'], [ID + '-sv', 'Volumetria'], ['gom-jornada', 'Jornada'], [ID + '-conf', 'Destaques e avisos']];
+  const ABAS = [[ID, 'Monitoramento'], [ID + '-res', 'Áreas'], [ID + '-eq', 'Equipes'], [ID + '-sv', 'Volumetria'], ['gom-jornada', 'Jornada'], [ID + '-par', 'Dias parados'], [ID + '-rx', 'Raio-X'], [ID + '-rt', 'Precisa por dia'], [ID + '-cf', 'Conferência'], [ID + '-conf', 'Destaques e avisos']];
   const abas = at => '<nav class="tabs pg-abas pg-nav" aria-label="Telas da Produção CGB">' + ABAS.map(([id, t]) => '<a href="#' + id + '"' + (at === id || (id === ID + '-conf' && [ID + '-graf', ID + '-tab', 'esc-equipes'].includes(at)) ? ' aria-current="page"' : '') + '>' + t + '</a>').join('') + '</nav>';
   window.CGB_ABAS = abas;
   const inicial = () => PGS.find(p => p.id === ID);
@@ -217,8 +221,10 @@
 
   /* ---------- equipes e linhas de cada dia (tabela fFREQUENCIA do Power BI) ---------- */
   function prodDoMes(ym) {
-    const P = {}, arqs = (PRDS[ym] && PRDS[ym].f) || {}, temC = Object.values(arqs).some(a => a.consol);
-    for (const a in arqs) for (const r in arqs[a].eq) { const o = P[r] = P[r] || { p: {}, h: {}, j: {}, arqs: [] }, e = arqs[a].eq[r]; o.arqs.push(a); for (const k of temC && !arqs[a].consol ? ['h'] : ['p', 'h']) for (const dd in e[k]) o[k][dd] = (o[k][dd] || 0) + e[k][dd]; for (const dd in e.s || {}) (o.s = o.s || {})[dd] = (o.s[dd] || []).concat(e.s[dd]); for (const dd in e.j) o.j[dd] = o.j[dd] ? o.j[dd] + ' · ' + e.j[dd] : e.j[dd]; }
+    const P = {}, arqs = (PRDS[ym] && PRDS[ym].f) || {};
+    /* o mesmo dia da mesma equipe conta uma vez: vale o SGPO; a planilha só entra no dia que o SGPO não tem */
+    const noSg = {}; for (const a of Object.values(arqs)) if (a.consol) for (const r in a.eq) for (const dd in a.eq[r].p) noSg[r + '|' + dd] = 1;
+    for (const a in arqs) for (const r in arqs[a].eq) { const o = P[r] = P[r] || { p: {}, h: {}, j: {}, arqs: [] }, e = arqs[a].eq[r]; o.arqs.push(a); for (const k of ['p', 'h']) for (const dd in e[k]) if (!(k === 'p' && !arqs[a].consol && noSg[r + '|' + dd])) o[k][dd] = (o[k][dd] || 0) + e[k][dd]; for (const dd in e.s || {}) (o.s = o.s || {})[dd] = (o.s[dd] || []).concat(e.s[dd]); for (const dd in e.j) o.j[dd] = o.j[dd] ? o.j[dd] + ' · ' + e.j[dd] : e.j[dd]; }
     return P;
   }
   const contrato = cc => { const s = String(cc || ''), a = s.indexOf('.'), b = a < 0 ? -1 : s.indexOf('.', a + 1); return b > a ? s.slice(a + 1, b) : ''; };
@@ -544,8 +550,8 @@
     if (aqui() && n) { n.hidden = !at.length; n.textContent = at.length; }
     const barra = '<div class="pg-fb"><button type="button" class="pg-fbt" data-pg="filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filtros' + (at.length ? '<b>' + at.length + '</b>' : '') + '</button><span>' + mesTxt(F.mes) + ' · até ' + dSem(R.D0) + ' · ' + pl(R.L.length, 'equipe', 'equipes') + '</span></div>';
     const ch = at.length ? '<div class="ct-fat"><span class="ct-fat-t">Filtros ativos:</span>' + at.map(x => '<button type="button" class="chipf ge-cx" data-pg="tira" data-v="' + x[0] + '" aria-label="Tirar o filtro ' + x[1] + '">' + x[1] + ': ' + esc(x[2]) + '<span class="ge-x"> ✕</span></button>').join('') + '<button type="button" class="btn sm" data-pg="limpa">Limpar filtros</button></div>' : '';
-        const corpo = !R.L.length ? '<div class="dcard"><p>' + (CAD && MET ? 'Nenhuma equipe com esses filtros em ' + mesTxt(F.mes) + '.' : 'Envie as bases em <b>Atualizar com o SIGA</b> (planilhas de produção, EQUIPES E FREQUÊNCIA, METAS e FERIADOS) para a produção aparecer.') + '</p></div>' : ({ res: x => window.CGB.painel ? window.CGB.painel(x) : pagPro(x), eqs: x => window.CGB.equipes(x), sv: x => window.CGB.servicos(x), mon: pagMon, gra: pagGra, tab: pagTab, pai: x => window.CGB.destaques(x) })[pg.v](R);
-    sec.innerHTML = topo + abas(pg.id) + barra + manut + (['res', 'eqs', 'pai', 'mon', 'sv'].includes(pg.v) && pg.id !== ID + '-graf' ? '' : '<p class="ge-nt ge-sit" role="status">' + fontes() + '</p>' + faixaEscala(R) + ch + '<p class="pg-ctx">' + pl(R.L.length, 'equipe', 'equipes') + ' · data escolhida <b>' + dSem(R.D0) + '</b> · troque a data, a visão e os filtros no botão Filtros</p>') + (['res', 'eqs', 'pai', 'mon', 'sv'].includes(pg.v) ? ch : '') + corpo + (pg.v === 'pai' ? '<details class="dcard pg-conf"><summary>Conferência dos dados das planilhas</summary><p class="ge-nt">' + fontes() + '</p>' + pagPai(R) + apontamento(R) + conferencia(R) + '<p class="pg-mais"><a class="btn sm" href="#prod-goman">Tabela meta x real</a> <a class="btn sm" href="#prod-goman-tab">Grade equipe × dia</a> <a class="btn sm" href="#esc-equipes">Calendário das equipes</a></p></details>' : '');
+        const corpo = !R.L.length ? '<div class="dcard"><p>' + (CAD && MET ? 'Nenhuma equipe com esses filtros em ' + mesTxt(F.mes) + '.' : 'Envie as bases em <b>Atualizar com o SIGA</b> (planilhas de produção, EQUIPES E FREQUÊNCIA, METAS e FERIADOS) para a produção aparecer.') + '</p></div>' : ({ par: x => window.CGB.cobranca(x, 'par'), rx: x => window.CGB.cobranca(x, 'rx'), rt: x => window.CGB.cobranca(x, 'rt'), cf: x => window.CGB.cobranca(x, 'cf'), res: x => window.CGB.painel ? window.CGB.painel(x) : pagPro(x), eqs: x => window.CGB.equipes(x), sv: x => window.CGB.servicos(x), mon: pagMon, gra: pagGra, tab: pagTab, pai: x => window.CGB.destaques(x) })[pg.v](R);
+    sec.innerHTML = topo + abas(pg.id) + barra + manut + (['res', 'eqs', 'pai', 'mon', 'sv', 'par', 'rx', 'rt', 'cf'].includes(pg.v) && pg.id !== ID + '-graf' ? '' : '<p class="ge-nt ge-sit" role="status">' + fontes() + '</p>' + faixaEscala(R) + ch + '<p class="pg-ctx">' + pl(R.L.length, 'equipe', 'equipes') + ' · data escolhida <b>' + dSem(R.D0) + '</b> · troque a data, a visão e os filtros no botão Filtros</p>') + (['res', 'eqs', 'pai', 'mon', 'sv'].includes(pg.v) ? ch : '') + corpo + (pg.v === 'pai' ? '<details class="dcard pg-conf"><summary>Conferência dos dados das planilhas</summary><p class="ge-nt">' + fontes() + '</p>' + pagPai(R) + apontamento(R) + conferencia(R) + '<p class="pg-mais"><a class="btn sm" href="#prod-goman">Tabela meta x real</a> <a class="btn sm" href="#prod-goman-tab">Grade equipe × dia</a> <a class="btn sm" href="#esc-equipes">Calendário das equipes</a></p></details>' : '');
     pintaFil(R);
   }
   function pintaFil(R) {
@@ -708,8 +714,8 @@
 html:not([data-tema="escuro"]) body:has(#prdGPag:not([hidden])){background:radial-gradient(55% 60% at 0 0,#f1cfd8,transparent 70%),radial-gradient(50% 60% at 100% 100%,#d5e3f7,transparent 70%),#f6f4f5 fixed!important}
 html[data-tema="escuro"] body:has(#prdGPag:not([hidden])){background:radial-gradient(55% 60% at 0 0,#3d101c,transparent 70%),radial-gradient(50% 60% at 100% 100%,#10203c,transparent 70%),#141315 fixed!important}
 body:has(#prdGPag:not([hidden]))::after,body:has(#prdGPag:not([hidden])) #fundoRede{display:none}
-nav.pg-nav.pg-nav.pg-nav{display:flex;flex-wrap:nowrap;gap:4px;width:max-content!important;max-width:100%;margin-inline:auto;justify-self:center;align-self:center;overflow-x:auto;padding:5px;border:1px solid var(--line);border-radius:99px;background:var(--surface);box-shadow:0 8px 24px -14px rgba(106,18,36,.55)}
-nav.pg-nav a{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 24px;border-radius:99px;white-space:nowrap;font-weight:800;font-size:13.5px;text-decoration:none;color:var(--muted);transition:background .2s,color .2s,box-shadow .2s}
+nav.pg-nav.pg-nav.pg-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:max-content!important;max-width:100%;margin-inline:auto;justify-self:center;align-self:center;overflow-x:auto;padding:5px;border:1px solid var(--line);border-radius:26px;background:var(--surface);box-shadow:0 8px 24px -14px rgba(106,18,36,.55)}
+nav.pg-nav a{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 18px;border-radius:99px;white-space:nowrap;font-weight:800;font-size:13.5px;text-decoration:none;color:var(--muted);transition:background .2s,color .2s,box-shadow .2s}
 nav.pg-nav a:hover{color:var(--fg);background:color-mix(in srgb,#c8102e 10%,transparent)}nav.pg-nav a:focus-visible{outline:2px solid #0a7cff;outline-offset:-2px}
 nav.pg-nav a[aria-current]{background:linear-gradient(135deg,#c8102e,#6a1224);color:#fff;box-shadow:0 6px 14px -6px rgba(200,16,46,.7)}
 @media(max-width:620px){nav.pg-nav.pg-nav.pg-nav{display:grid;grid-template-columns:1fr 1fr;width:100%!important;border-radius:18px}nav.pg-nav a{padding:0 8px;border-radius:13px;white-space:normal;text-align:center;line-height:1.2}}

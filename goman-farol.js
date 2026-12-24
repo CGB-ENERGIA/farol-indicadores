@@ -338,6 +338,24 @@ const vz = fim == null ? 0 : a.a - fim, sl = vz - a.v;
     ocup = false; desenha();
   }
 
+  /* resumo dos turnos de uma equipe GOMAN, para o Raio-X da Produção (mesmas contas desta tela) */
+  let metaLida = false;
+  window.GOMJ = async (r, de, ate) => {
+    const C = CACHE.GOMAN || (CACHE.GOMAN = {});
+    if (!metaLida) { metaLida = true; const m = await api('doc?c=config&id=goman'); if (m.existe && m.dados && m.dados.exec) usa(m.dados); }
+    const falta = []; for (let d = de; d <= ate; d = mais(d, 1)) if (!C[d]) falta.push(d);
+    const anda = async () => { while (falta.length) { const d = falta.shift(), a = AR; AR = 'GOMAN'; const p = leDia(d); AR = a; C[d] = await p; } };
+    await Promise.all(Array.from({ length: 6 }, anda));
+    /* daqui em diante não há espera: troca para GOMAN, calcula e devolve como estava */
+    const a = AR, D = DIAS; AR = 'GOMAN'; DIAS = C;
+    try {
+      const q = equipes()[r]; if (!q) return null; q.out = outroHorario(q); const L = [];
+      for (let d = de; d <= ate; d = mais(d, 1)) if (C[d] && C[d].f.length) { const x = turno(q, d); if (x) L.push(x); }
+      const c = conta(L), m = f => { const l = L.map(f).filter(v => v != null); return l.length ? med(l) : null; };
+      return { turnos: L.filter(x => x.n).length, ok: c.hr, atr: c.fora, sem: c.sem, ini: m(x => x.ini), ps: m(x => x.ps), ex: c.ex, meta: c.meta, semCk: L.filter(x => x.n && x.semCk).length, pt: c.pt, partes: PARTE, nt: c.nt, hm, dur };
+    } finally { AR = a; DIAS = D; }
+  };
+
   const css = document.createElement('style'); css.textContent = `
 #gomPag .gm-area{display:flex;justify-content:center}#gomPag.gm-sm .gm-tb:not(.gm-mp) :is(th,td):nth-child(8){display:none}#modalGm .gm-tb :is(th,td){}body.ge-foto #gomPag :is(.pg-nav,.gm-area){display:none}
 #gomPag .ubar{background:radial-gradient(60% 200% at 60% 120%,rgba(255,120,110,.34),transparent 62%),linear-gradient(135deg,#6a1224,#2c0710)}#gomPag .uprint{min-height:40px}#gomPag .gm-mb{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35)}#gomPag .gm-mb:hover{background:rgba(255,255,255,.24)}
