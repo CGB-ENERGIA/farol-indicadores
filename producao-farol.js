@@ -336,7 +336,7 @@
     if (window.CGB.usa) window.CGB.usa(R);
     const tipo = (a, t, ls) => { const g = a + '|' + t, ab = abertos.has(g), es = ls.filter(l => l.ds.some(x => x.m > 0 || x.r > 0)).sort((x, y) => x.q.r.localeCompare(y.q.r));
       return linha(t, ls, '', { th: '<button type="button" class="pg-mais" data-mais="' + esc(g) + '" aria-expanded="' + ab + '"><i aria-hidden="true">' + (ab ? '−' : '+') + '</i><span>' + esc(t) + '</span><small>' + es.length + (es.length > 1 ? ' equipes' : ' equipe') + '</small></button>' }) +
-        es.map(l => { const n = l.q.r.replace(/^MA-/, ''); return linha(n, [l], 'pg-eqr', { tr: ' data-g="' + esc(g) + '"' + (ab ? '' : ' hidden'), th: '<button type="button" class="pg-eqb" data-eq="' + esc(l.q.r) + '">' + esc(n) + '</button>' }); }).join(''); };
+        es.map(l => { const n = l.q.r; return linha(n, [l], 'pg-eqr', { tr: ' data-g="' + esc(g) + '"' + (ab ? '' : ' hidden'), th: '<button type="button" class="pg-eqb" data-eq="' + esc(l.q.r) + '">' + esc(n) + '</button>' }); }).join(''); };
     /* painel de comando: a resposta primeiro, os três medidores logo abaixo */
     const ok = M.pPj >= 0.99999, falta = Math.max(0, M.mPj - M.rAc), feito = M.mPj ? M.rAc / M.mPj : 0;
     const med = (p, nome, re, meta) => '<div class="pg-md' + (p >= 0.99999 ? '' : p >= 0.9 ? ' at' : ' ab') + '">' + gauge(p, nome, pCor(p, C.gOk, C.gAb)) + '<p><b>' + mil(re) + '</b> de ' + mil(meta) + '</p></div>';
@@ -382,7 +382,7 @@
     const tot = -abaixo.reduce((a, e) => a + dif(e), 0), top = abaixo.slice(0, 10), t10 = -top.reduce((a, e) => a + dif(e), 0);
     const sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length), nsa = sa.reduce((a, e) => a + e.semApont.length, 0);
     const ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal), nss = soma(ss, 'semSinal'), rss = soma(ss, 'rSemSinal');
-    const lista = (ls, f) => '<ol>' + ls.map(e => '<li><b>' + esc(e.r.replace(/^MA-/, '')) + '</b><span>' + f(e) + '</span></li>').join('') + '</ol>';
+    const lista = (ls, f) => '<ol>' + ls.map(e => '<li><b>' + esc(e.r) + '</b><span>' + f(e) + '</span></li>').join('') + '</ol>';
     const acoes = '<div class="pg-ac3"><article><h4>' + (top.length ? top.length + ' equipes somam ' + mil(t10) + ' do que falta' : 'Ninguém abaixo da meta') + '</h4><small>' + pl(abaixo.length, 'equipe abaixo', 'equipes abaixo') + ' da meta até ' + dSem(D0) + ', somando ' + mil(tot) + '</small>' + lista(top, e => mil(-dif(e)) + ' abaixo · ' + pct1(div1(e.re, e.m))) + '</article>' +
       '<article><h4>' + pl(nsa, 'dia de equipe sem apontamento', 'dias de equipe sem apontamento') + '</h4><small>GOMAN: a equipe aparece no SIGA e não tem valor na planilha. Cobrar o apontamento.</small>' + lista(sa.slice(0, 10), e => pl(e.semApont.length, 'dia', 'dias') + ': ' + e.semApont.slice(0, 6).join(', ') + (e.semApont.length > 6 ? '…' : '')) + '</article>' +
       '<article><h4>' + mil(rss) + ' de meta sem sinal da equipe</h4><small>' + pl(nss, 'dia de equipe', 'dias de equipe') + ' com meta, sem SIGA e sem produção. Conferir se era folga: se era, a meta está cobrando demais.</small>' + lista(ss.slice(0, 10), e => pl(e.semSinal, 'dia', 'dias') + ' · ' + mil(e.rSemSinal)) + '</article></div>';
@@ -479,7 +479,7 @@
     return '<div class="pg-ve"><div class="pc pg-vg">' + titulo('% realizado', 'acumulado até ' + dSem(D0)) + gauge(M.pAc, 'REALIZADO ÷ META', corMes(M.mAc, M.rAc)) + '<p class="pg-vgn">' + brl(M.rAc) + ' de ' + brl(M.mAc) + '</p></div>' +
       '<div class="pc">' + titulo('Realizado por dia', 'Linha azul = realizado · linha amarela = meta do dia') + combo({ cats: R.D.map(d => ({ t: d.slice(8), s: SEM[wd(d)].toUpperCase() })), lines: [{ v: rD.map((v, i) => R.D[i] < R.H ? v : null), c: '#0070C0', nome: 'Realizado' }, { v: mD, c: '#FFC000', nome: 'Meta' }], cw: 34, minW: 600, aria: 'Realizado por dia' }) + '</div></div>' +
       '<div class="pc">' + titulo('Produção por equipe', 'Colunas = realizado acumulado até ' + dSem(D0) + ' (verde bateu, vermelho abaixo) · linha = meta acumulada') +
-      combo({ cats: eqs.map(e => ({ t: e.r.replace(/^MA-/, '') })), bars: eqs.map(e => ({ v: e.re, c: corMes(e.m, e.re), t: 'meta ' + brl(e.m) + ' · ' + pct(div1(e.re, e.m)) })), bCor: C.tOk, lines: [{ v: eqs.map(e => e.m), c: LINHA, nome: 'Meta acumulada' }], cw: 40, legExtra: '<span><i style="background:' + C.tAb + '"></i>Abaixo da meta</span>', aria: 'Realizado acumulado por equipe' }) + '</div>';
+      combo({ cats: eqs.map(e => ({ t: e.r })), bars: eqs.map(e => ({ v: e.re, c: corMes(e.m, e.re), t: 'meta ' + brl(e.m) + ' · ' + pct(div1(e.re, e.m)) })), bCor: C.tOk, lines: [{ v: eqs.map(e => e.m), c: LINHA, nome: 'Meta acumulada' }], cw: 40, legExtra: '<span><i style="background:' + C.tAb + '"></i>Abaixo da meta</span>', aria: 'Realizado acumulado por equipe' }) + '</div>';
   }
 
   /* ---------- página 6: Controle dos Dados (PAINEL) ---------- */
@@ -490,7 +490,7 @@
     const rows = []; R.L.forEach(l => l.ds.forEach(x => { if (x.tem && x.d <= D0) { const p = div1(x.r, x.m); if (p >= mn && p <= mxp) rows.push({ l, x, p }); } }));
     rows.sort((a, b) => b.x.d.localeCompare(a.x.d) || a.l.q.b.localeCompare(b.l.q.b) || a.l.q.r.localeCompare(b.l.q.r));
     const mostra = rows.slice(0, 400);
-    return '<div class="pc">' + titulo('Realizado x meta por equipe', 'Acumulado de ' + dSem(R.M.ini) + ' até ' + dSem(D0)) + combo({ cats: eqs.map(e => ({ t: e.r.replace(/^MA-/, '') })), bars: eqs.map(e => ({ v: e.re, c: '#711424' })), bCor: '#711424', lines: [{ v: eqs.map(e => e.m), c: LINHA, nome: 'Meta' }], cw: 40, aria: 'Realizado e meta por equipe' }) + '</div>' +
+    return '<div class="pc">' + titulo('Realizado x meta por equipe', 'Acumulado de ' + dSem(R.M.ini) + ' até ' + dSem(D0)) + combo({ cats: eqs.map(e => ({ t: e.r })), bars: eqs.map(e => ({ v: e.re, c: '#711424' })), bCor: '#711424', lines: [{ v: eqs.map(e => e.m), c: LINHA, nome: 'Meta' }], cw: 40, aria: 'Realizado e meta por equipe' }) + '</div>' +
       '<div class="pg-pa"><div class="pc">' + titulo('Realizado por base', 'Até ' + dSem(D0)) + combo({ cats: Object.keys(bases).sort().map(b => ({ t: b })), bars: Object.keys(bases).sort().map(b => ({ v: bases[b], c: COR_BASE[limpo(b)] || '#711424' })), bCor: '#830537', lab: true, minW: 300, cw: 50, aria: 'Realizado por base' }) + '</div>' +
       '<div class="pc">' + titulo('Dados por equipe e dia', pl(rows.length, 'linha', 'linhas') + (F.pmin !== '' || F.pmax !== '' ? ' com % do dia entre ' + (F.pmin || '…') + '% e ' + (F.pmax || '…') + '%' : '') + (rows.length > mostra.length ? ' · mostrando as 400 mais recentes' : '')) +
       '<div class="tw pg-tw2"><table class="pg-t1 pg-t2"><thead><tr><th scope="col">Dia</th><th scope="col">Data</th><th scope="col">Base</th><th scope="col">Equipe</th><th scope="col" class="n">Meta</th><th scope="col" class="n">Realizado</th><th scope="col">Justificativa</th><th scope="col" class="n">Falta</th><th scope="col" class="n">% dia</th></tr></thead><tbody>' +
