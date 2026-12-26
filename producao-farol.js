@@ -165,11 +165,12 @@
   const MEDS = ['META x REAL', 'PRODUÇÃO', 'FALTAS', 'JUSTIFICATIVA', 'HORAS', 'META', 'META PROP.', 'PRODUÇÃO PROP.'];
 
   /* R$ do COI já calculado pela Produção do dia: { prefixo: { 'AAAA-MM-DD': valor } } */
+  let sigaEm = ''; /* hora do último COI do SIGA que chegou */
   async function lerCoi() {
     const o = {}; let q = 'doc?c=prod';
     for (let n = 0; n < 30; n++) {
       const j = await api(q);
-      for (const d of j.docs || []) { let e = d.dados && d.dados.eq; if (typeof e === 'string') e = JSON.parse(e); for (const r in e || {}) (o[r] = o[r] || {})[d.id] = Number(e[r][0]) || 0; }
+      for (const d of j.docs || []) { if (d.atualizado > sigaEm) sigaEm = d.atualizado; let e = d.dados && d.dados.eq; if (typeof e === 'string') e = JSON.parse(e); for (const r in e || {}) (o[r] = o[r] || {})[d.id] = Number(e[r][0]) || 0; }
       if (!j.proximo) break; const u = j.docs[j.docs.length - 1]; q = 'doc?c=prod&a=' + encodeURIComponent(u.atualizado) + '&i=' + encodeURIComponent(u.id);
     }
     return o;
@@ -238,6 +239,8 @@
       const f = fq[r] || '', tem = prod && Object.values(prod.p).some(v => v); if (!/[A-Z]/.test(f) && !tem) continue;
       L.push({ r, ar, cod, b, te, sub, td, tp: limpo(tp), co: co || '', ct: contrato(cc), sp: X.spotDe ? X.spotDe(r) || 'Demais equipes' : 'Demais equipes', f, ok: true, prod });
     }
+    /* equipe extra: produziu no mês mas não está no cadastro (ordem da Equatorial). Entra sem meta, só com a produção */
+    for (const r in P) if (!eqs[r] && Object.values(P[r].p).some(v => v)) L.push({ r, ar: 'GOMAN', cod: '', b: r.split('-')[1] || '', te: 'EXTRA SEM CADASTRO', sub: '', td: '', tp: 'PROD', co: '', ct: '', sp: 'Demais equipes', f: '', ok: true, prod: P[r] });
     return L.sort((a, b) => a.b.localeCompare(b.b) || a.te.localeCompare(b.te) || a.r.localeCompare(b.r));
   }
   const passaFiltro = q => q.ok && bate('ar', q.ar) && bate('base', q.b) && bate('tp', q.tp) && bate('te', q.te) && bate('co', q.co) && bate('ct', q.ct) && bate('sp', q.sp) && bate('eq', q.r) && (!F.busca || String(q.r).toUpperCase().includes(F.busca.trim().toUpperCase()));
@@ -250,7 +253,7 @@
       const mm = (metas[limpo(q.sub)] || {})[ym], metaM = typeof mm === 'number' ? mm : 0, T = limpo(q.td), todos = T === 'TODOS OS DIAS', ss = T === 'DU SEG SEX';
       const uD = d => todos ? 1 : ss ? duSS(d) : duCal(d);
       const pre = D.map((d, i) => { const fc = q.f.charAt(i).replace('.', ''), dd = d.slice(8), pv = q.prod ? q.prod.p[dd] || 0 : 0, e = escOk ? escala(q.r, d) : null;
-        const fe = e ? (e.meta ? 'X' : (pv && q.tp !== 'DISP' ? 'P' : '')) : fc; return { d, dd, fc, fe, e, pv, dist: ferDist(q.te, q.b, d) }; });
+        const fe = e ? (e.meta ? 'X' : (pv && q.tp !== 'DISP' ? 'P' : '')) : (pv && q.tp === 'PROD' && fc !== 'X' && fc !== 'M' ? 'P' : fc); /* produziu fora da escala: conta a produção, sem meta */ return { d, dd, fc, fe, e, pv, dist: ferDist(q.te, q.b, d) }; });
       const DUm = (todos ? nMes : ss ? ssMes : duMes) - (todos ? 0 : pre.filter(x => x.fe && x.dist).length), DUr = todos ? nMes : duMes;
       const DUmB = (todos ? nMes : ss ? ssMes : duMes) - (todos ? 0 : pre.filter(x => x.fc && x.dist).length);
       const ds = pre.map(x => {
@@ -289,6 +292,10 @@
       o[ar] = c >= 0 ? D[c] : null;
     }
     return o;
+  }
+  function atualizadoEm() {
+    const sg = Object.values((PRDS[F.mes] && PRDS[F.mes].f) || {}).filter(a => a.consol).map(a => a.em).sort().pop();
+    return 'Atualizado: <b>SGPO</b> ' + (sg ? horaDe(sg) : 'sem envio no mês') + ' · <b>SIGA</b> ' + (sigaEm ? horaDe(sigaEm) : 'sem envio');
   }
   function calcula() {
     const R = linhasDo(F.mes, F.esc === 'sim'), H = R.H, ult = R.D[R.D.length - 1];
@@ -541,7 +548,7 @@
   /* ---------- tela ---------- */
   function desenha() {
     if (!sec.isConnected) return; const pg = aqui() || inicial();
-    const topo = '<div class="ubar es-bar"><div class="ubar-l"><span class="ubar-ic">' + svg(IC.prd) + '</span><div class="ubar-t"><span class="ubar-tag">PRODUÇÃO CGB · ' + pg.sub.split(' · ')[0].toUpperCase() + '</span><h2>' + pg.t + '</h2><span><b>' + mesTxt(F.mes) + '</b> · visão ' + (F.vis === 'real' ? 'REAL' : 'PREVISTO') + ' · ' + (F.esc === 'sim' ? 'meta pela escala' : 'igual ao Power BI') + '</span></div></div>' + (pronto && !ocup ? '<div class="ubar-r"><button type="button" class="uprint es-mb" data-pg="novo">' + svg(IC.ref) + '<span>Ler de novo</span></button></div>' : '') + '</div>';
+    const topo = '<div class="ubar es-bar"><div class="ubar-l"><span class="ubar-ic">' + svg(IC.prd) + '</span><div class="ubar-t"><span class="ubar-tag">PRODUÇÃO CGB · ' + pg.sub.split(' · ')[0].toUpperCase() + '</span><h2>' + pg.t + '</h2><span><b>' + mesTxt(F.mes) + '</b> · visão ' + (F.vis === 'real' ? 'REAL' : 'PREVISTO') + ' · ' + (F.esc === 'sim' ? 'meta pela escala' : 'igual ao Power BI') + '</span>' + (pronto ? '<span>' + atualizadoEm() + '</span>' : '') + '</div></div>' + (pronto && !ocup ? '<div class="ubar-r"><button type="button" class="uprint es-mb" data-pg="novo">' + svg(IC.ref) + '<span>Ler de novo</span></button></div>' : '') + '</div>';
     const manut = '<p class="pg-mt" role="note"><b>Em manutenção</b> Esta tela ainda está sendo conferida com o Power BI "Relatório de Produção". Os números podem mudar; para cobrar e fechar a produção, continue usando o Power BI.</p>';
     if (erro) { sec.innerHTML = topo + manut + '<div class="dcard"><p>' + esc(erro) + '</p><button type="button" class="btn" data-pg="denovo">Tentar de novo</button></div>'; pintaFil(null); return; }
     if (!pronto) { sec.innerHTML = topo + manut + '<div class="gm-sk" role="status" aria-label="Carregando"><i></i><i></i><i></i><i></i></div>'; return; }
