@@ -903,11 +903,12 @@
     const P = D.slice(0, i0 + 1).map(d => { for (const l of linhas) { const x = l.ds.find(y => y.d === d); if (x) { am += x.m; ar += x.r; } } return [am, ar]; });
     const mx = Math.max(1, mMes, proj, ar) * 1.08, X = i => 50 + i / Math.max(1, D.length - 1) * 900, Y = v => 250 - v / mx * 220;
     const pl = k => P.map((p, i) => X(i).toFixed(1) + ',' + Y(p[k]).toFixed(1)).join(' '), fim = X(D.length - 1);
-    return '<div class="vs-rol"><svg class="vs-mapa" viewBox="0 0 1000 290" role="img" aria-label="Acumulado do mês: meta, realizado e projeção"><line x1="50" x2="950" y1="250" y2="250" stroke="currentColor" stroke-opacity=".3"/>' +
+    return '<div class="vs-rol"><svg class="vs-mapa" viewBox="0 0 1000 292" role="img" aria-label="Acumulado do mês: meta, realizado e projeção"><line x1="50" x2="950" y1="250" y2="250" stroke="currentColor" stroke-opacity=".3"/>' +
       '<line x1="50" x2="950" y1="' + Y(mMes).toFixed(1) + '" y2="' + Y(mMes).toFixed(1) + '" stroke="currentColor" stroke-dasharray="3 5" stroke-opacity=".5"/><text x="50" y="' + (Y(mMes) - 6).toFixed(1) + '">meta do mês ' + mil(mMes) + '</text>' +
       '<polyline points="' + pl(0) + '" fill="none" stroke="currentColor" stroke-width="2.5"/><polyline points="' + pl(1) + '" fill="none" stroke="#1e9e4a" stroke-width="4"/>' +
       '<line x1="' + X(i0).toFixed(1) + '" y1="' + Y(ar).toFixed(1) + '" x2="' + fim + '" y2="' + Y(proj).toFixed(1) + '" stroke="#e09b12" stroke-width="3" stroke-dasharray="8 6"/><circle cx="' + fim + '" cy="' + Y(proj).toFixed(1) + '" r="5" fill="#e09b12"/>' +
-      '<text x="50" y="276">' + cbDia(D[0]) + '</text><text x="' + X(i0).toFixed(1) + '" y="276" text-anchor="middle">hoje: ' + cbDia(D0) + '</text><text x="950" y="276" text-anchor="end">' + cbDia(D[D.length - 1]) + '</text></svg></div>' +
+      D.map((d, i) => { const h = i === i0, r = cbDia(d).split(' '), x = X(i).toFixed(1), cor = h ? 'fill:#1e9e4a;' : '';
+        return '<line x1="' + x + '" x2="' + x + '" y1="250" y2="255" stroke="currentColor" stroke-opacity=".35"/><text x="' + x + '" y="270" text-anchor="middle" style="font-size:13px;font-weight:800;' + cor + '">' + r[0] + '</text><text x="' + x + '" y="285" text-anchor="middle" style="font-size:11px;' + cor + '">' + (r[1] || '') + '</text>'; }).join('') + '</svg></div>' +
       '<p class="cb-lg"><i style="background:var(--fg)"></i>meta acumulada <i class="cb-vd"></i>realizado ' + mil(ar) + ' <i class="cb-am"></i>projeção ' + mil(proj) + ' (' + pct1(mMes ? proj / mMes : 0) + ')</p>';
   }
   const cbComMeta = E => E.filter(e => e.q.tp !== 'DISP' && e.mMes > 0);
