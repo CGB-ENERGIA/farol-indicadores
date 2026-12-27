@@ -4419,6 +4419,14 @@ const envio={card:o=>'<div class="ba env" data-env="'+o.k+'"><b>'+o.t+'</b><span
 /* arquivo que tem cartão próprio, solto na área do SIGA: diz onde enviar */
 const envioCerto=NN=>/FALTAS?\b/.test(NN)?'da GERE: use o cartão Planilha de faltas, nesta mesma tela':/ANALISE.*MEDIDOR|MEDIDORES (NOVOS|RETIRADOS)|\bIQ09\b|MED[. ]*(DEV|DATAS)\b|TRATATIVA|BASE DE EQUIPE/.test(NN)?'da Função Medição: use os cartões da Função Medição, nesta mesma tela':'';
 window.FAROL_EXT={atividades:(r,d)=>iniAtividadesDia(r,d),precos:(r,d)=>bancoIdxDe('COI')[d]?prdAtividades(r,d):Promise.resolve([]),envio,lerFis:async f=>{f=await csvParaPlanilha(f);const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),ws=wb.Sheets['Page 1']||wb.Sheets[wb.SheetNames[0]];return bancoDeLinhas(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null}),'FIS')},spotDe,get spotSti(){return CT_GOM_STI},PAGINAS,GRUPO_ICO,GRUPO_SUB,pag,esc,dataBR,toast,ehNaoCgb,ehAdm:()=>ehAdm(),cadastro:()=>({cad,cfgBase,HIER}),mostrar:()=>mostrarPagina(),printAbre:()=>{printCv=null;printLista=null;printRot=null;printUm=false;abrirModalPrint('Gerando o print da tela…','',false)},print:(cvs,rot,msg)=>{printLista=cvs;printRot=rot;printCv=cvs[0];return mostrarPartes().then(()=>{if(msg)$('printMsg').textContent=msg})},printFecha:()=>{$('modalPrint').hidden=true},foto:alvo=>gerarPrintPagina(alvo),printMsg:t=>{$('printMsg').textContent=t}}; /* usado por fm-farol.js (Função Medição) */
+/* leitura para o robô CGB (cgb-farol.js): só consulta, usa os mesmos dados e contas das telas */
+window.FAROL_CGB={resumo:()=>resumo||[],ultima:()=>ultimaData,corte:d=>corteTxt(d),metas:()=>METAS,soma:r=>soma(r),tipo:(r,d)=>tipoDe(r,d),ger:(r,d)=>vgGerDe(r),coord:r=>coordDe(r),pref:(r,d)=>prefEm(r,d),hhmm:m=>hhmm(m),naoCgb:r=>ehNaoCgb(r),
+  ups:()=>UR,upsStats:L=>statsUps(L),ader:()=>AR,aderStats:L=>statsAder(L),ini:()=>IR,prod:()=>PR,prodCfg:()=>PCFG,prodDias:D=>prdLinhasPer(D),ativ:(r,d)=>iniAtividadesDia(r,d),
+  def:()=>DR,defEm:(d,f)=>defStats(dNum(d),f),tm:()=>TM,tmSoma:f=>tmSoma(f),tmF:m=>tmF(m),tmCurto:x=>tmCurto(x),mix:()=>MX,mixBase:(o,r)=>mxBase(o,r),mixFora:r=>mixFora(r),get mixLoc(){return MX_LOC},trf:()=>TR,
+  not:()=>({ok:NT.carregado,meta:NT.meta,L:ntLista(),etapa:n=>ntEtapa(n),get nmEtapa(){return NT_ETAPA},faixa:n=>ntFaixa(n),nosso:n=>ntIsAlvo(n),ehDeb:n=>ntIsDeb(n),rateio:L=>ntDebRateio(L),debEm:n=>ntDebEm(n)}),
+  ct:async()=>{await ctCarregar();return{ok:!CT.falhas,rows:ctRows(),ag:ctAgora(),venc:(r,g)=>ctVenc(r,g),a24:(r,g)=>ctAcima24(r,g)}},
+  precos:()=>{prdPrep();return Object.entries(PCFG.dePara).map(([k,v])=>[...prcSplit(k),v])},upsPts:()=>Object.entries(UCFG.tabups).map(([k,v])=>Object.assign(rgDecomp(k),{v:+v})),
+  filtroGeral:()=>hierAtivo()?Object.values(HF).filter(Boolean).join(' · '):''};
 $('hamb').onclick=()=>{if(matchMedia('(max-width:1000px)').matches){const on=document.body.classList.toggle('rail-on');$('railFundo').hidden=!on}else{const on=document.body.classList.toggle('rail-pin');document.body.classList.remove('rail-peek');try{localStorage.setItem('rail.pin',on?'1':'0')}catch(e){}renderRail()}};
 document.addEventListener('click',e=>{if(!e.target.isConnected)return;if(document.body.classList.contains('rail-peek')&&!e.target.closest('#rail')&&!e.target.closest('#hamb'))document.body.classList.remove('rail-peek')});
 $('railFundo').onclick=()=>{document.body.classList.remove('rail-on');$('railFundo').hidden=true};
@@ -10170,7 +10178,7 @@ montarTrf=cargaEmbrulhar('montarTrf',montarTrf);montarBanco=cargaEmbrulhar('mont
     for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],dd=Math.hypot(a.x-b.x,a.y-b.y);if(dd<L){x.strokeStyle='rgba(255,210,220,'+(0.22*(1-dd/L))+')';x.lineWidth=1;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}}
     for(const p of P){x.fillStyle='rgba(255,220,228,.7)';x.beginPath();x.arc(p.x,p.y,1.8*dp,0,7);x.fill()}}requestAnimationFrame(d)};d()}
  function enConta(){document.querySelectorAll('section[data-pag="inicio"] .icard .ic-v,section[data-pag="inicio"] .en-mini b,section[data-pag="inicio"] .en-anel b').forEach(el=>{if(el._c)return;const t=el.textContent,m=t.match(/^([^\d-]*)([\d.]+(?:,\d+)?)(.*)$/);if(!m)return;el._c=1;const alvo=parseFloat(m[2].replace(/\./g,'').replace(',','.')),dec=(m[2].split(',')[1]||'').length,t0=performance.now();
-  const f=n=>{const p=Math.min(1,(n-t0)/1300),e=1-Math.pow(1-p,3);el.textContent=m[1]+(alvo*e).toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec})+m[3];if(p<1)requestAnimationFrame(f);else el.textContent=t};requestAnimationFrame(f)})}
+  const f=n=>{const p=Math.min(1,(n-t0)/1300),e=1-Math.pow(1-p,3);el.textContent=m[1]+(alvo*e).toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec})+m[3];if(p<1)requestAnimationFrame(f);else{el.textContent=t;delete el.dataset.fim}};el.dataset.fim=t;requestAnimationFrame(f)})}
  addEventListener('hashchange',()=>setTimeout(enRede,80));
  /* busca */
  function abre(){
@@ -10314,4 +10322,5 @@ montarTrf=cargaEmbrulhar('montarTrf',montarTrf);montarBanco=cargaEmbrulhar('mont
 <script src="escala-farol.js"></script>
 <script src="producao-farol.js"></script>
 <script src="producao-painel.js"></script>
+<script src="cgb-farol.js"></script>
 </body></html>

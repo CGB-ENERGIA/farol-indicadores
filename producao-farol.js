@@ -671,6 +671,14 @@
 
   window.CGB = { F, esc, dSem, dataBR, brl, brl0, mil, pct1, AREAS, AREA_NM, duCal, porEquipe, linhasDo, mesTxt, desenha: () => desenha(), viu: (r, dd) => !!(PRES[r] && PRES[r][dd]),
     mesAnterior: ym => { const a = mais(ym + '-01', -1).slice(0, 7); return a.slice(0, 4) === ym.slice(0, 4) ? a : ''; }, temMes: ym => !!PRDS[ym] };
+  /* o robô CGB usa as mesmas contas: a tela passa para o mês perguntado e os filtros dela voltam como estavam */
+  window.CGB_DADOS = async (mes, ar) => {
+    for (let i = 0; i < 100 && ocup; i++) await new Promise(r => setTimeout(r, 200));
+    const ant = F.mes; if (mes) F.mes = mes; if (!pronto || carregadoMes !== F.mes) await carrega(false);
+    if (erro) { const e = erro; F.mes = ant; throw new Error(e); }
+    const g = Object.assign({}, F); FILT.forEach(([k]) => { F[k] = ''; }); F.pmin = F.pmax = F.de = F.dia = F.busca = F.sit = ''; F.vis = 'prev'; F.esc = 'sim'; F.ar = ar || '';
+    try { const R = calcula(); return { mes: F.mes, D0: R.D0, D: R.D, L: R.L, corte: R.corte, medidas, porEquipe, AREA_NM }; } finally { Object.assign(F, g); }
+  };
   const css = document.createElement('style'); css.textContent = `
 .pg-fb{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.pg-fbt{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 24px;border:0;border-radius:99px;font:800 15px/1 inherit;color:#fff;cursor:pointer;background:linear-gradient(120deg,#8c0f2e,#f0133c 70%,#ff6a00);box-shadow:0 6px 18px rgba(240,19,60,.35)}.pg-fbt:hover{filter:brightness(1.08);transform:translateY(-1px)}.pg-fbt svg{width:19px;height:19px;fill:currentColor}.pg-fbt b{min-width:22px;height:22px;border-radius:99px;background:#fff;color:#8c0f2e;display:grid;place-items:center;font-size:12px}.pg-fb span{font-size:13px;color:var(--muted);font-weight:600}
 .pg-fc{display:grid;gap:10px;padding:14px;margin-bottom:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.pg-fc h4,.pg-fc>summary{margin:0;font-size:13px;font-weight:900;color:var(--fg);border-left:4px solid #f0133c;padding-left:8px}.pg-fc>summary{cursor:pointer}.pg-fc .fld{margin:0}.pg-fr{font-size:12px;font-weight:700;color:var(--muted)}

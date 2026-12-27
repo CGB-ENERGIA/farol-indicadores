@@ -245,6 +245,13 @@
   }
   /* a Produção CGB usa a mesma regra de falta da Fiscalização */
   window.GERE_OCORRE = ocorrencia;
+  /* o robô CGB usa as mesmas linhas e contas desta tela, sem mexer no período nem nos filtros dela */
+  window.GERE_DADOS = async (de, ate) => {
+    for (let i = 0; i < 60 && !carregado; i++) { if (!carregando) await abrir(); if (erro) throw new Error(erro); if (!carregado) await new Promise(r => setTimeout(r, 300)); }
+    if (!carregado || !ULT) return null; const a = de || ULT.slice(0, 8) + '01', b = ate && ate < ULT ? ate : ULT; if (a > b) return { ult: ULT, de: a, ate: b, L: [] };
+    await trazDias(mais(a, -JANELA), b); const g = [F.de, F.ate]; F.de = a; F.ate = b;
+    try { return { ult: ULT, de: a, ate: b, L: linhasBase().L, conta, aprov: L => somaA(prepara(L)) }; } finally { F.de = g[0]; F.ate = g[1]; }
+  };
   /* trocar de tela, filtro ou ordem não muda os dados: a conta de cada equipe em cada dia é reaproveitada. Envio, lançamento, período novo ou cadastro novo refazem tudo */
   let BASE = null, reusa = false;
   function calcula() {

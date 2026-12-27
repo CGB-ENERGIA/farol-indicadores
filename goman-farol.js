@@ -356,6 +356,20 @@ const vz = fim == null ? 0 : a.a - fim, sl = vz - a.v;
     } finally { AR = a; DIAS = D; }
   };
 
+  /* o robô CGB usa os mesmos turnos e contas desta tela; a área e o período abertos nela não mudam */
+  window.GOM_DADOS = async (area, de, ate) => {
+    const C = CACHE[area] || (CACHE[area] = {});
+    if (!metaLida) { metaLida = true; const m = await api('doc?c=config&id=goman'); if (m.existe && m.dados && m.dados.exec) usa(m.dados); }
+    const traz = async (x, y) => { const f = []; for (let d = x; d <= y; d = mais(d, 1)) if (!C[d]) f.push(d); const anda = async () => { while (f.length) { const d = f.shift(), a = AR; AR = area; const p = leDia(d); AR = a; C[d] = await p; } }; await Promise.all(Array.from({ length: 6 }, anda)); };
+    let ult = '', a0 = mais(hoje(), -1); for (let i = 0; i < 4 && !ult; i++) { const b = mais(a0, -9); await traz(b, a0); for (let d = a0; d >= b; d = mais(d, -1)) if (C[d].f.length) { ult = d; break; } a0 = mais(b, -1); }
+    if (!ult) return null; const x = de || ult.slice(0, 8) + '01', y = ate && ate < ult ? ate : ult; await traz(x, y);
+    const a = AR, D = DIAS; AR = area; DIAS = C;
+    try {
+      const L = [], tm = temMeta(); for (const q of Object.values(equipes())) { q.out = outroHorario(q); for (let d = x; d <= y; d = mais(d, 1)) if (C[d] && C[d].f.length) { const t = turno(q, d); if (t) L.push(t); } }
+      return { ult, de: x, ate: y, L, hm, dur, meta: tm, conta: l => { const g = AR; AR = area; try { return conta(l); } finally { AR = g; } } };
+    } finally { AR = a; DIAS = D; }
+  };
+
   const css = document.createElement('style'); css.textContent = `
 #gomPag .gm-area{display:flex;justify-content:center}#gomPag.gm-sm .gm-tb:not(.gm-mp) :is(th,td):nth-child(8){display:none}#modalGm .gm-tb :is(th,td){}body.ge-foto #gomPag :is(.pg-nav,.gm-area){display:none}
 #gomPag .ubar{background:radial-gradient(60% 200% at 60% 120%,rgba(255,120,110,.34),transparent 62%),linear-gradient(135deg,#6a1224,#2c0710)}#gomPag .uprint{min-height:40px}#gomPag .gm-mb{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35)}#gomPag .gm-mb:hover{background:rgba(255,255,255,.24)}
