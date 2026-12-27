@@ -739,21 +739,41 @@
       bloco('Trabalhou e não apontou', 'GOMAN com sinal no SIGA e sem produção', sa, e => e.semApont.length + ' dias') +
       bloco('Valor fixo por dia presente', 'O número mostra presença, não produtividade', fx, e => mil(e.re));
   }
-  function cbRaio({ E, resta, D0 }) {
+  function cbRaio(X0) {
+    const { E, resta, D0 } = X0;
     const L = E.filter(e => e.m > 0).sort((a, b) => (b.m - b.re) - (a.m - a.re));
     const e = L.find(x => x.r === cbEq) || L[0]; if (!e) return '<p>Nenhuma equipe com meta.</p>';
     cbEq = e.r;
     const q = e.re / e.m, dif = e.m - e.re, qd = (t, v, s, ruim) => '<div class="cb-q' + (ruim ? ' cb-ru' : '') + '"><small>' + t + '</small><strong>' + v + '</strong><span>' + s + '</span></div>';
     const sem = e.par.filter(x => !x.viu).length;
-    return '<header class="cb-h cb-rxh"><div><small>Raio-X da equipe</small><select data-rxs aria-label="Escolher equipe">' + L.map(x => '<option' + (x.r === e.r ? ' selected' : '') + '>' + esc(x.r) + '</option>').join('') + '</select><span>' + esc(e.q.te + ' · ' + e.q.b) + '</span></div>' +
-      '<div><strong>' + pct1(q) + '</strong><span>' + (dif > .5 ? 'faltam ' + mil(dif) : 'sobram ' + mil(-dif)) + ' · ' + mil(e.re) + ' de ' + mil(e.m) + '</span></div></header>' +
+    return '<header class="cb-h cb-rxh"><div><small>Raio-X da equipe</small><input class="rx-busca" data-rxs list="rx-eqs" value="' + esc(e.r) + '" aria-label="Buscar equipe pelo prefixo" autocomplete="off" onfocus="this.select()"><datalist id="rx-eqs">' + L.map(x => '<option value="' + esc(x.r) + '">').join('') + '</datalist><span>' + esc(e.q.te + ' · ' + e.q.b) + '</span></div>' +
+      '<div><strong>' + pct1(q) + '</strong><span><b>da meta até o dia ' + D0.slice(8) + '</b> · ' + (dif > .5 ? 'faltam ' + mil(dif) : 'sobram ' + mil(-dif)) + ' · ' + mil(e.re) + ' de ' + mil(e.m) + '</span></div></header>' +
+      cbDiag(X0, e, resta, D0) +
       '<div class="cb-qs">' +
       qd('Dias parados', e.q.tp === 'DISP' ? 'valor fixo' : String(e.par.length), e.par.length ? mil(e.vpar) + (sem ? ' · ' + sem + ' sem registro' : '') + ' · dias ' + e.par.map(x => x.d.slice(8)).join(', ') : 'nenhum', e.par.length) +
       qd('Faltas lançadas', String(e.falt.length), e.falt.length ? 'dias ' + e.falt.map(d => d.slice(8)).join(', ') : 'nenhuma', e.falt.length) +
-      qd('Precisa por dia', resta && e.falta > .5 ? mil(e.porDia) : '–', e.falta > .5 ? 'faz hoje ' + mil(e.media) + ' por dia' : 'meta do mês já alcançada', e.porDia > e.media * 1.05) +
+      qd('Para fechar o mês, por dia', resta && e.falta > .5 ? mil(e.porDia) : '–', e.falta > .5 ? 'hoje faz ' + mil(e.media) + ' por dia' + (e.porDia > e.melhor ? ' · mais que o melhor dia dela' : '') : 'meta do mês já alcançada', e.porDia > e.media * 1.05) +
       qd('Melhor dia no mês', mil(e.melhor), e.com + ' dias com produção') + '</div>' +
       (e.q.ar === 'GOMAN' ? '<div class="cb-qs" data-rxj="' + esc(e.r) + '"><p class="cb-nt">Lendo a Jornada em Campo…</p></div>' : '<p class="cb-nt">Horários de jornada: nesta visão só há leitura para equipes GOMAN.</p>') +
       '<div class="cb-sv" data-rxv></div>';
+  }
+  /* diagnóstico: como está, por quê e o que cobrar; as linhas da jornada entram quando ela chega */
+  function cbDiag(X0, e, resta, D0) {
+    const g = X0.E.filter(x => x.m > 0 && x.q.te === e.q.te).sort((a, b) => b.re / b.m - a.re / a.m), pos = g.findIndex(x => x.r === e.r) + 1, q = e.re / e.m;
+    const como = pct1(q) + ' da meta até o dia ' + D0.slice(8) + (g.length > 1 ? ', ' + pos + 'ª de ' + g.length + ' equipes do mesmo tipo' : '') + '.';
+    const pq = [], cob = [], sr = e.par.filter(x => !x.viu).length;
+    if (e.par.length) { pq.push('Ficou ' + e.par.length + (e.par.length > 1 ? ' dias' : ' dia') + ' sem produzir (' + mil(e.vpar) + ').'); cob.push('Explicar os dias ' + e.par.map(x => x.d.slice(8)).join(', ') + (sr ? ': conferir falta ou saída a campo.' : ': conferir o lançamento.')); }
+    if (e.com && q < 1) pq.push('Nos dias em que produz, faz ' + mil(e.media) + ' por dia.');
+    if (resta && e.falta > .5) cob.push(e.porDia > e.melhor ? 'A meta do mês pede ' + mil(e.porDia) + ' por dia, acima do melhor dia dela (' + mil(e.melhor) + '): combinar o que dá para recuperar.' : 'Fazer ' + mil(e.porDia) + ' por dia útil até o fim do mês.');
+    const bl = (t, L, vz, at) => '<div class="rx-d"><small>' + t + '</small><ul ' + (at || '') + '>' + (L.length ? L.map(x => '<li>' + x + '</li>').join('') : '<li class="rx-vz">' + vz + '</li>') + '</ul></div>';
+    return '<div class="rx-diag' + (q < .9 ? ' rx-vm' : q < 1 ? ' rx-am' : ' rx-vd') + '">' + bl('Como está', [como], '') + bl('Por quê', pq, 'Nada fora do comum nos números de produção.', 'data-rxpq') + bl('O que cobrar', cob, 'Manter o ritmo.', 'data-rxcb') + '</div>';
+  }
+  function cbDiagJornada(j) {
+    const pq = document.querySelector('#prdGPag [data-rxpq]'), cb = document.querySelector('#prdGPag [data-rxcb]'); if (!pq || !cb) return;
+    const poe = (u, t) => { u.querySelectorAll('.rx-vz').forEach(x => x.remove()); u.appendChild(Object.assign(document.createElement('li'), { textContent: t })); };
+    if (j.ini != null && j.ps != null && j.ps - j.ini > 90) { poe(pq, 'A 1ª atividade começa às ' + j.hm(j.ps) + ', ' + j.dur(j.ps - j.ini) + ' depois do início do turno.'); poe(cb, 'Sair mais cedo para a primeira obra.'); }
+    if (j.meta && j.ex < j.meta) { poe(pq, 'Executa ' + j.dur(j.ex) + ' por turno; a meta é ' + j.dur(j.meta) + '.'); poe(cb, 'Aumentar o tempo de execução: ver deslocamento e almoço no bloco Turno.'); }
+    if (j.atr > j.ok) { poe(pq, j.atr + ' turnos começaram atrasados.'); poe(cb, 'Cobrar o horário de início do turno.'); }
   }
   function cbServ(e) {
     const l = cbR.L.find(x => x.q.r === e); if (!l) return '';
@@ -769,6 +789,7 @@
       const j = window.GOMJ && await window.GOMJ(r, cbR.D0.slice(0, 8) + '01', cbR.D0);
       if (!c.isConnected || c.dataset.rxj !== r) return;
       const qd = (t, v, s, ruim) => '<div class="cb-q' + (ruim ? ' cb-ru' : '') + '"><small>' + t + '</small><strong>' + v + '</strong><span>' + s + '</span></div>';
+      if (j && j.turnos) cbDiagJornada(j);
       c.innerHTML = !j || !j.turnos ? '<p class="cb-nt">Sem turnos desta equipe na Jornada em Campo neste período.</p>' :
         qd('Início médio do turno', j.hm(j.ini), j.atr + ' turnos atrasados · ' + j.ok + ' no prazo', j.atr > j.ok) +
         qd('1ª atividade', j.hm(j.ps), j.ini != null && j.ps != null ? j.dur(j.ps - j.ini) + ' depois do início' : 'sem registro', j.ps - j.ini > 90) +
@@ -788,11 +809,13 @@
     cbPinta();
   }
   document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('#prdGPag [data-rx]'); if (t) cbAbre(t.dataset.rx); });
-  document.addEventListener('change', ev => { if (ev.target.matches && ev.target.matches('#prdGPag [data-rxs]')) cbAbre(ev.target.value); });
+  document.addEventListener('change', ev => { if (!(ev.target.matches && ev.target.matches('#prdGPag [data-rxs]'))) return; const v = ev.target.value.trim().toUpperCase(), o = [...ev.target.list.options].map(x => x.value), a = o.find(x => x === v) || o.find(x => x.includes(v) && v); if (a) cbAbre(a); else ev.target.value = cbEq; });
   document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('#prdGPag [data-cbf], #prdGPag [data-cbd], #prdGPag [data-cbm]'); if (!t) return;
     if (t.dataset.cbf != null) cbF = +t.dataset.cbf; else if (t.dataset.cbd) cbD = cbD === t.dataset.cbd ? '' : t.dataset.cbd; else cbTodas = !cbTodas;
     cbPinta(); });
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: [
+    '#prdGPag .rx-busca{font:inherit;font-size:22px;font-weight:800;min-height:48px;max-width:100%;padding:4px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg)}',
+    '#prdGPag .rx-diag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:8px 0 14px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;border-left:6px solid #1e9e4a}#prdGPag .rx-diag.rx-am{border-left-color:#e09b12}#prdGPag .rx-diag.rx-vm{border-left-color:#c8102e}#prdGPag .rx-d small{font-weight:800;text-transform:uppercase;font-size:12px;color:var(--muted)}#prdGPag .rx-d ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px;line-height:1.4;font-weight:600}@media (max-width:760px){#prdGPag .rx-diag{grid-template-columns:1fr}}',
     '#prdGPag .dpc-leg{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}#prdGPag .dpc-leg li{display:flex;gap:10px;align-items:flex-start;line-height:1.4}#prdGPag .dpc-leg i.dpc-ok{background:#12a33c}#prdGPag .dpc-leg i{flex:none;width:16px;height:16px;border-radius:4px;margin-top:2px}',
     '#prdGPag .dpc-chips .fl-vd strong{color:#1e9e4a}#prdGPag .fl{min-width:760px;display:grid}#prdGPag .fl-l{display:grid;grid-template-columns:250px minmax(0,1fr) 130px;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}#prdGPag .fl-l>span{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;min-width:0}#prdGPag .fl-l>span em{font-style:normal;font-weight:800;color:var(--muted)}#prdGPag .fl-l>span small{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.35}#prdGPag .fl-l>span.fl-v{display:grid;grid-template-columns:1fr;justify-items:end;text-align:right}#prdGPag .fl-v b{font-size:18px}',
     '@media (max-width:760px){#prdGPag .fl{min-width:0}#prdGPag .fl-l{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}#prdGPag .fl-l>.fl-f{grid-column:1/-1;grid-row:2;gap:1px}#prdGPag .fl-eixo>span{display:none}#prdGPag .fl-eixo .fl-f>i{min-width:0}#prdGPag .fl-eixo .fl-f>i:nth-child(even)>*{visibility:hidden}#prdGPag .fl-eixo b{font-size:8px}#prdGPag .fl-eixo em{font-size:8px}}',
@@ -988,7 +1011,7 @@
     for (const x of cbLinhaDe(e.r).ds) { if (x.d > X.D0 || !(x.m > 0)) continue; const k = cbSemDia(x.d), g = o[k] = o[k] || { n: 0, r: 0, m: 0 }; g.n++; g.r += x.r; g.m += x.m; }
     const L = Object.entries(o).sort((a, b) => b[1].r / b[1].m - a[1].r / a[1].m); if (!L.length) return '';
     const mx = Math.max(.01, ...L.map(a => a[1].r / a[1].m));
-    return cbTopo('Rendimento por dia da semana', esc(L[0][0]) + ' é o melhor', 'produzido sobre a meta daquele dia da semana') + L.map(a => cbBarra(a[0] + '<em>' + a[1].n + ' dias · média ' + mil(a[1].r / a[1].n) + '</em>', a[1].r / a[1].m, mx, a[1].r >= a[1].m - .5 ? 'vs-vd' : 'vs-am', pct1(a[1].r / a[1].m))).join('');
+    return cbTopo('Rendimento por dia da semana', esc(L[0][0]) + ' é o melhor', 'produzido sobre a meta daquele dia da semana · são poucos dias de cada (veja ao lado do nome): use como pista') + L.map(a => cbBarra(a[0] + '<em>' + a[1].n + ' dias · média ' + mil(a[1].r / a[1].n) + '</em>', a[1].r / a[1].m, mx, a[1].r >= a[1].m - .5 ? 'vs-vd' : 'vs-am', pct1(a[1].r / a[1].m))).join('');
   }
   function cbRxServ(X) {
     const e = cbEscolhida(X.E), l = cbLinhaDe(e.r), S = {}, C = {};
@@ -1029,7 +1052,7 @@
     if (v === 'rx') {
       const r = cbRaio(X), cab = r.split('<div class="cb-qs">')[0];
       if (!X.E.some(e => e.m > 0)) return r;
-      L = [['Resumo', r], ['Dia a dia', cbTopo('Dia a dia', esc(cbEq), 'o que a equipe fez em cada dia, contra a meta') + cbRxDia(X)], ['Acumulado', cbRxAcum(X)], ['Dia da semana', cbRxSem(X)], ['Serviços', cbRxServ(X)], ['Comparação', cbTopo('Comparação com o grupo', esc(cbEq), 'contra as equipes do mesmo tipo') + cbRxComp(X)], ['Turno', cbTopo('Turno', esc(cbEq), 'para onde vai o tempo, pela Jornada em Campo') + cbRxTurno(X)]];
+      L = [['Resumo', r], ['Turno', cbTopo('Turno', esc(cbEq), 'para onde vai o tempo, pela Jornada em Campo') + cbRxTurno(X)], ['Dia a dia', cbTopo('Dia a dia', esc(cbEq), 'o que a equipe fez em cada dia, contra a meta') + cbRxDia(X)], ['Acumulado', cbRxAcum(X)], ['Dia da semana', cbRxSem(X)], ['Serviços', cbRxServ(X)], ['Comparação', cbTopo('Comparação com o grupo', esc(cbEq), 'contra as equipes do mesmo tipo') + cbRxComp(X)]];
     } else L = { par: [['Cobrar primeiro', cbFila], ['Calendário', cbParados], ['Onde para', cbOnde], ['Quem concentra', cbPareto], ['Dia da semana', cbSemana], ['Semana a semana', cbEvol], ['Reincidentes', cbReinc]],
       rt: [['Fechamento', cbGeral], ['Faixas', cbFaixas], ['Bases', cbBasesR], ['Lista', cbRitmo], ['Mapa de risco', cbMapa], ['Simulador', cbSim]],
       cf: [['Lista', cbConf], ['Completude', cbFontes], ['Fora do comum', cbFora], ['Sem apontamento', cbAtraso], ['Por base', cbPorBase], ['Impacto', cbImpacto], ['Para enviar', cbTexto]] }[v].map(a => [a[0], a[1](X)]);
