@@ -669,15 +669,15 @@
     const L = tem.map(e => ({ e, p: e.par.filter(vale) })).filter(o => o.p.length && (!cbD || o.p.some(x => x.d === cbD))).map(o => (o.v = v(o.p), o)).sort((a, b) => b.v - a.v);
     const ver = cbTodas ? L : L.slice(0, 20), col = 'grid-template-columns:150px repeat(' + datas.length + ',minmax(0,1fr)) 92px';
     const chip = (k, t, n, val, cls) => '<button type="button" class="' + cls + '" data-cbf="' + k + '" aria-pressed="' + (cbF === k) + '"><small>' + t + '</small><strong>' + mil(val) + '</strong><span>' + n + ' dias de equipe</span></button>';
-    const cel = (l, d) => { const x = l.ds.find(y => y.d === d); if (!x || !(x.m > 0 || x.r > 0)) return '<i></i>'; if (x.r > 0) return '<i class="dpc-ok" title="' + esc(cbDia(d) + ' · produziu ' + mil(x.r)) + '"></i>'; const p = { viu: G.viu(l.q.r, d.slice(8)) }; return l.q.tp === 'DISP' || !vale(p) ? '<i class="dpc-off"></i>' : '<i class="' + (p.viu ? 'cb-am' : 'cb-vm') + (d === cbD ? ' dpc-sel' : '') + '" title="' + esc(cbDia(d) + ' · zero · meta ' + mil(x.m) + (p.viu ? ' · com sinal no SIGA' : ' · sem sinal no SIGA')) + '"></i>'; };
+    const cel = (l, d) => { const x = l.ds.find(y => y.d === d); if (!x || !(x.m > 0 || x.r > 0)) return '<i></i>'; if (x.r > 0) return '<i class="dpc-ok" title="' + esc(cbDia(d) + ' · produziu ' + mil(x.r)) + '"></i>'; const p = { viu: G.viu(l.q.r, d.slice(8)) }; return l.q.tp === 'DISP' || !vale(p) ? '<i class="dpc-off"></i>' : '<i class="' + (p.viu ? 'cb-am' : 'cb-vm') + (d === cbD ? ' dpc-sel' : '') + '" title="' + esc(cbDia(d) + ' · zero · meta ' + mil(x.m) + (p.viu ? ' · no SIGA, sem valor lançado' : ' · nada no SGPO nem no SIGA')) + '"></i>'; };
     const linhaDe = new Map(cbR.L.map(l => [l.q.r, l]));
     return cbTopo('Dias parados · meta no dia e produção zero', pior.length ? pior.map(x => cbDia(x.d)).join(', ') : 'Nenhum', pior.length ? (pior.length > 1 ? 'são os dias que mais pesam: ' : 'é o dia que mais pesa: ') + mil(pior.reduce((a, x) => a + x.v, 0)) + ' de ' + mil(totF) : 'nenhum dia parado neste filtro') +
-      '<div class="dpc-chips">' + chip(0, 'Tudo', todos.length, v(todos), '') + chip(1, 'Sem sinal no SIGA · conferir falta', sem.length, v(sem), 'dpc-vm') + chip(2, 'Com sinal · conferir apontamento', todos.length - sem.length, v(todos) - v(sem), 'dpc-am') + '</div>' +
+      '<div class="dpc-chips">' + chip(0, 'Tudo', todos.length, v(todos), '') + chip(1, 'Nada no SGPO nem no SIGA · conferir falta', sem.length, v(sem), 'dpc-vm') + chip(2, 'No SIGA, sem valor no SGPO · cobrar lançamento', todos.length - sem.length, v(todos) - v(sem), 'dpc-am') + '</div>' +
       '<div class="dpc-rol"><div class="dpc"><div class="dpc-l dpc-topo" style="' + col + '"><small>Equipes paradas por dia</small>' + porDia.map(x => '<button type="button" data-cbd="' + x.d + '" aria-pressed="' + (x.d === cbD) + '" aria-label="' + cbDia(x.d) + ': ' + x.n + ' equipes paradas"><b>' + (x.n || '') + '</b><i style="height:' + (x.n / mx * 56).toFixed(0) + 'px"><u class="cb-vm" style="height:' + (x.n ? x.s / x.n * 100 : 0).toFixed(0) + '%"></u></i><em>' + x.d.slice(8) + '</em><small>' + G.dSem(x.d).split(' ')[1] + '</small></button>').join('') + '<small>Valor</small></div>' +
       (cbD ? '<p class="dpc-filtro">Mostrando quem parou em ' + cbDia(cbD) + ': ' + L.length + ' equipes <button type="button" data-cbd="' + cbD + '">ver o mês todo</button></p>' : '') +
       ver.map(o => '<div class="dpc-l" style="' + col + '">' + cbEqBt(o.e) + datas.map(d => cel(linhaDe.get(o.e.r), d)).join('') + '<b>' + mil(o.v) + '</b></div>').join('') + '</div></div>' +
       (L.length > 20 ? '<button type="button" class="dpc-mais" data-cbm>' + (cbTodas ? 'Mostrar só as 20 primeiras' : 'Ver as ' + L.length + ' equipes') + '</button>' : '') +
-      '<p class="cb-lg"><i class="cb-vm"></i>zero, sem sinal <i class="cb-am"></i>zero, com sinal <i class="dpc-ok"></i>produziu</p><p class="cb-nt">Toque num dia para ver quem parou; toque no prefixo para abrir o Raio-X. É valor a explicar, não perda confirmada.</p>';
+      '<ul class="dpc-leg"><li><i class="cb-vm"></i><span><b>Vermelho: sem nenhum registro.</b> A equipe tinha meta, mas não há produção no SGPO nem sinal no SIGA. Confira se faltou ou se não foi a campo.</span></li><li><i class="cb-am"></i><span><b>Amarelo: trabalhou, mas falta o valor.</b> A equipe aparece no SIGA, mas não há valor lançado. Cobre o lançamento.</span></li><li><i class="dpc-ok"></i><span><b>Verde: produziu.</b> Há valor lançado no dia.</span></li></ul><p class="cb-nt">Toque num dia para ver quem parou; toque no prefixo para abrir o Raio-X. É valor a explicar, não perda confirmada.</p>';
   }
   /* cobrar primeiro: separa o zero que é parada do que parece lançamento junto ou meta já batida */
   let cbFil = 0, cbFilTodas = false;
@@ -735,7 +735,7 @@
       avisoSemMeta(sm) +
       bloco('Produziram sem meta', 'Entram no total e sobem o percentual', sm, e => mil(e.re) + ' produzidos') +
       bloco('Sem meta no mês', 'Sem produção: não aparecem em nenhum ranking', sc, () => 'cadastrar meta') +
-      bloco('Meta sem sinal no SIGA', 'Pode ser falta não lançada', ss, e => e.semSinal + ' dias · ' + mil(e.rSemSinal)) +
+      bloco('Meta sem registro no SGPO nem no SIGA', 'Pode ser falta não lançada', ss, e => e.semSinal + ' dias · ' + mil(e.rSemSinal)) +
       bloco('Trabalhou e não apontou', 'GOMAN com sinal no SIGA e sem produção', sa, e => e.semApont.length + ' dias') +
       bloco('Valor fixo por dia presente', 'O número mostra presença, não produtividade', fx, e => mil(e.re));
   }
@@ -748,7 +748,7 @@
     return '<header class="cb-h cb-rxh"><div><small>Raio-X da equipe</small><select data-rxs aria-label="Escolher equipe">' + L.map(x => '<option' + (x.r === e.r ? ' selected' : '') + '>' + esc(x.r) + '</option>').join('') + '</select><span>' + esc(e.q.te + ' · ' + e.q.b) + '</span></div>' +
       '<div><strong>' + pct1(q) + '</strong><span>' + (dif > .5 ? 'faltam ' + mil(dif) : 'sobram ' + mil(-dif)) + ' · ' + mil(e.re) + ' de ' + mil(e.m) + '</span></div></header>' +
       '<div class="cb-qs">' +
-      qd('Dias parados', e.q.tp === 'DISP' ? 'valor fixo' : String(e.par.length), e.par.length ? mil(e.vpar) + (sem ? ' · ' + sem + ' sem sinal' : '') + ' · dias ' + e.par.map(x => x.d.slice(8)).join(', ') : 'nenhum', e.par.length) +
+      qd('Dias parados', e.q.tp === 'DISP' ? 'valor fixo' : String(e.par.length), e.par.length ? mil(e.vpar) + (sem ? ' · ' + sem + ' sem registro' : '') + ' · dias ' + e.par.map(x => x.d.slice(8)).join(', ') : 'nenhum', e.par.length) +
       qd('Faltas lançadas', String(e.falt.length), e.falt.length ? 'dias ' + e.falt.map(d => d.slice(8)).join(', ') : 'nenhuma', e.falt.length) +
       qd('Precisa por dia', resta && e.falta > .5 ? mil(e.porDia) : '–', e.falta > .5 ? 'faz hoje ' + mil(e.media) + ' por dia' : 'meta do mês já alcançada', e.porDia > e.media * 1.05) +
       qd('Melhor dia no mês', mil(e.melhor), e.com + ' dias com produção') + '</div>' +
@@ -793,6 +793,7 @@
     if (t.dataset.cbf != null) cbF = +t.dataset.cbf; else if (t.dataset.cbd) cbD = cbD === t.dataset.cbd ? '' : t.dataset.cbd; else cbTodas = !cbTodas;
     cbPinta(); });
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: [
+    '#prdGPag .dpc-leg{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}#prdGPag .dpc-leg li{display:flex;gap:10px;align-items:flex-start;line-height:1.4}#prdGPag .dpc-leg i.dpc-ok{background:#12a33c}#prdGPag .dpc-leg i{flex:none;width:16px;height:16px;border-radius:4px;margin-top:2px}',
     '#prdGPag .dpc-chips .fl-vd strong{color:#1e9e4a}#prdGPag .fl{min-width:760px;display:grid}#prdGPag .fl-l{display:grid;grid-template-columns:250px minmax(0,1fr) 130px;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}#prdGPag .fl-l>span{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;min-width:0}#prdGPag .fl-l>span em{font-style:normal;font-weight:800;color:var(--muted)}#prdGPag .fl-l>span small{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.35}#prdGPag .fl-l>span.fl-v{display:grid;grid-template-columns:1fr;justify-items:end;text-align:right}#prdGPag .fl-v b{font-size:18px}',
     '@media (max-width:760px){#prdGPag .fl{min-width:0}#prdGPag .fl-l{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}#prdGPag .fl-l>.fl-f{grid-column:1/-1;grid-row:2;gap:1px}#prdGPag .fl-eixo>span{display:none}#prdGPag .fl-eixo .fl-f>i{min-width:0}#prdGPag .fl-eixo .fl-f>i:nth-child(even)>*{visibility:hidden}#prdGPag .fl-eixo b{font-size:8px}#prdGPag .fl-eixo em{font-size:8px}}',
     '#prdGPag .fl .cb-eq{white-space:nowrap}#prdGPag .fl-f{display:flex;gap:2px;height:46px}#prdGPag .fl-f>i{flex:1;position:relative;display:flex;align-items:flex-end;background:rgba(127,127,127,.09);border-radius:3px}#prdGPag .fl-f>i>u{width:100%;background:#1e9e4a;border-radius:3px 3px 0 0;text-decoration:none}#prdGPag .fl-f>i>u.fl-ab{background:#8fcf9f}#prdGPag .fl-f>i>s{position:absolute;left:0;right:0;border-top:2px solid var(--fg);opacity:.45;text-decoration:none}#prdGPag .fl-f>i.fl-z{background:#c8102e}#prdGPag .fl-f>i.fl-zc{background:#e09b12}#prdGPag .fl-f>i.fl-z>s,#prdGPag .fl-f>i.fl-zc>s{border-color:#fff;opacity:.9}',
@@ -829,7 +830,7 @@
     const bloco = (t, L) => { const mx = L.length ? L[0].v : 0; return '<small class="cb-st">' + t + '</small>' + L.map(x => '<div class="vs-b vs-duplo"><span>' + esc(x.k) + '<em>' + x.n + ' de ' + x.dias + ' dias · ' + pct1(x.dias ? x.n / x.dias : 0) + '</em></span><i><u class="vs-vm" style="width:' + (x.vs / mx * 100).toFixed(1) + '%"></u><u class="vs-am" style="width:' + ((x.v - x.vs) / mx * 100).toFixed(1) + '%"></u></i><b>' + mil(x.v) + '</b></div>').join(''); };
     const b = cbGrupo(E, e => e.q.b);
     return cbTopo('Onde para', b.length ? esc(b[0].k) : 'Nenhum', b.length ? 'é a base com mais valor parado: ' + mil(b[0].v) : '') + bloco('Por base', b) + bloco('Por tipo de equipe', cbGrupo(E, e => e.q.te)) +
-      '<p class="cb-lg"><i class="cb-vm"></i>sem sinal no SIGA <i class="cb-am"></i>com sinal</p><p class="cb-nt">A barra é o valor parado em reais. O percentual é dos dias de equipe com meta que ficaram zerados.</p>';
+      '<p class="cb-lg"><i class="cb-vm"></i>nada no SGPO nem no SIGA <i class="cb-am"></i>no SIGA, sem valor lançado</p><p class="cb-nt">A barra é o valor parado em reais. O percentual é dos dias de equipe com meta que ficaram zerados.</p>';
   }
   function cbReinc({ E, D0 }) {
     const L = E.filter(e => e.par.length > 1).map(e => {
