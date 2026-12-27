@@ -679,6 +679,43 @@
       (L.length > 20 ? '<button type="button" class="dpc-mais" data-cbm>' + (cbTodas ? 'Mostrar só as 20 primeiras' : 'Ver as ' + L.length + ' equipes') + '</button>' : '') +
       '<p class="cb-lg"><i class="cb-vm"></i>zero, sem sinal <i class="cb-am"></i>zero, com sinal <i class="dpc-ok"></i>produziu</p><p class="cb-nt">Toque num dia para ver quem parou; toque no prefixo para abrir o Raio-X. É valor a explicar, não perda confirmada.</p>';
   }
+  /* cobrar primeiro: separa o zero que é parada do que parece lançamento junto ou meta já batida */
+  let cbFil = 0, cbFilTodas = false;
+  function cbFila({ E, D0 }) {
+    const linha = new Map(cbR.L.map(l => [l.q.r, l]));
+    const L = E.filter(e => e.par.length).map(e => {
+      const D = linha.get(e.r).ds.filter(x => x.d <= D0), m = D.reduce((a, x) => a + x.m, 0), r = D.reduce((a, x) => a + x.r, 0);
+      const forte = (y, z) => y && y.r > 0 && y.r >= 1.5 * (y.m || z.m);
+      const z = D.map((x, i) => x.m > 0 && !(x.r > 0) ? { d: x.d, m: x.m, colado: forte(D[i - 1], x) || forte(D[i + 1], x) } : null).filter(Boolean);
+      const soltos = z.filter(x => !x.colado), col = z.filter(x => x.colado), ok = r >= m, soma1 = a => a.reduce((t, x) => t + x.m, 0);
+      const ult = D.slice().reverse().find(x => x.r > 0);
+      return { e, D, m, r, z, soltos, ult, v: [ok ? 0 : soma1(soltos), ok ? 0 : soma1(col), ok ? soma1(z) : 0] };
+    });
+    const soma = k => L.reduce((a, o) => a + o.v[k], 0), qt = k => L.filter(o => o.v[k] > 0).length;
+    const G3 = [['Cobrar primeiro', 'abaixo da meta e sem dia forte ao lado', 'dpc-vm'], ['Conferir lançamento', 'o zero está colado num dia muito alto', 'dpc-am'], ['Meta já batida', 'zerou, mas a soma do mês cobre', 'fl-vd']];
+    const sel = L.filter(o => o.v[cbFil] > 0).sort((a, b) => b.v[cbFil] - a.v[cbFil]), ver = cbFilTodas ? sel : sel.slice(0, 15);
+    const datas = cbR.D.filter(d => d <= D0);
+    const frase = o => {
+      const n = o.z.length, c = n - o.soltos.length, sab = o.z.filter(x => cbSemDia(x.d) === 'sáb').length;
+      return 'Zerou ' + n + (n > 1 ? ' dias' : ' dia') + (sab ? ' (' + sab + ' sábado' + (sab > 1 ? 's' : '') + ')' : '') + (c ? ', ' + c + ' colado' + (c > 1 ? 's' : '') + ' a dia forte' : '') + '. Último dia com produção: ' + (o.ult ? cbDia(o.ult.d) : 'nenhum') + '.';
+    };
+    const fita = o => {
+      const mx = Math.max(1, ...o.D.map(x => Math.max(x.r, x.m)));
+      return '<div class="fl-f">' + o.D.map(x => {
+        const zz = o.z.find(y => y.d === x.d), mt = x.m > 0 ? '<s style="bottom:' + (x.m / mx * 100).toFixed(0) + '%"></s>' : '';
+        const t = esc(cbDia(x.d) + ' · meta ' + (x.m > 0 ? mil(x.m) : 'sem meta') + ' · ' + (x.r > 0 ? 'produziu ' + mil(x.r) : x.m > 0 ? 'ZERO' + (zz && zz.colado ? ', colado a dia forte' : '') : 'folga'));
+        return '<i title="' + t + '" class="' + (zz ? (zz.colado ? 'fl-zc' : 'fl-z') : '') + '">' + (x.r > 0 ? '<u class="' + (x.m > 0 && x.r < x.m ? 'fl-ab' : '') + '" style="height:' + Math.max(6, x.r / mx * 100).toFixed(0) + '%"></u>' : '') + mt + '</i>';
+      }).join('') + '</div>';
+    };
+    const eixo = '<div class="fl-l fl-eixo"><span></span><div class="fl-f">' + datas.map(d => '<i class="' + (['sáb', 'dom'].includes(cbSemDia(d)) ? 'fl-fds' : '') + '"><b>' + d.slice(8) + '</b><em>' + cbSemDia(d).charAt(0) + '</em></i>').join('') + '</div><span></span></div>';
+    return cbTopo('Cobrar primeiro · quem parou de verdade', mil(soma(0)), qt(0) + ' equipes abaixo da meta com dia zerado que não se explica pelo dia vizinho') +
+      '<div class="dpc-chips">' + G3.map((g, k) => '<button type="button" class="' + g[2] + '" data-fil="' + k + '" aria-pressed="' + (cbFil === k) + '"><small>' + g[0] + '</small><strong>' + mil(soma(k)) + '</strong><span>' + qt(k) + ' equipes · ' + g[1] + '</span></button>').join('') + '</div>' +
+      '<p class="cb-lg fl-lg"><i class="fl-k1"></i>produziu acima da meta <i class="fl-k2"></i>abaixo da meta <i class="fl-k3"></i>zero a cobrar <i class="fl-k4"></i>zero colado a dia forte <i class="fl-k5"></i>traço: meta do dia</p>' +
+      '<div class="vs-rol"><div class="fl">' + eixo + ver.map((o, i) => '<div class="fl-l"><span><em>' + (i + 1) + 'º</em>' + cbEqBt(o.e) + '<small>' + frase(o) + '</small></span>' + fita(o) + '<span class="fl-v"><b>' + mil(o.v[cbFil]) + '</b><small>' + pct1(o.m ? o.r / o.m : 0) + ' da meta até hoje</small></span></div>').join('') + '</div></div>' +
+      (sel.length ? '' : '<p class="cb-nt">Nenhuma equipe neste grupo.</p>') +
+      (sel.length > 15 ? '<button type="button" class="dpc-mais" data-flm>' + (cbFilTodas ? 'Mostrar só as 15 primeiras' : 'Ver as ' + sel.length + ' equipes') + '</button>' : '') +
+      cbNota('Como ler: cada risco em pé é um dia do mês; quanto mais alto, mais a equipe produziu. “Dia forte” é o vizinho que produziu uma vez e meia a meta ou mais. É uma pista para conferir, não prova. Toque no prefixo para abrir o Raio-X.');
+  }
   function cbRitmo({ E, resta, D0 }) {
     if (!resta) return cbTopo('Precisa por dia', '–', 'Não há dia útil restante no mês.');
     const L = E.filter(e => e.q.tp !== 'DISP' && e.mMes > 0 && e.falta > .5).map(e => { e.sit = e.porDia <= e.media ? 0 : e.porDia <= e.melhor ? 1 : 2; return e; }).sort((a, b) => b.falta - a.falta);
@@ -756,6 +793,10 @@
     if (t.dataset.cbf != null) cbF = +t.dataset.cbf; else if (t.dataset.cbd) cbD = cbD === t.dataset.cbd ? '' : t.dataset.cbd; else cbTodas = !cbTodas;
     cbPinta(); });
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: [
+    '#prdGPag .dpc-chips .fl-vd strong{color:#1e9e4a}#prdGPag .fl{min-width:760px;display:grid}#prdGPag .fl-l{display:grid;grid-template-columns:250px minmax(0,1fr) 130px;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}#prdGPag .fl-l>span{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;min-width:0}#prdGPag .fl-l>span em{font-style:normal;font-weight:800;color:var(--muted)}#prdGPag .fl-l>span small{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.35}#prdGPag .fl-l>span.fl-v{display:grid;grid-template-columns:1fr;justify-items:end;text-align:right}#prdGPag .fl-v b{font-size:18px}',
+    '@media (max-width:760px){#prdGPag .fl{min-width:0}#prdGPag .fl-l{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}#prdGPag .fl-l>.fl-f{grid-column:1/-1;grid-row:2;gap:1px}#prdGPag .fl-eixo>span{display:none}#prdGPag .fl-eixo .fl-f>i{min-width:0}#prdGPag .fl-eixo .fl-f>i:nth-child(even)>*{visibility:hidden}#prdGPag .fl-eixo b{font-size:8px}#prdGPag .fl-eixo em{font-size:8px}}',
+    '#prdGPag .fl .cb-eq{white-space:nowrap}#prdGPag .fl-f{display:flex;gap:2px;height:46px}#prdGPag .fl-f>i{flex:1;position:relative;display:flex;align-items:flex-end;background:rgba(127,127,127,.09);border-radius:3px}#prdGPag .fl-f>i>u{width:100%;background:#1e9e4a;border-radius:3px 3px 0 0;text-decoration:none}#prdGPag .fl-f>i>u.fl-ab{background:#8fcf9f}#prdGPag .fl-f>i>s{position:absolute;left:0;right:0;border-top:2px solid var(--fg);opacity:.45;text-decoration:none}#prdGPag .fl-f>i.fl-z{background:#c8102e}#prdGPag .fl-f>i.fl-zc{background:#e09b12}#prdGPag .fl-f>i.fl-z>s,#prdGPag .fl-f>i.fl-zc>s{border-color:#fff;opacity:.9}',
+    '#prdGPag .fl-eixo{border-bottom:2px solid var(--line);padding:2px 0}#prdGPag .fl-eixo .fl-f{height:auto}#prdGPag .fl-eixo .fl-f>i{background:none;display:grid;justify-items:center;font-style:normal}#prdGPag .fl-eixo b{font-size:12px}#prdGPag .fl-eixo em{font-style:normal;font-size:10px;color:var(--muted)}#prdGPag .fl-eixo .fl-fds b,#prdGPag .fl-eixo .fl-fds em{color:#c8102e}#prdGPag .fl-lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 12px;vertical-align:-1px}#prdGPag .fl-k1{background:#1e9e4a}#prdGPag .fl-k2{background:#8fcf9f}#prdGPag .fl-k3{background:#c8102e}#prdGPag .fl-k4{background:#e09b12}#prdGPag .cb-lg i.fl-k5{height:2px;background:var(--fg);vertical-align:3px}',
     '#prdGPag .cb{display:grid;gap:14px;color:var(--fg)}',
     '#prdGPag .cb-h{display:grid;gap:2px;margin-bottom:6px}#prdGPag .cb-h small,#prdGPag .cb-st{color:var(--muted);font-weight:800;text-transform:uppercase;font-size:12px}#prdGPag .cb-h strong{font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}#prdGPag .cb-h span,#prdGPag .cb-nt,#prdGPag .cb-lg{color:var(--muted);margin:0}',
     '#prdGPag .cb-lg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin:0 6px 0 10px}#prdGPag .cb i.cb-vm,#prdGPag .cb em.cb-vm{background:#c8102e;color:#fff}#prdGPag .cb i.cb-am,#prdGPag .cb em.cb-am{background:#e09b12;color:#fff}#prdGPag .cb i.cb-vd,#prdGPag .cb em.cb-vd{background:#1e9e4a;color:#fff}',
@@ -788,7 +829,7 @@
     const bloco = (t, L) => { const mx = L.length ? L[0].v : 0; return '<small class="cb-st">' + t + '</small>' + L.map(x => '<div class="vs-b vs-duplo"><span>' + esc(x.k) + '<em>' + x.n + ' de ' + x.dias + ' dias · ' + pct1(x.dias ? x.n / x.dias : 0) + '</em></span><i><u class="vs-vm" style="width:' + (x.vs / mx * 100).toFixed(1) + '%"></u><u class="vs-am" style="width:' + ((x.v - x.vs) / mx * 100).toFixed(1) + '%"></u></i><b>' + mil(x.v) + '</b></div>').join(''); };
     const b = cbGrupo(E, e => e.q.b);
     return cbTopo('Onde para', b.length ? esc(b[0].k) : 'Nenhum', b.length ? 'é a base com mais valor parado: ' + mil(b[0].v) : '') + bloco('Por base', b) + bloco('Por tipo de equipe', cbGrupo(E, e => e.q.te)) +
-      '<p class="cb-lg"><i class="cb-vm"></i>sem sinal no SIGA <i class="cb-am"></i>com sinal</p><p class="cb-nt">O percentual é dos dias de equipe com meta que ficaram zerados.</p>';
+      '<p class="cb-lg"><i class="cb-vm"></i>sem sinal no SIGA <i class="cb-am"></i>com sinal</p><p class="cb-nt">A barra é o valor parado em reais. O percentual é dos dias de equipe com meta que ficaram zerados.</p>';
   }
   function cbReinc({ E, D0 }) {
     const L = E.filter(e => e.par.length > 1).map(e => {
@@ -878,7 +919,8 @@
     if (!tot) return cbTopo('Quem concentra o valor parado', '–', 'Nenhum dia parado.');
     let ac = 0, meio = 0; const P = L.map((e, i) => { ac += e.vpar; if (!meio && ac >= tot / 2) meio = i + 1; return { e, ac: ac / tot }; });
     return cbTopo('Quem concentra o valor parado', meio + ' equipes', 'somam metade dos ' + mil(tot) + ' parados (de ' + L.length + ' com algum dia zerado) · comece por elas') +
-      P.slice(0, 15).map((o, i) => cbBarra((i + 1) + 'º ' + cbEqBt(o.e) + '<em>' + o.e.par.length + ' dias · acumulado ' + pct1(o.ac) + '</em>', o.e.vpar, L[0].vpar, i < meio ? 'vs-vm' : 'vs-am', mil(o.e.vpar))).join('');
+      P.slice(0, 15).map((o, i) => cbBarra((i + 1) + 'º ' + cbEqBt(o.e) + '<em>' + o.e.par.length + ' dias · com os de cima: ' + pct1(o.ac) + ' do total</em>', o.e.vpar, L[0].vpar, i < meio ? 'vs-vm' : 'vs-am', mil(o.e.vpar))).join('') +
+      cbNota('Barra = valor parado da equipe em reais. Vermelhas: as equipes que, juntas, somam metade do total; amarelas: as seguintes.');
   }
   function cbSemana({ D0 }) {
     const o = {};
@@ -894,8 +936,12 @@
     const sem = d => Math.ceil((+d.slice(8) + new Date(d.slice(0, 8) + '01T12:00').getDay()) / 7), o = {}, ss = new Set();
     for (const { l, x } of cbDiasMeta(D0)) { const b = l.q.b || 'sem base', w = sem(x.d); ss.add(w); const g = o[b] = o[b] || {}, c = g[w] = g[w] || { n: 0, p: 0 }; c.n++; if (!(x.r > 0)) c.p++; }
     const W = [...ss].sort((a, b) => a - b), bases = Object.keys(o).sort();
-    return cbTopo('Semana a semana por base', 'Melhorou?', 'percentual de dias de equipe zerados em cada semana · quanto mais vermelho, pior · a última semana ainda está em andamento') +
-      cbTab(['Base'].concat(W.map(w => 'Semana ' + w)), bases.map(b => ['<b>' + esc(b) + '</b>'].concat(W.map(w => { const c = o[b][w]; if (!c) return '–'; const q = c.p / c.n; return '<span class="vs-cal" style="background:rgba(200,16,46,' + Math.min(.9, q * 2.2).toFixed(2) + ')" title="' + c.p + ' de ' + c.n + '">' + pct1(q) + '</span>'; }))));
+    if (!W.length) return '';
+    const tx = w => bases.reduce((a, b) => { const c = o[b][w]; return c ? [a[0] + c.p, a[1] + c.n] : a; }, [0, 0]), pc = w => { const t = tx(w); return t[1] ? t[0] / t[1] : 0; };
+    const dias = w => { const d = cbDiasMeta(D0).map(z => z.x.d).filter(d => sem(d) === w).sort(); return d[0].slice(8) + ' a ' + d[d.length - 1].slice(8); };
+    const pw = W.slice().sort((a, b) => pc(b) - pc(a))[0];
+    return cbTopo('Semana a semana por base', 'Pior: dias ' + dias(pw), pct1(pc(pw)) + ' dos dias de equipe com meta ficaram zerados nessa semana · na tabela, quanto mais vermelho, pior · a última semana ainda está em andamento') +
+      cbTab(['Base'].concat(W.map(w => 'Dias ' + dias(w))), bases.map(b => ['<b>' + esc(b) + '</b>'].concat(W.map(w => { const c = o[b][w]; if (!c) return '–'; const q = c.p / c.n; return '<span class="vs-cal" style="background:rgba(200,16,46,' + Math.min(.9, q * 2.2).toFixed(2) + ')" title="' + c.p + ' de ' + c.n + '">' + pct1(q) + '</span>'; }))));
   }
   /* linha acumulada: meta, realizado e projeção no ritmo atual */
   function cbCurva(linhas, mMes, proj, D0) {
@@ -983,7 +1029,7 @@
       const r = cbRaio(X), cab = r.split('<div class="cb-qs">')[0];
       if (!X.E.some(e => e.m > 0)) return r;
       L = [['Resumo', r], ['Dia a dia', cbTopo('Dia a dia', esc(cbEq), 'o que a equipe fez em cada dia, contra a meta') + cbRxDia(X)], ['Acumulado', cbRxAcum(X)], ['Dia da semana', cbRxSem(X)], ['Serviços', cbRxServ(X)], ['Comparação', cbTopo('Comparação com o grupo', esc(cbEq), 'contra as equipes do mesmo tipo') + cbRxComp(X)], ['Turno', cbTopo('Turno', esc(cbEq), 'para onde vai o tempo, pela Jornada em Campo') + cbRxTurno(X)]];
-    } else L = { par: [['Calendário', cbParados], ['Onde para', cbOnde], ['Quem concentra', cbPareto], ['Dia da semana', cbSemana], ['Semana a semana', cbEvol], ['Reincidentes', cbReinc]],
+    } else L = { par: [['Cobrar primeiro', cbFila], ['Calendário', cbParados], ['Onde para', cbOnde], ['Quem concentra', cbPareto], ['Dia da semana', cbSemana], ['Semana a semana', cbEvol], ['Reincidentes', cbReinc]],
       rt: [['Fechamento', cbGeral], ['Faixas', cbFaixas], ['Bases', cbBasesR], ['Lista', cbRitmo], ['Mapa de risco', cbMapa], ['Simulador', cbSim]],
       cf: [['Lista', cbConf], ['Completude', cbFontes], ['Fora do comum', cbFora], ['Sem apontamento', cbAtraso], ['Por base', cbPorBase], ['Impacto', cbImpacto], ['Para enviar', cbTexto]] }[v].map(a => [a[0], a[1](X)]);
     L = L.filter(a => a[1]);
@@ -995,6 +1041,7 @@
     if (t.dataset.vsj != null) { document.getElementById('vs-' + t.dataset.vsj).scrollIntoView({ behavior: 'smooth', block: 'start' }); } else if (t.dataset.base != null) { cbBase = t.dataset.base; cbPinta(); }
     else { const x = document.querySelector('#prdGPag .vs-tx'); navigator.clipboard.writeText(x.value).then(() => t.textContent = 'Copiado', () => { x.select(); t.textContent = 'Selecionado: aperte Ctrl+C'; }); }
   });
+  document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('#prdGPag [data-fil], #prdGPag [data-flm]'); if (!t) return; if (t.dataset.fil != null) { cbFil = +t.dataset.fil; cbFilTodas = false; } else cbFilTodas = !cbFilTodas; cbPinta(); });
   document.addEventListener('input', ev => { if (!(ev.target.matches && ev.target.matches('#prdGPag [data-ac]'))) return; cbAc = +ev.target.value; document.querySelector('#prdGPag [data-acv]').textContent = '+' + cbAc + '%'; document.querySelector('#prdGPag [data-sim]').innerHTML = cbSimNum(cbDados(cbR)); });
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: [
     '#prdGPag .vs-nav,#prdGPag .vs-ch{display:flex;flex-wrap:wrap;gap:6px}#prdGPag .vs-nav{margin-bottom:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}#prdGPag .vs-nav button,#prdGPag .vs-ch button{min-height:40px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--muted);font:inherit;font-weight:800;cursor:pointer}#prdGPag .vs-nav button[aria-pressed=true],#prdGPag .vs-ch button[aria-pressed=true]{background:#6a1224;border-color:#6a1224;color:#fff}',
