@@ -265,7 +265,7 @@
     const dez = devem.slice().sort((a, b) => (b.m - b.re) - (a.m - a.re)).slice(0, 10), mxF = dez.length ? dez[0].m - dez[0].re : 1, cor = q => q >= .75 ? '#f4c15d' : '#ff8095';
     const linha = '<div class="dz-rk">' + dez.map((e, i) => '<button type="button" data-eq="' + esc(e.r) + '" style="--c:' + cor(pc(e)) + '"><b>' + (i + 1) + 'º</b><strong>' + esc(curto(e.r)) + '</strong><i><u style="width:' + ((e.m - e.re) / mxF * 100).toFixed(1) + '%"></u></i><em>' + mil(e.m - e.re) + '</em><small>' + pct1(pc(e)) + ' da meta</small></button>').join('') + '</div>';
     const cd = (cor, t, e, v, s) => e ? '<button type="button" style="--c:' + cor + '" data-eq="' + esc(e.r) + '"><small>' + t + '</small><strong>' + v + '</strong><b>' + esc(curto(e.r)) + '</b><span>' + s + '</span></button>' : '';
-    return avisoSemMeta(E.filter(e => !e.m && e.re > 0)) + '<section class="dz"><header><div><small>Falta para a meta</small><strong>' + (devem.length ? mil(tot) : 'Nada') + '</strong><span><b>' + devem.length + ' equipes</b> abaixo da meta até o dia</span></div><p><i style="--c:#ff8095"></i>menos de 75% da meta <i style="--c:#f4c15d"></i>75 a 99%</p></header><small class="dz-t">Quem mais deve · as 10 primeiras</small>' + linha +
+    return cbQuadroDest(cbDados(R)) + avisoSemMeta(E.filter(e => !e.m && e.re > 0)) + '<section class="dz"><header><div><small>Falta para a meta</small><strong>' + (devem.length ? mil(tot) : 'Nada') + '</strong><span><b>' + devem.length + ' equipes</b> abaixo da meta até o dia</span></div><p><i style="--c:#ff8095"></i>menos de 75% da meta <i style="--c:#f4c15d"></i>75 a 99%</p></header><small class="dz-t">Quem mais deve · as 10 primeiras</small>' + linha +
       '<div class="dz-pl">' + cd('#7fd8a4', 'Melhor atingimento', t0, t0 ? pct1(pc(t0)) : '', t0 ? mil(t0.re) : '') + cd('#f6a57a', 'Maior produção', v0, v0 ? mil(v0.re) : '', v0 ? pct1(pc(v0)) + ' da meta' : '') + cd('#e9a8d0', 'Maior média por dia', m0, m0 ? mil(med(m0)) : '', m0 ? pct1(pc(m0)) + ' da meta' : '') + cd('#ff8095', 'Mais distante da meta', p0, p0 ? pct1(pc(p0)) : '', p0 ? 'faltam ' + mil(p0.m - p0.re) : '') + '</div></section><div class="cg-grid">' + box('Corrida do mês', 'Os 10 primeiros; escolha o que comparar', pista([['% da meta', top, pc, e => pct1(pc(e)), e => mil(e.re)], ['Produção', vol, e => e.re, e => mil(e.re), e => pct1(pc(e)) + ' da meta'], ['Média por dia', media, med, e => mil(med(e)), e => mil(e.re) + ' no mês']]), 1) +
       box('Constância × resultado', 'Constante = produziu em 80% ou mais dos dias com meta. Toque numa caixa para ver as equipes', caixas(comp), 1) +
       box('Onde está o que falta', 'Cada bloco é uma equipe: quanto maior, mais falta. Toque para abrir', blocos(devem, tot), 1) +
@@ -768,6 +768,39 @@
     const bl = (t, L, vz, at) => '<div class="rx-d"><small>' + t + '</small><ul ' + (at || '') + '>' + (L.length ? L.map(x => '<li>' + x + '</li>').join('') : '<li class="rx-vz">' + vz + '</li>') + '</ul></div>';
     return '<div class="rx-diag' + (q < .9 ? ' rx-vm' : q < 1 ? ' rx-am' : ' rx-vd') + '">' + bl('Como está', [como], '') + bl('Por quê', pq, 'Nada fora do comum nos números de produção.', 'data-rxpq') + bl('O que cobrar', cob, 'Manter o ritmo.', 'data-rxcb') + '</div>';
   }
+  /* mesmo quadro "como está, por quê, o que cobrar" das telas Precisa por dia, Conferência e Destaques */
+  function cbQuadro(cls, como, pq, cob) {
+    const bl = (t, L, vz) => '<div class="rx-d"><small>' + t + '</small><ul>' + (L.length ? L.map(x => '<li>' + x + '</li>').join('') : '<li>' + vz + '</li>') + '</ul></div>';
+    return '<div class="rx-diag ' + cls + '">' + bl('Como está', como, '–') + bl('Por quê', pq, 'Nada fora do comum.') + bl('O que cobrar', cob, 'Manter o ritmo.') + '</div>';
+  }
+  const cbNomes = L => L.slice(0, 3).map(e => esc(e.r)).join(', ');
+  function cbQuadroRitmo({ E, resta, D0 }) {
+    const C = E.filter(e => e.q.tp !== 'DISP' && e.mMes > 0), m = C.reduce((a, e) => a + e.mMes, 0); if (!m) return '';
+    const p = C.reduce((a, e) => a + e.re + e.media * resta, 0), q = p / m, F = C.filter(e => e.falta > .5).sort((a, b) => b.falta - a.falta);
+    const dif = F.filter(e => e.porDia > e.melhor), ac = F.filter(e => e.porDia > e.media && e.porDia <= e.melhor), pq = [], cob = [];
+    const como = ['O mês deve fechar em ' + pct1(q) + ' da meta (' + mil(p) + ' de ' + mil(m) + '), no ritmo atual.'];
+    if (!resta) return cbQuadro(q < 1 ? 'rx-am' : 'rx-vd', ['O mês fechou em ' + pct1(q) + ' da meta.'], [], []);
+    pq.push(F.length + ' equipes ainda não fecharam a meta do mês, com ' + resta + ' dias úteis pela frente.');
+    if (dif.length) { pq.push(dif.length + ' precisam produzir mais por dia do que o próprio melhor dia.'); cob.push('Plano de recuperação com: ' + cbNomes(dif) + '.'); }
+    if (ac.length) { pq.push(ac.length + ' precisam acelerar, mas já fizeram esse valor num dia bom.'); cob.push('Cobrar o ritmo do melhor dia de: ' + cbNomes(ac) + '.'); }
+    return cbQuadro(q >= 1 ? 'rx-vd' : q >= .9 ? 'rx-am' : 'rx-vm', como, pq, cob);
+  }
+  function cbQuadroConf({ E, D0 }) {
+    const sm = E.filter(e => !e.m && e.re > 0).sort((a, b) => b.re - a.re), sc = E.filter(e => !e.mMes && !(e.re > 0)), ss = E.filter(e => e.semSinal).sort((a, b) => b.rSemSinal - a.rSemSinal), sa = E.filter(e => e.semApont.length).sort((a, b) => b.semApont.length - a.semApont.length);
+    const n = sm.length + sc.length, soma = (L, f) => L.reduce((a, e) => a + f(e), 0), pq = [], cob = [];
+    if (sm.length) { pq.push(sm.length + ' equipes produziram sem meta (' + mil(soma(sm, e => e.re)) + '): o percentual fica maior do que é.'); cob.push('Cadastrar a meta de: ' + cbNomes(sm) + '.'); }
+    if (sa.length) { pq.push(sa.length + ' equipes apareceram no SIGA e não têm valor lançado.'); cob.push('Cobrar o lançamento de: ' + cbNomes(sa) + '.'); }
+    if (ss.length) { pq.push(ss.length + ' equipes têm dia de meta sem nada no SGPO nem no SIGA (' + mil(soma(ss, e => e.rSemSinal)) + ').'); cob.push('Conferir falta de: ' + cbNomes(ss) + '.'); }
+    return cbQuadro(n || sa.length ? 'rx-am' : 'rx-vd', [n ? n + ' cadastros a acertar antes de cobrar os números.' : 'Cadastros em ordem.', 'Dados até ' + G.dSem(D0) + '.'], pq, cob);
+  }
+  function cbQuadroDest({ E, D0 }) {
+    const C = E.filter(e => e.m > 0 && e.q.tp !== 'DISP' && e.util >= 3), m = C.reduce((a, e) => a + e.m, 0); if (!m) return '';
+    const q = C.reduce((a, e) => a + e.re, 0) / m, F = C.filter(e => e.re < e.m - .5).sort((a, b) => (b.m - b.re) - (a.m - a.re)), fr = e => e.util ? e.com / e.util : 0;
+    const pouco = F.filter(e => fr(e) >= .8), falha = F.filter(e => fr(e) < .8), falta = L => mil(L.reduce((a, e) => a + e.m - e.re, 0)), pq = [], cob = [];
+    if (pouco.length) { pq.push(pouco.length + ' equipes produzem quase todo dia, mas rendem pouco (faltam ' + falta(pouco) + ').'); cob.push('Cobrar produção de: ' + cbNomes(pouco) + '.'); }
+    if (falha.length) { pq.push(falha.length + ' equipes falham dias e não batem a meta (faltam ' + falta(falha) + ').'); cob.push('Cobrar presença de: ' + cbNomes(falha) + '.'); }
+    return cbQuadro(q >= 1 ? 'rx-vd' : q >= .9 ? 'rx-am' : 'rx-vm', ['As equipes medidas estão em ' + pct1(q) + ' da meta até o dia ' + D0.slice(8) + '.', F.length + ' equipes abaixo da meta (faltam ' + falta(F) + ').'], pq, cob);
+  }
   function cbDiagJornada(j) {
     const pq = document.querySelector('#prdGPag [data-rxpq]'), cb = document.querySelector('#prdGPag [data-rxcb]'); if (!pq || !cb) return;
     const poe = (u, t) => { u.querySelectorAll('.rx-vz').forEach(x => x.remove()); u.appendChild(Object.assign(document.createElement('li'), { textContent: t })); };
@@ -815,7 +848,7 @@
     cbPinta(); });
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: [
     '#prdGPag .rx-busca{font:inherit;font-size:22px;font-weight:800;min-height:48px;max-width:100%;padding:4px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg)}',
-    '#prdGPag .rx-diag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:8px 0 14px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;border-left:6px solid #1e9e4a}#prdGPag .rx-diag.rx-am{border-left-color:#e09b12}#prdGPag .rx-diag.rx-vm{border-left-color:#c8102e}#prdGPag .rx-d small{font-weight:800;text-transform:uppercase;font-size:12px;color:var(--muted)}#prdGPag .rx-d ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px;line-height:1.4;font-weight:600}@media (max-width:760px){#prdGPag .rx-diag{grid-template-columns:1fr}}',
+    '#prdGPag .rx-diag{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:8px 0 14px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;border-left:6px solid #1e9e4a;background:var(--surface)}#prdGPag .rx-diag.rx-am{border-left-color:#e09b12}#prdGPag .rx-diag.rx-vm{border-left-color:#c8102e}#prdGPag .rx-d small{font-weight:800;text-transform:uppercase;font-size:12px;color:var(--muted)}#prdGPag .rx-d ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px;line-height:1.4;font-weight:600}@media (max-width:760px){#prdGPag .rx-diag{grid-template-columns:1fr}}',
     '#prdGPag .dpc-leg{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}#prdGPag .dpc-leg li{display:flex;gap:10px;align-items:flex-start;line-height:1.4}#prdGPag .dpc-leg i.dpc-ok{background:#12a33c}#prdGPag .dpc-leg i{flex:none;width:16px;height:16px;border-radius:4px;margin-top:2px}',
     '#prdGPag .dpc-chips .fl-vd strong{color:#1e9e4a}#prdGPag .fl{min-width:760px;display:grid}#prdGPag .fl-l{display:grid;grid-template-columns:250px minmax(0,1fr) 130px;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}#prdGPag .fl-l>span{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;min-width:0}#prdGPag .fl-l>span em{font-style:normal;font-weight:800;color:var(--muted)}#prdGPag .fl-l>span small{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.35}#prdGPag .fl-l>span.fl-v{display:grid;grid-template-columns:1fr;justify-items:end;text-align:right}#prdGPag .fl-v b{font-size:18px}',
     '@media (max-width:760px){#prdGPag .fl{min-width:0}#prdGPag .fl-l{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}#prdGPag .fl-l>.fl-f{grid-column:1/-1;grid-row:2;gap:1px}#prdGPag .fl-eixo>span{display:none}#prdGPag .fl-eixo .fl-f>i{min-width:0}#prdGPag .fl-eixo .fl-f>i:nth-child(even)>*{visibility:hidden}#prdGPag .fl-eixo b{font-size:8px}#prdGPag .fl-eixo em{font-size:8px}}',
@@ -1057,7 +1090,7 @@
       rt: [['Fechamento', cbGeral], ['Faixas', cbFaixas], ['Bases', cbBasesR], ['Lista', cbRitmo], ['Mapa de risco', cbMapa], ['Simulador', cbSim]],
       cf: [['Lista', cbConf], ['Completude', cbFontes], ['Fora do comum', cbFora], ['Sem apontamento', cbAtraso], ['Por base', cbPorBase], ['Impacto', cbImpacto], ['Para enviar', cbTexto]] }[v].map(a => [a[0], a[1](X)]);
     L = L.filter(a => a[1]);
-    return '<nav class="vs-nav" aria-label="Ir para">' + L.map((a, k) => '<button type="button" data-vsj="' + k + '">' + a[0] + '</button>').join('') + '</nav>' + L.map((a, k) => cbSec(k, a[1])).join('');
+    return (v === 'rt' ? cbQuadroRitmo(X) : v === 'cf' ? cbQuadroConf(X) : '') + '<nav class="vs-nav" aria-label="Ir para">' + L.map((a, k) => '<button type="button" data-vsj="' + k + '">' + a[0] + '</button>').join('') + '</nav>' + L.map((a, k) => cbSec(k, a[1])).join('');
   }
   function cbPinta() { const s = document.querySelector('#prdGPag .cb[data-cbv]'); if (!s) return; s.innerHTML = cbTela(s.dataset.cbv, cbDados(cbR)); cbEnche(); }
   document.addEventListener('click', ev => {
