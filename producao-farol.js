@@ -222,7 +222,10 @@
 
   /* ---------- equipes e linhas de cada dia (tabela fFREQUENCIA do Power BI) ---------- */
   function prodDoMes(ym) {
-    const P = {}, arqs = (PRDS[ym] && PRDS[ym].f) || {};
+    const P = {}, arqs = {};
+    /* prefixo lançado errado no SGPO e na planilha (M no lugar do O): a produção entra no prefixo certo */
+    const DE_PARA = { 'MA-BCB-M011M': 'MA-BCB-O011M', 'MA-BCB-M012M': 'MA-BCB-O012M' };
+    for (const [n, a] of Object.entries((PRDS[ym] && PRDS[ym].f) || {})) { const eq = {}; for (const r in a.eq) { const k = DE_PARA[r] || r, v = a.eq[r], j = eq[k]; eq[k] = j ? { p: Object.assign({}, v.p, j.p), h: Object.assign({}, v.h, j.h), j: Object.assign({}, v.j, j.j), s: Object.assign({}, v.s, j.s) } : v; } arqs[n] = Object.assign({}, a, { eq }); }
     /* o mesmo dia da mesma equipe conta uma vez: vale o SGPO; a planilha só entra no dia que o SGPO não tem */
     const noSg = {}; for (const a of Object.values(arqs)) if (a.consol) for (const r in a.eq) for (const dd in a.eq[r].p) noSg[r + '|' + dd] = 1;
     for (const a in arqs) for (const r in arqs[a].eq) { const o = P[r] = P[r] || { p: {}, h: {}, j: {}, arqs: [] }, e = arqs[a].eq[r]; o.arqs.push(a); for (const k of ['p', 'h']) for (const dd in e[k]) if (!(k === 'p' && !arqs[a].consol && noSg[r + '|' + dd])) o[k][dd] = (o[k][dd] || 0) + e[k][dd]; for (const dd in e.s || {}) (o.s = o.s || {})[dd] = (o.s[dd] || []).concat(e.s[dd]); for (const dd in e.j) o.j[dd] = o.j[dd] ? o.j[dd] + ' · ' + e.j[dd] : e.j[dd]; }
