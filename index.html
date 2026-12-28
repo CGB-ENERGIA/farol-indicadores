@@ -3554,9 +3554,10 @@ let railAberto=null;
 const SEC_DE={'Geral':'','Administração':'Administração'};
 /* indicadores agrupados por área no menu (nesta ordem); o que não estiver aqui cai em "Outros" */
 const AREAS=[['Geral',['Disponibilidade','Função Medição','Alerta de notificações']],
-  ['GSTC',['UPS','Aderência à escala','Produção do dia','TME / TMD','Mix GSTC','Trafos reincidentes','Reincidentes','Notas rejeitadas','Farol de Prazos','Gestão de Contingência']],
+  ['GSTC',['UPS','Aderência à escala','TME / TMD','Mix GSTC','Trafos reincidentes','Reincidentes','Notas rejeitadas','Farol de Prazos','Gestão de Contingência']],
   ['GERE',['Equipes em Campo']],
-  ['GOMAN',['Jornada em Campo','Atualização de defeitos','Início das atividades']]];
+  ['GOMAN',['Jornada em Campo','Atualização de defeitos','Início das atividades']],
+  ['Outros',['Produção CGB','Produção do dia']]];
 const areaDe=g=>{const a=AREAS.findIndex(x=>x[1].includes(g));return a<0?[AREAS.length,0,'Outros']:[a,AREAS[a][1].indexOf(g),AREAS[a][0]]};
 function renderRail(){
   const falta=faltando(),nAv=nAvisos+(typeof nAvisosUps!=='undefined'?nAvisosUps:0),atual=pag();
@@ -10374,6 +10375,7 @@ montarTrf=cargaEmbrulhar('montarTrf',montarTrf);montarBanco=cargaEmbrulhar('mont
 <script src="escala-farol.js"></script>
 <script src="producao-farol.js"></script>
 <script src="producao-painel.js"></script>
+<script src="producao-dia-areas.js"></script>
 <script src="rejeitadas-farol.js"></script>
 <script src="cgb-farol.js"></script>
 </body></html>
