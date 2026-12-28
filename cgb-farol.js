@@ -307,6 +307,7 @@
     ['mix-causa', 'Mix GSTC > Auditoria de causas', 'causas de emergencial e assistências'],
     ['trf-painel', 'Trafos reincidentes > Blindagem', 'efetividade dos trafos trabalhados (tela em teste)'],
     ['trf-indice', 'Trafos reincidentes > Índice de reincidência', 'reincidência mês a mês (tela em teste)'],
+    ['rejeitadas', 'Notas rejeitadas', 'rejeições por dia, ranking de OS e alerta crítico (mais de 2 rejeições)'],
     ['contingencia', 'Gestão de Contingência', 'atividades em campo, clientes afetados e serviços acima de 24 h'],
     ['prazos', 'Farol de Prazos', 'prazos regulatórios; usa a base da Gestão de Contingência'],
     ['gere', 'Equipes em Campo', 'fiscalização: início do turno, indisponibilidade, faltas e horas'],
