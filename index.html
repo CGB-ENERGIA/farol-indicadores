@@ -114,7 +114,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .rail a[aria-current="page"] .mi{background:var(--accent-bg);color:#fff}
 .rail .count{min-width:22px;padding:1px 7px;border-radius:10px;background:var(--nao);color:#fff;font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
 .rail-fundo{position:fixed;inset:0;z-index:54;background:rgba(37,30,32,.28)}
-.wrap{padding-block:20px 56px;padding-left:calc(var(--rail) + 40px + env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:grid;gap:18px;max-width:1800px}
+.wrap{padding-block:20px 56px;padding-left:calc(var(--rail) + 40px + env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));display:grid;gap:18px;max-width:none}
 body.rail-off .rail{display:none} body.rail-off .wrap{padding-left:max(24px,env(safe-area-inset-left,0px))}
 @media (max-width:1000px){
   .rail{display:none;box-shadow:0 20px 50px rgba(37,30,32,.22);width:min(var(--rail),calc(100vw - 32px))} body.rail-on .rail{display:grid}
