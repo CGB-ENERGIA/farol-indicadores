@@ -746,7 +746,7 @@
     cbEq = e.r;
     const q = e.re / e.m, dif = e.m - e.re, qd = (t, v, s, ruim) => '<div class="cb-q' + (ruim ? ' cb-ru' : '') + '"><small>' + t + '</small><strong>' + v + '</strong><span>' + s + '</span></div>';
     const sem = e.par.filter(x => !x.viu).length;
-    return '<header class="cb-h cb-rxh"><div><small>Raio-X da equipe</small><input class="rx-busca" data-rxs list="rx-eqs" value="' + esc(e.r) + '" aria-label="Buscar equipe pelo prefixo" autocomplete="off" onfocus="this.select()"><datalist id="rx-eqs">' + L.map(x => '<option value="' + esc(x.r) + '">').join('') + '</datalist><span>' + esc(e.q.te + ' · ' + e.q.b) + '</span></div>' +
+    return '<header class="cb-h cb-rxh"><div><small>Raio-X da equipe</small><input class="rx-busca" data-rxs list="rx-eqs" value="' + esc(e.r) + '" aria-label="Buscar equipe pelo prefixo" autocomplete="off" onfocus="this.dataset.v=this.value;this.value=\'\'" onblur="if(!this.value)this.value=this.dataset.v"><datalist id="rx-eqs">' + L.map(x => '<option value="' + esc(x.r) + '">').join('') + '</datalist><span>' + esc(e.q.te + ' · ' + e.q.b) + '</span></div>' +
       '<div><strong>' + pct1(q) + '</strong><span><b>da meta até o dia ' + D0.slice(8) + '</b> · ' + (dif > .5 ? 'faltam ' + mil(dif) : 'sobram ' + mil(-dif)) + ' · ' + mil(e.re) + ' de ' + mil(e.m) + '</span></div></header>' +
       cbDiag(X0, e, resta, D0) +
       '<div class="cb-qs">' +
@@ -842,7 +842,7 @@
     cbPinta();
   }
   document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('#prdGPag [data-rx]'); if (t) cbAbre(t.dataset.rx); });
-  document.addEventListener('change', ev => { if (!(ev.target.matches && ev.target.matches('#prdGPag [data-rxs]'))) return; const v = ev.target.value.trim().toUpperCase(), o = [...ev.target.list.options].map(x => x.value), a = o.find(x => x === v) || o.find(x => x.includes(v) && v); if (a) cbAbre(a); else ev.target.value = cbEq; });
+  document.addEventListener('change', ev => { if (!(ev.target.matches && ev.target.matches('#prdGPag [data-rxs]'))) return; if (!ev.target.value.trim()) return; const v = ev.target.value.trim().toUpperCase(), o = [...ev.target.list.options].map(x => x.value), a = o.find(x => x === v) || o.find(x => x.includes(v) && v); if (a) cbAbre(a); else ev.target.value = cbEq; });
   document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('#prdGPag [data-cbf], #prdGPag [data-cbd], #prdGPag [data-cbm]'); if (!t) return;
     if (t.dataset.cbf != null) cbF = +t.dataset.cbf; else if (t.dataset.cbd) cbD = cbD === t.dataset.cbd ? '' : t.dataset.cbd; else cbTodas = !cbTodas;
     cbPinta(); });
