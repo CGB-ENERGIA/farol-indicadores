@@ -356,7 +356,7 @@
       sessao: sessao,
       usuarios: function () { paginaUsuarios(); },
       senha: painelSenha,
-      sair: function () { api('logout', { method: 'POST' }).finally(function () { location.reload(); }); }
+      sair: function () { try { sessionStorage.removeItem('farol.rejeitadas'); } catch (e) { /* aba sem armazenamento */ } api('logout', { method: 'POST' }).finally(function () { location.reload(); }); }
     };
     if (sessao.gerencia_usuarios) { atualizarBadge(); setInterval(function () { if (sessao && !document.hidden) atualizarBadge(); }, 60000); }
   }

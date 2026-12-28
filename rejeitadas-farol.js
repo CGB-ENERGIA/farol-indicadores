@@ -2,8 +2,9 @@
 /* GSTC · Notas rejeitadas. Fonte: COI do SIGA que já entra no site, resumido no servidor (lib/rejeitadas.js, onde fica a lista de motivos).
    Rejeições de uma OS = todas desde janeiro/2026, para o corte do período não esconder uma OS reincidente. Mais de 2 = crítica, e sai do ranking geral. */
 (function () {
-  const { ctApi, cgb, coord, pag, esc, dataBR, semana, ntCols, ntColTip, ntPintaBarras, ntRosca, parseHora, topoAtualizar, prefixos } = window.FAROL_REJ;
+  const { ctApi, cgb, coord, pag, esc, dataBR, semana, ntCols, ntColTip, ntPintaBarras, ntRosca, parseHora, topoAtualizar, prefixos, novos } = window.FAROL_REJ;
   const CRIT = 3, PAG = 50, F = { de: '', ate: '', base: '', coo: '', rec: '', mot: '', tipo: '', q: '', dia: '', niv: '' }; /* niv: 1, 2 ou c (crítica), escolhido nos cartões */
+  const GUARDA = 'farol.rejeitadas'; /* cópia da última leitura, só nesta aba: a página abre pronta e é atualizada em seguida */
   let D = null, erro = '', carga = null, em0 = 0, lim = {}, atual = '';
   const zera = () => { lim = { c: PAG, g: PAG, e: 15 }; }; zera();
   const SEMC = 'Sem coordenador', nivel = n => n >= CRIT ? 'c' : String(n);
@@ -20,21 +21,27 @@
 
   async function carregar() {
     await claude.use('db'); /* só responde depois do login */
+    if (!D) try { const g = JSON.parse(sessionStorage.getItem(GUARDA) || 'null'); if (g && g.motivos) { aplicar(g); pintar(); } } catch (e) { /* sem cópia na aba */ }
     let j, voltas = 0;
     do {
       j = await ctApi('rejeitadas');
-      if (j.falta) aviso('Preparando o histórico do SIGA pela primeira vez: faltam ' + j.falta + ' dia(s)…');
+      /* os dias vêm do mais novo para o mais antigo: já mostra o que chegou enquanto o resto do histórico é preparado */
+      if (j.falta && (!D || D.falta)) { aplicar(j); pintar(); }
     } while (j.falta && ++voltas < 60);
+    aplicar(j); em0 = Date.now();
+    if (!j.falta) try { sessionStorage.setItem(GUARDA, JSON.stringify(j)); } catch (e) { /* sem espaço na aba: só não guarda */ }
+  }
+  function aplicar(j) {
     const L = [];
     for (const d in j.dias) for (const r of j.dias[d]) L.push({ d, os: r[0], mot: j.motivos[r[1]], rec: r[2], ini: r[3], cid: r[4], tipo: semCod(r[5]) });
     const ult = Object.keys(j.dias).sort().pop() || '';
-    D = { L, em: j.em, ult, pri: Object.keys(j.dias).sort()[0] || '' }; em0 = Date.now(); erro = '';
+    D = { L, em: j.em, ult, pri: Object.keys(j.dias).sort()[0] || '', falta: j.falta || 0 }; erro = '';
     if (!F.ate && ult) { F.ate = ult; F.de = mais(ult, -29); }
   }
-  function mostrar() {
-    if (!carga && (!D || Date.now() - em0 > 300000)) carga = carregar().catch(e => { console.error('rejeitadas', e); erro = e.message || String(e); }).finally(() => { carga = null; pintar(); try { topoAtualizar(); } catch (e) { /* topo ainda não montado */ } });
-    pintar();
+  function buscar() {
+    if (!carga && (!D || Date.now() - em0 > 300000)) carga = carregar().catch(e => { console.error('rejeitadas', e); erro = e.message || String(e); }).finally(() => { carga = null; pintar(); try { novos(); topoAtualizar(); } catch (e) { /* topo ainda não montado */ } });
   }
+  function mostrar() { buscar(); pintar(); }
   function aviso(t) { const x = el('rjMsg'); if (x) x.textContent = t; }
 
   function montar() {
@@ -119,8 +126,9 @@
 
   function pintar() {
     if (pag().id !== 'rejeitadas') return; montar();
-    const tem = D && D.L.length; el('rjVazio').hidden = !!tem; el('rjCorpo').hidden = !tem;
-    if (!tem) { if (carga || (!D && !erro)) { if (!/faltam/.test(el('rjMsg').textContent)) aviso('Carregando…'); } else aviso(erro ? 'Não foi possível carregar: ' + erro : 'Nenhuma nota rejeitada na base ainda. Envie o COI em Atualizar com o SIGA.'); return; }
+    const tem = D && D.L.length; el('rjVazio').hidden = !!tem && !D.falta; el('rjCorpo').hidden = !tem;
+    if (!tem) { if (carga || (!D && !erro)) { aviso('Carregando…'); } else aviso(erro ? 'Não foi possível carregar: ' + erro : 'Nenhuma nota rejeitada na base ainda. Envie o COI em Atualizar com o SIGA.'); return; }
+    if (D.falta) aviso('Completando o histórico do SIGA: faltam ' + D.falta + ' dia(s). Os totais por OS ainda podem subir.');
     const P = preparar(), R = ranking(P), C = R.filter(r => r.n >= CRIT), G = R.filter(r => r.n < CRIT);
     el('rjDe').value = F.de; el('rjAte').value = F.ate; el('rjPer').querySelectorAll('button').forEach(b => { const [a, z] = faixa(b.dataset.p); b.setAttribute('aria-pressed', a === F.de && z === F.ate); });
     opcoes('rjBase', P.T.map(x => x.base), F.base, 'Todas'); opcoes('rjMot', P.T.map(x => x.mot), F.mot, 'Todos'); opcoes('rjTipo', P.T.map(x => x.tipo), F.tipo, 'Todos'); opcoes('rjCoo', P.T.map(x => x.coo), F.coo, 'Todos');
@@ -130,7 +138,7 @@
     const dias = []; for (let d = F.de, i = 0; d <= F.ate && i < 400; d = mais(d, 1), i++) dias.push(d);
     const tot = Object.values(cd).reduce((a, b) => a + b, 0), comR = Object.keys(cd).length, pico = Object.entries(cd).sort((a, b) => b[1] - a[1])[0];
     el('rjDiaS').textContent = dataBR(F.de) + ' a ' + dataBR(F.ate) + (F.dia ? ' · mostrando só ' + dataBR(F.dia) + ' (clique de novo no dia para voltar)' : ' · média de ' + (comR ? (tot / comR).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : 0) + ' por dia com rejeição · clique em um dia para filtrar a página');
-    el('rjDias').innerHTML = ntCols(dias.map(d => ({ k: d, lb: d.slice(8) + '/' + d.slice(5, 7), n: cd[d] || 0, tip: '<b>' + dataBR(d) + ' · ' + semana(d) + '</b><small>' + (cd[d] || 0) + ' nota(s) rejeitada(s)</small>' })), { sel: F.dia, clica: true, rot: 'Notas rejeitadas por dia' });
+    el('rjDias').innerHTML = ntCols(dias.map(d => ({ k: d, lb: d.slice(8) + '/' + d.slice(5, 7), n: cd[d] || 0, tip: '<b>' + dataBR(d) + ' · ' + semana(d) + '</b><small>' + (cd[d] || 0) + (cd[d] === 1 ? ' nota rejeitada' : ' notas rejeitadas') + '</small>' })), { sel: F.dia, clica: true, rot: 'Notas rejeitadas por dia' });
     ntColTip(el('rjDias'), d => { F.dia = F.dia === d || !cd[d] ? '' : d; zera(); pintar(); });
 
     const semNiv = P.T.filter(x => P.ok(x, 'niv')), osN = { 1: new Set(), 2: new Set(), c: new Set() }; for (const x of semNiv) osN[nivel(P.O.get(x.os).length)].add(x.os);
@@ -171,6 +179,7 @@
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(equipes(P).filter(e => !F.rec || e.rec === F.rec).map((e, i) => ({ '#': i + 1, 'Equipe': e.rec, 'Base': e.base, 'Coordenador': e.coo, 'Rejeições': e.n, '% do total': Math.round(e.p * 1000) / 10, 'OS': e.os.size, 'OS críticas': e.cr.size, 'Motivo mais usado': e.mot }))), 'Equipes');
     XLSX.writeFile(wb, 'notas-rejeitadas-' + F.de + '-a-' + F.ate + '.xlsx');
   }
-  window.REJ = { mostrar, pintar, em: () => D && D.em };
+  window.REJ = { mostrar, pintar, em: () => D && D.em, recs: () => D ? D.L.map(x => x.rec) : [] };
   if (pag().id === 'rejeitadas') mostrar(); /* aberta direto pelo endereço: o menu é montado antes desta tela existir */
+  else claude.use('db').then(() => setTimeout(buscar, 3000)).catch(() => {}); /* depois do login, já deixa os dados prontos sem atrapalhar a tela aberta */
 })();
