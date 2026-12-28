@@ -8005,7 +8005,9 @@ function prdLinhasPer(DIAS){
 }
 /* Equipes sem meta em R$: abriu turno no dia (checklist ou atividade na Disponibilidade, ou atividade na produção) = 100%, faltou = 0%.
    Dia sem meta (domingo/feriado) só conta se a equipe abriu turno. */
-function prdAbriu(pre,d){const a=typeof diasAgg!=='undefined'&&diasAgg&&diasAgg[d]&&diasAgg[d][pre];if(a&&(a[5]!=null||a[0]!=null))return true;const e=PR&&PR.dias[d]&&PR.dias[d][pre];return !!(e&&e[1]>0)}
+/* plantões sem registro nos relatórios que o supervisor confirmou que trabalharam (planilha de 28/12/2026) */
+const PRD_CONFIRMADOS=new Set(['MA-ITM-H001M|2026-12-05','MA-BDC-H001M|2026-12-08','MA-PDT-H001M|2026-12-15','MA-STI-H001M|2026-12-15','MA-STI-H001M|2026-12-23']);
+function prdAbriu(pre,d){if(PRD_CONFIRMADOS.has(pre+'|'+d))return true;const a=typeof diasAgg!=='undefined'&&diasAgg&&diasAgg[d]&&diasAgg[d][pre];if(a&&(a[5]!=null||a[0]!=null))return true;const e=PR&&PR.dias[d]&&PR.dias[d][pre];return !!(e&&e[1]>0)}
 function prdTurnoLin(x,DIAS){
   const seed=PCFG.seedS&&PCFG.seedS.has(x.pre);
   if(!x.fixa&&!seed)return x;let tE=0,tA=0,real=0;const mb=(PCFG.idx&&PCFG.idx[x.pre]&&PCFG.idx[x.pre].meta)||0;
