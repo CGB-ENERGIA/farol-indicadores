@@ -3557,7 +3557,7 @@ const AREAS=[['Geral',['Disponibilidade','Função Medição','Alerta de notific
   ['GSTC',['UPS','Aderência à escala','TME / TMD','Mix GSTC','Trafos reincidentes','Reincidentes','Notas rejeitadas','Farol de Prazos','Gestão de Contingência']],
   ['GERE',['Equipes em Campo']],
   ['GOMAN',['Jornada em Campo','Atualização de defeitos','Início das atividades']],
-  ['Outros',['Produção CGB','Produção do dia']]];
+  ['Produções',['Produção CGB','Produção do dia']]];
 const areaDe=g=>{const a=AREAS.findIndex(x=>x[1].includes(g));return a<0?[AREAS.length,0,'Outros']:[a,AREAS[a][1].indexOf(g),AREAS[a][0]]};
 function renderRail(){
   const falta=faltando(),nAv=nAvisos+(typeof nAvisosUps!=='undefined'?nAvisosUps:0),atual=pag();
