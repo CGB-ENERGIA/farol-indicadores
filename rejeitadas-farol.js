@@ -168,7 +168,7 @@
     if (atual !== os) return;
     X = X.filter(x => cgb(x.rec)).map(x => Object.assign(x, { d: x.data })).sort(quando);
     el('rjmC').innerHTML = topo + '<h5 style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.04em">Linha do tempo das rejeições</h5><ol class="nt-tl rj-tl">' + X.map((x, i) => '<li class="gst"><b>' + (i + 1) + 'ª rejeição · ' + esc(x.motivo) + '</b><span>' + dataBR(x.d) + ' (' + semana(x.d) + ')' + (x.ini ? ' · ' + esc(x.ini) + (x.fim ? ' às ' + esc(x.fim) : '') : '') + (i ? ' · ' + Math.round((Date.parse(x.d) - Date.parse(X[i - 1].d)) / 864e5) + ' dia(s) depois' : '') + '</span>'
-      + '<div class="nt-dl">' + [['Prefixo', x.rec], ['Base', baseDe(x.rec, x.cid)], ['Coordenador', coord(x.rec)], ['Cidade e bairro', [x.cid, x.bai].filter(Boolean).join(' · ')], ['Endereço', x.end], ['Status', x.st], ['Duração', x.dur], ['Deslocamento', x.desl], ['Conta', x.conta], ['Causa', x.causa], ['Code', [x.grupo, x.code].filter(Boolean).join(' · ')], ['ID da atividade', x.id]].filter(c => c[1]).map(cel).join('') + '</div>'
+      + '<div class="nt-dl">' + [['Prefixo', x.rec], ['Base', baseDe(x.rec, x.cid)], ['Cidade e bairro', [x.cid, x.bai].filter(Boolean).join(' · ')], ['Endereço', x.end], ['Status', x.st], ['Duração', x.dur], ['Deslocamento', x.desl], ['Conta', x.conta], ['Causa', x.causa], ['Code', [x.grupo, x.code].filter(Boolean).join(' · ')], ['ID da atividade', x.id]].filter(c => c[1]).map(cel).join('') + '</div>'
       + '<div class="nt-tx"><b style="display:inline">Observação:</b> ' + (x.obs ? esc(x.obs) : '<span class="muted">a equipe não escreveu observação.</span>') + '</div></li>').join('') + '</ol>';
   }
   const cel = ([k, v]) => '<div><small>' + k + '</small><b>' + esc(v || '—') + '</b></div>';
