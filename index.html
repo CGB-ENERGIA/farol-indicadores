@@ -3216,7 +3216,8 @@ const HIER_IND=['disp','ups','ader','ini','prd','tm','mix'];
 function hierPintar(){
   const bar=$('hierBar');if(!bar)return;
   const it=HIER&&HIER.itens?Object.values(HIER.itens):[];
-  if(!it.length){HF={ger:'',coo:'',sup:''};bar.hidden=true;return}
+  /* a barra só faz sentido com a hierarquia completa (tem gerente); cadastro de poucas equipes, como a PLA, vale só no filtro da Produção */
+  if(!it.some(e=>e.ger)){HF={ger:'',coo:'',sup:''};bar.hidden=true;return}
   const ind=typeof indAtual==='function'?indAtual():null;
   bar.hidden=!(pag().id==='inicio'||pag().id==='contingencia'||pag().id==='prazos'||pag().id==='mix-causa'||HIER_IND.includes(ind));
   const un=(k,f)=>[...new Set(it.filter(f).map(e=>e[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
