@@ -4552,6 +4552,7 @@ function msInit(el){
   Object.defineProperty(el,'value',{get:()=>[...st.sel].map(txt).join(', '),set:v=>{st.sel.clear();if(v)st.sel.add(v);st.pintar()}});
   return st;
 }
+window.msInit=msInit;window.FAROL_HIER=()=>HIER;/* o mesmo campo de lista serve os filtros das telas em arquivo separado */
 /* valores escolhidos (null = todos) */
 function msSel(id){const st=$(id).msel;return st&&st.sel.size?st.sel:null}
 function msTxt(id){const s=msSel(id);return s?[...s].join(', '):''}

@@ -19,7 +19,7 @@
   const X = window.FAROL_EXT, sec = document.getElementById('prdGPag'), fil = document.getElementById('fPrdG'), envP = document.getElementById('envPrd'); if (!X || !sec || !fil) return;
   const { PAGINAS, GRUPO_ICO, GRUPO_SUB, pag, esc, dataBR } = X, G = 'Produção CGB', ID = 'prod-goman';
   /* pasta Produção GOMAN no menu: Acompanhamento (Monitoramento, Gráficos), Tabelas (Diário e Semanal), Conferência (Controle dos Dados) */
-  const PGS = [{ id: ID, nm: 'Produção CGB', sub: 'Em manutenção · GOMAN, GSTC e Fiscalização', ic: 'painel', g: G, v: 'mon', t: 'Monitoramento de Produção' },
+  const PGS = [{ id: ID, nm: 'Produção CGB', sub: 'GOMAN, GSTC e Fiscalização', ic: 'painel', g: G, v: 'mon', t: 'Monitoramento de Produção' },
     { id: ID + '-res', nm: 'Áreas', sub: 'Acompanhamento · GOMAN, GSTC e Fiscalização', ic: 'painel', g: G, v: 'res', t: 'Visão das áreas' },
     { id: ID + '-eq', nm: 'Equipes', sub: 'Acompanhamento · cada equipe', ic: 'painel', g: G, v: 'eqs', t: 'Equipes' },
     { id: ID + '-sv', nm: 'Volumetria', sub: 'Acompanhamento · postes, cabos e outros serviços', ic: 'painel', g: G, v: 'sv', t: 'Volumetria' },
@@ -30,7 +30,7 @@
     { id: ID + '-rt', nm: 'Precisa por dia', sub: 'Acompanhamento · Quanto falta para fechar o mês', ic: 'painel', g: G, v: 'rt', t: 'Precisa por dia' },
     { id: ID + '-cf', nm: 'Conferência', sub: 'Acompanhamento · O que acertar antes de cobrar', ic: 'painel', g: G, v: 'cf', t: 'Conferência dos números' },
     { id: ID + '-conf', nm: 'Destaques e avisos', sub: 'Melhores, piores e o que conferir', ic: 'alerta', g: G, v: 'pai', t: 'Destaques e avisos' }];
-  { const i = PAGINAS.findIndex(p => p.g === G || p.g === 'Administração'); PAGINAS.splice(i < 0 ? PAGINAS.length : i, 0, ...PGS.map(({ v, t, ...p }, k) => k ? Object.assign(p, { fora: true }) : p)); GRUPO_ICO[G] = 'painel'; GRUPO_SUB[G] = 'Em manutenção · GOMAN, GSTC e Fiscalização'; }
+  { const i = PAGINAS.findIndex(p => p.g === G || p.g === 'Administração'); PAGINAS.splice(i < 0 ? PAGINAS.length : i, 0, ...PGS.map(({ v, t, ...p }, k) => k ? Object.assign(p, { fora: true }) : p)); GRUPO_ICO[G] = 'painel'; GRUPO_SUB[G] = 'GOMAN, GSTC e Fiscalização'; }
   const aqui = () => PGS.find(p => p.id === pag().id);
   /* um item só no menu; as telas são abas */
   const ABAS = [[ID, 'Monitoramento'], [ID + '-res', 'Áreas'], [ID + '-eq', 'Equipes'], [ID + '-sv', 'Volumetria'], ['gom-jornada', 'Jornada'], [ID + '-par', 'Dias parados'], [ID + '-rx', 'Raio-X'], [ID + '-rt', 'Precisa por dia'], [ID + '-cf', 'Conferência'], [ID + '-conf', 'Destaques e avisos']];
@@ -160,7 +160,7 @@
   const F = { mes: hoje().slice(0, 7), dia: '', ar: '', vis: 'prev', esc: 'sim', vg: 'mes', vt: 'dia', med: 'META', base: '', tp: '', te: '', co: '', ct: '', sp: '', eq: '', pmin: '', pmax: '', busca: '', sit: '' };
   const SIT = { ok: 'Bateu a meta', no: 'Abaixo da meta', zero: 'Sem produção' };
   const lst = k => F[k] ? F[k].split('|') : [], bate = (k, v) => !F[k] || lst(k).includes(v);
-  const FILT = [['ar', 'Área', 'Todas'], ['base', 'Base', 'Todas'], ['tp', 'Tipo', 'Todos'], ['te', 'Tipo de equipe', 'Todos'], ['co', 'Coordenador', 'Todos'], ['ct', 'Contrato', 'Todos'], ['sp', 'Spot', 'Todos'], ['eq', 'Equipe', 'Todas']];
+  const FILT = [['ar', 'Área', 'Todas'], ['base', 'Base', 'Todas'], ['tp', 'Tipo', 'Todos'], ['te', 'Tipo de equipe', 'Todos'], ['ger', 'Gerente', 'Todos'], ['co', 'Coordenador', 'Todos'], ['sup', 'Supervisor', 'Todos'], ['ct', 'Contrato', 'Todos'], ['sp', 'Spot', 'Todos'], ['eq', 'Equipe', 'Todas']];
   const botoes = (k, ops) => '<div class="tabs pg-abas" role="group" aria-label="O que mostrar">' + ops.map(([v, t]) => '<button type="button" data-pg="' + k + '" data-v="' + v + '" aria-pressed="' + (F[k] === v) + '">' + t + '</button>').join('') + '</div>';
   const MEDS = ['META x REAL', 'PRODUÇÃO', 'FALTAS', 'JUSTIFICATIVA', 'HORAS', 'META', 'META PROP.', 'PRODUÇÃO PROP.'];
 
@@ -248,6 +248,9 @@
   function linhasDo(ym, comEsc) {
     const D = diasDe(ym), H = hoje(), P = prodDoMes(ym), Q = equipesDo(ym, P), metas = Object.fromEntries(Object.entries((MET && MET.m) || {}).map(([k, v]) => [limpo(k), v])), fal = (CAD && CAD.fal && CAD.fal[ym]) || {}, falj = (CAD && CAD.falj && CAD.falj[ym]) || {};
     const duMes = D.reduce((a, d) => a + duCal(d), 0), ssMes = D.reduce((a, d) => a + duSS(d), 0), nMes = D.length, real = F.vis === 'real', escOk = comEsc && ym === carregadoMes;
+    /* gerente e supervisor vêm da hierarquia das equipes, a mesma dos outros indicadores */
+    const HI = (window.FAROL_HIER && window.FAROL_HIER()) || {};
+    Q.forEach(q => { const h = (HI.itens || {})[String(q.r).replace(/\s+/g, '').toUpperCase()] || {}; q.ger = h.ger || ''; q.sup = h.sup || ''; });
     const L = Q.filter(passaFiltro).map(q => {
       /* como no Power BI, o subtipo casa sem diferenciar maiúsculas */
       const mm = (metas[limpo(q.sub)] || {})[ym], metaM = typeof mm === 'number' ? mm : 0, T = limpo(q.td), todos = T === 'TODOS OS DIAS', ss = T === 'DU SEG SEX';
@@ -302,9 +305,12 @@
     const padrao = F.mes === H.slice(0, 7) ? (mais(H, -1) >= R.D[0] ? mais(H, -1) : R.D[0]) : F.mes < H.slice(0, 7) ? ult : R.D[0];
     R.corte = cortes(F.mes); const usados = (F.ar ? lst('ar') : AREAS).map(a => R.corte[a]).filter(Boolean).sort();
     R.D0 = F.dia && F.dia.slice(0, 7) === F.mes ? F.dia : usados[0] || padrao;
+    /* data "De": o período escolhido vale para todas as abas, na meta e no realizado */
+    const de = F.de && F.de.slice(0, 7) === F.mes && F.de <= R.D0 ? F.de : '';
+    if (de) { R.D = R.D.filter(d => d >= de); R.L = R.L.map(l => Object.assign({}, l, { ds: l.ds.filter(x => x.d >= de) })); }
     /* situação: olha cada equipe do começo do mês até a data escolhida */
     if (F.sit) R.L = R.L.filter(l => { let m = 0, r = 0; for (const x of l.ds) if (x.d <= R.D0) { m += x.m; r += x.r; } return F.sit === 'ok' ? m > 0 && r >= m - 0.5 : F.sit === 'no' ? m > 0 && r < m - 0.5 : m > 0 && r <= 0; });
-    R.M = medidas(R.L, R.D0);
+    R.M = medidas(R.L, R.D0); if (de) R.M.ini = de;
     return R;
   }
 
@@ -353,8 +359,8 @@
     /* painel de comando: a resposta primeiro, os três medidores logo abaixo */
     const ok = M.pPj >= 0.99999, falta = Math.max(0, M.mPj - M.rAc), feito = M.mPj ? M.rAc / M.mPj : 0;
     const med = (p, nome, re, meta) => '<div class="pg-md' + (p >= 0.99999 ? '' : p >= 0.9 ? ' at' : ' ab') + '">' + gauge(p, nome, pCor(p, C.gOk, C.gAb)) + '<p><b>' + mil(re) + '</b> de ' + mil(meta) + '</p></div>';
-    return '<section class="pg-cmd' + (ok ? '' : ' ab') + '"><p class="pg-cmd-q">Posição em ' + dSem(D0) + ' · ' + num(dus) + ' de ' + num(duM) + ' dias úteis · ' + num(+D0.slice(8)) + ' de ' + num(R.D.length) + ' dias corridos</p>' +
-      '<div class="pg-cmd-v"><div><small>Meta do mês</small><b>' + mil(M.mPj) + '</b></div><div><small>Projetado no ritmo atual</small><b>' + mil(M.rPj) + '</b></div></div>' +
+    return '<section class="pg-cmd' + (ok ? '' : ' ab') + '"><p class="pg-cmd-q">Posição em ' + dSem(D0) + ' · ' + num(dus) + ' de ' + num(duM) + ' dias úteis · ' + num(+D0.slice(8) - +R.D[0].slice(8) + 1) + ' de ' + num(R.D.length) + ' dias corridos</p>' +
+      '<div class="pg-cmd-v"><div><small>' + (R.D[0].slice(8) === '01' ? 'Meta do mês' : 'Meta do período') + '</small><b>' + mil(M.mPj) + '</b></div><div><small>Projetado no ritmo atual</small><b>' + mil(M.rPj) + '</b></div></div>' +
       '<small>Ritmo</small><strong>' + pct(M.pPj) + '</strong><span class="pg-cmd-s ' + (ok ? 'ok' : 'ab') + '">' + (ok ? '▲ na meta' : '▼ abaixo da meta') + '</span>' +
       '<i class="pg-cmd-b" role="img" aria-label="' + pct(feito) + ' da meta do mês feita"><em style="width:' + Math.min(100, feito * 100).toFixed(1) + '%"></em></i>' +
       '<p>' + pct(feito) + ' do mês feito · ' + (falta ? 'faltam ' + mil(falta) : 'meta do mês alcançada') + '</p></section>' +
@@ -386,7 +392,7 @@
   function cartao(nome, es, R, ar) {
     const m = soma(es, 'm'), re = soma(es, 're'), mm = soma(es, 'mMes'), p = div1(re, m), du = R.D.filter(d => d > R.D0).reduce((a, d) => a + duCal(d), 0), feitos = R.D.filter(d => d <= R.D0).reduce((a, d) => a + duCal(d), 0), falta = mm - re;
     return '<article class="pg-cd"><small>' + nome + ' · até ' + dataBR(R.D0).slice(0, 5) + '</small><strong>' + mil(re) + '</strong><span>' + marca(p) + ' da meta de ' + mil(m) + '</span>' + barra(p) +
-      '<dl><div><dt>Meta do mês</dt><dd>' + mil(mm) + '</dd></div><div><dt>Falta para o mês</dt><dd>' + (falta > 0 ? mil(falta) : 'batida') + '</dd></div><div><dt>Feito por dia útil</dt><dd>' + mil(feitos ? re / feitos : 0) + '</dd></div><div><dt>Precisa por dia útil</dt><dd>' + (du && falta > 0 ? mil(falta / du) : '—') + '</dd></div></dl></article>';
+      '<dl><div><dt>' + (R.D[0].slice(8) === '01' ? 'Meta do mês' : 'Meta do período') + '</dt><dd>' + mil(mm) + '</dd></div><div><dt>Falta para o mês</dt><dd>' + (falta > 0 ? mil(falta) : 'batida') + '</dd></div><div><dt>Feito por dia útil</dt><dd>' + mil(feitos ? re / feitos : 0) + '</dd></div><div><dt>Precisa por dia útil</dt><dd>' + (du && falta > 0 ? mil(falta / du) : '—') + '</dd></div></dl></article>';
   }
   function pagPro(R) {
     const E = porEquipe(R), D0 = R.D0, areas = AREAS.filter(a => E.some(e => e.q.ar === a));
@@ -549,11 +555,11 @@
   function desenha() {
     if (!sec.isConnected) return; const pg = aqui() || inicial();
     const topo = '<div class="ubar es-bar"><div class="ubar-l"><span class="ubar-ic">' + svg(IC.prd) + '</span><div class="ubar-t"><span class="ubar-tag">PRODUÇÃO CGB · ' + pg.sub.split(' · ')[0].toUpperCase() + '</span><h2>' + pg.t + '</h2><span><b>' + mesTxt(F.mes) + '</b> · visão ' + (F.vis === 'real' ? 'REAL' : 'PREVISTO') + ' · ' + (F.esc === 'sim' ? 'meta pela escala' : 'igual ao Power BI') + '</span>' + (pronto ? '<span>' + atualizadoEm() + '</span>' : '') + '</div></div>' + (pronto && !ocup ? '<div class="ubar-r"><button type="button" class="uprint es-mb" data-pg="novo">' + svg(IC.ref) + '<span>Ler de novo</span></button></div>' : '') + '</div>';
-    const manut = '<p class="pg-mt" role="note"><b>Em manutenção</b> Esta tela ainda está sendo conferida com o Power BI "Relatório de Produção". Os números podem mudar; para cobrar e fechar a produção, continue usando o Power BI.</p>';
+    const manut = '';
     if (erro) { sec.innerHTML = topo + manut + '<div class="dcard"><p>' + esc(erro) + '</p><button type="button" class="btn" data-pg="denovo">Tentar de novo</button></div>'; pintaFil(null); return; }
     if (!pronto) { sec.innerHTML = topo + manut + '<div class="gm-sk" role="status" aria-label="Carregando"><i></i><i></i><i></i><i></i></div>'; return; }
     const R = calcula(), n = el('filtrosN');
-    const at = FILT.filter(x => F[x[0]]).map(x => [x[0], x[1], lst(x[0]).map(v => AREA_NM[v] || v).join(', ')]).concat(F.busca ? [['busca', 'Prefixo', F.busca]] : [], F.sit ? [['sit', 'Situação', SIT[F.sit]]] : [], F.de ? [['de', 'Equipes a partir de', dSem(F.de)]] : [], F.dia ? [['dia', 'Data', dSem(F.dia)]] : [], F.vis === 'real' ? [['vis', 'Visão', 'REAL']] : [], F.esc === 'nao' ? [['esc', 'Meta', 'igual ao Power BI']] : []);
+    const at = FILT.filter(x => F[x[0]]).map(x => [x[0], x[1], lst(x[0]).map(v => AREA_NM[v] || v).join(', ')]).concat(F.busca ? [['busca', 'Prefixo', F.busca]] : [], F.sit ? [['sit', 'Situação', SIT[F.sit]]] : [], F.de ? [['de', 'A partir de', dSem(F.de)]] : [], F.dia ? [['dia', 'Data', dSem(F.dia)]] : [], F.vis === 'real' ? [['vis', 'Visão', 'REAL']] : [], F.esc === 'nao' ? [['esc', 'Meta', 'igual ao Power BI']] : []);
     if (aqui() && n) { n.hidden = !at.length; n.textContent = at.length; }
     const barra = '<div class="pg-fb"><button type="button" class="pg-fbt" data-pg="filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filtros' + (at.length ? '<b>' + at.length + '</b>' : '') + '</button><span>' + mesTxt(F.mes) + ' · até ' + dSem(R.D0) + ' · ' + pl(R.L.length, 'equipe', 'equipes') + '</span></div>';
     const ch = at.length ? '<div class="ct-fat"><span class="ct-fat-t">Filtros ativos:</span>' + at.map(x => '<button type="button" class="chipf ge-cx" data-pg="tira" data-v="' + x[0] + '" aria-label="Tirar o filtro ' + x[1] + '">' + x[1] + ': ' + esc(x[2]) + '<span class="ge-x"> ✕</span></button>').join('') + '<button type="button" class="btn sm" data-pg="limpa">Limpar filtros</button></div>' : '';
@@ -567,18 +573,31 @@
     const op = { ar: un(q => q.ar), base: un(q => q.b), tp: un(q => q.tp), te: un(q => q.te), co: un(q => q.co), ct: un(q => q.ct), sp: ['Spot BDC', 'Spot STI', 'Demais equipes'], eq: Q.filter(q => outros('eq')(q) || lst('eq').includes(q.r)).map(q => q.r) };
     const a = document.activeElement, fo = a && fil.contains(a) ? a.id : '', D = diasDe(F.mes), D0 = R ? R.D0 : '';
     const sel = (id, t, v, ops) => '<div class="fld"><label for="' + id + '">' + t + '</label><select id="' + id + '">' + ops.map(([k, x]) => '<option value="' + esc(k) + '"' + (k === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>';
-    const cartao = (t, c) => '<section class="pg-fc"><h4>' + t + '</h4>' + c + '</section>';
-    const marcas = k => '<div class="pg-ch" role="group" aria-label="' + FILT.find(x => x[0] === k)[1] + '">' + (op[k] || []).map((v, i) => '<label><input type="checkbox" id="pgc-' + k + '-' + i + '" data-k="' + k + '" value="' + esc(v) + '"' + (lst(k).includes(v) ? ' checked' : '') + '><span>' + esc(AREA_NM[v] || v) + '</span></label>').join('') + '</div>';
-    const um = (k, ops, rot) => '<div class="pg-ch" role="group" aria-label="' + rot + '">' + ops.map(([v, t]) => '<button type="button" data-fk="' + k + '" data-v="' + v + '" aria-pressed="' + (F[k] === v) + '">' + t + '</button>').join('') + '</div>';
-    const lista = ([k, t, td]) => { const l = lst(k); return '<div class="fld"><span class="ge-fr" id="pgl-' + k + '">' + t + (l.length > 1 ? ' <b class="ge-msn">' + l.length + '</b>' : '') + '</span><details class="ge-ms" data-k="' + k + '"' + (msA === k ? ' open' : '') + '><summary aria-labelledby="pgl-' + k + ' pgv-' + k + '"><span id="pgv-' + k + '">' + esc(l.length ? l.join(', ') : td) + '</span></summary><div class="ge-op" role="group" aria-labelledby="pgl-' + k + '">' + (op[k] || []).map((v, i) => '<label><input type="checkbox" id="pgc-' + k + '-' + i + '" data-k="' + k + '" value="' + esc(v) + '"' + (l.includes(v) ? ' checked' : '') + '><span>' + esc(v) + '</span></label>').join('') + '</div></details></div>'; };
+    /* mesmo molde dos outros filtros do site: título cinza, um campo por linha e lista com busca e "Selecionar todos" */
+    const grupo = t => '<div class="grp">' + t + '</div>';
+    const lista = ([k, t, td]) => (k === 'ger' || k === 'sup') && !(op[k] || []).length ? '' : '<div class="fld"><label>' + t + '</label><div class="msel" data-ms="' + k + '" data-todos="' + esc(td) + '" data-nome="marcado(s)"></div></div>';
+    const data = (id, t, v, max) => '<div class="fld"><label for="' + id + '">' + t + '</label><input type="date" id="' + id + '" value="' + esc(v || '') + '" min="' + D[0] + '" max="' + (max || '') + '"></div>';
+    const de = k => FILT.find(x => x[0] === k);
     const ate = R ? R.D0 : '', volta = n => { const i = D.indexOf(ate); return i < 0 ? '' : D[Math.max(0, i - n + 1)]; };
-    fil.innerHTML = cartao('Quando', '<div class="fld"><label for="pg-mes">Mês</label><input type="month" id="pg-mes" value="' + F.mes + '"></div>' + sel('pg-dia', 'Contar até o dia', D0, D.map(d => [d, dSem(d)])) +
-        '<span class="pg-fr">Período da aba Equipes</span>' + um('de', [['', 'Mês todo'], [volta(1), 'Só o dia'], [volta(7), '7 dias'], [volta(15), '15 dias']], 'Período da aba Equipes') + sel('pg-de', 'ou a partir de', F.de || '', [['', 'Início do mês']].concat(D.map(d => [d, dSem(d)])))) +
-      cartao('Situação da equipe', um('sit', [['', 'Todas'], ['ok', SIT.ok], ['no', SIT.no], ['zero', SIT.zero]], 'Situação da equipe') + '<div class="fld"><label for="pg-busca">Procurar prefixo</label><input type="search" id="pg-busca" value="' + esc(F.busca) + '" placeholder="ex.: BCB-O002M" autocomplete="off"></div>' + lista(FILT.find(x => x[0] === 'eq'))) +
-      cartao('Área', marcas('ar')) + cartao('Base', marcas('base')) +
-      cartao('Tipo e responsável', FILT.filter(x => ['te', 'tp', 'co', 'ct', 'sp'].includes(x[0])).map(lista).join('')) +
-      cartao('Como calcular', sel('pg-vis', 'Visão', F.vis, [['prev', 'PREVISTO (padrão do Power BI)'], ['real', 'REAL (meta só com X)']]) + sel('pg-esc', 'Meta pela escala', F.esc, [['sim', 'Sim · escala do Controle de Jornada'], ['nao', 'Não · igual ao Power BI']])) +
-      '<details class="pg-fc"><summary>Só para as tabelas antigas</summary>' + sel('pg-med', 'Diário Financeiro: mostrar', F.med, MEDS.map(m => [m, m])) + '<div class="fld"><label for="pg-pmin">% do dia a partir de</label><input type="number" id="pg-pmin" inputmode="decimal" value="' + esc(F.pmin) + '" placeholder="ex.: 0"></div><div class="fld"><label for="pg-pmax">% do dia até</label><input type="number" id="pg-pmax" inputmode="decimal" value="' + esc(F.pmax) + '" placeholder="ex.: 99,99"></div></details>';
+    const curtos = [['', 'Mês todo'], [volta(1), 'Só o dia'], [volta(7), 'Últimos 7 dias'], [volta(15), 'Últimos 15 dias']].filter(([v], i) => !i || v);
+    const meses = Array.from({ length: 12 }, (_, i) => { const x = new Date(+hoje().slice(0, 4), +hoje().slice(5, 7) - 1 - i, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); });
+    if (!meses.includes(F.mes)) meses.push(F.mes);
+    const rolou = {}; fil.querySelectorAll('.msel[data-ms]').forEach(m => { const l = m.querySelector('.msel-l'); if (l) rolou[m.dataset.ms] = l.scrollTop; });
+    fil.innerHTML = '<div style="display:grid;gap:14px">' +
+      grupo('Período') + sel('pg-mes', 'Mês', F.mes, meses.map(m => [m, mesTxt(m)])) +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + data('pg-de', 'De', F.de || D[0], D0) + data('pg-dia', 'Até', D0, D[D.length - 1]) + '</div>' +
+      sel('pg-atalho', 'Atalho', curtos.some(c => c[0] === (F.de || '')) ? F.de || '' : '-', curtos.concat(curtos.some(c => c[0] === (F.de || '')) ? [] : [['-', 'Datas escolhidas']])) +
+      grupo('Equipes') + lista(['eq', 'Prefixo', 'Todos']) +
+      '<div class="fld"><label for="pg-busca">Prefixo contém</label><input type="search" id="pg-busca" value="' + esc(F.busca) + '" placeholder="ex.: BCB-O002M" autocomplete="off"></div>' +
+      lista(de('ar')) + lista(de('base')) + lista(de('ger')) + lista(de('co')) + lista(de('sup')) + sel('pg-sit', 'Situação', F.sit, [['', 'Todas'], ['ok', SIT.ok], ['no', SIT.no], ['zero', SIT.zero]]) +
+      grupo('Tipo') + FILT.filter(x => ['te', 'tp', 'ct', 'sp'].includes(x[0])).map(lista).join('') +
+      grupo('Como calcular') + sel('pg-vis', 'Visão', F.vis, [['prev', 'PREVISTO (padrão do Power BI)'], ['real', 'REAL (meta só com X)']]) + sel('pg-esc', 'Meta pela escala', F.esc, [['sim', 'Sim · escala do Controle de Jornada'], ['nao', 'Não · igual ao Power BI']]) +
+      grupo('Só para as tabelas antigas') + sel('pg-med', 'Diário Financeiro: mostrar', F.med, MEDS.map(m => [m, m])) + '<div class="fld"><label for="pg-pmin">% do dia a partir de</label><input type="number" id="pg-pmin" inputmode="decimal" value="' + esc(F.pmin) + '" placeholder="ex.: 0"></div><div class="fld"><label for="pg-pmax">% do dia até</label><input type="number" id="pg-pmax" inputmode="decimal" value="' + esc(F.pmax) + '" placeholder="ex.: 99,99"></div></div>';
+    fil.querySelectorAll('.msel[data-ms]').forEach(m => {
+      const k = m.dataset.ms, st = window.msInit(m); st.sel = new Set(lst(k)); st.setOpts(op[k] || [], k === 'ar' ? v => AREA_NM[v] || v : null);
+      m.addEventListener('change', e => { if (e.target !== m) return; msA = k; F[k] = [...st.sel].join('|'); desenha(); });
+      if (msA === k) { m.querySelector('.msel-p').hidden = false; m.querySelector('.msel-l').scrollTop = rolou[k] || 0; msA = ''; }
+    });
     if (fo && el(fo)) el(fo).focus({ preventScroll: true });
   }
 
@@ -594,12 +613,12 @@
   fil.addEventListener('change', e => {
     const t = e.target;
     if (t.id === 'pg-mes') { if (/^\d{4}-\d{2}$/.test(t.value) && t.value !== F.mes) { F.mes = t.value; F.dia = ''; F.de = ''; carrega(false); } return; }
-    const m = { 'pg-de': 'de', 'pg-dia': 'dia', 'pg-vis': 'vis', 'pg-esc': 'esc', 'pg-med': 'med', 'pg-pmin': 'pmin', 'pg-pmax': 'pmax', 'pg-busca': 'busca' }[t.id];
+    if ((t.id === 'pg-de' || t.id === 'pg-dia') && t.value && !diasDe(F.mes).includes(t.value)) return;
+    const m = { 'pg-atalho': 'de', 'pg-sit': 'sit', 'pg-de': 'de', 'pg-dia': 'dia', 'pg-vis': 'vis', 'pg-esc': 'esc', 'pg-med': 'med', 'pg-pmin': 'pmin', 'pg-pmax': 'pmax', 'pg-busca': 'busca' }[t.id];
+    if (t.id === 'pg-atalho' && t.value === '-') return;
     if (m) { F[m] = m === 'busca' ? t.value.trim() : String(t.value).replace(',', '.'); desenha(); return; }
     if (t.dataset.k) { const l = lst(t.dataset.k).filter(x => x !== t.value); if (t.checked) l.push(t.value); F[t.dataset.k] = l.join('|'); desenha(); }
   });
-  fil.addEventListener('toggle', e => { const d = e.target; if (!d.matches('.ge-ms') || !d.isConnected) return; if (d.open) { msA = d.dataset.k; fil.querySelectorAll('.ge-ms[open]').forEach(x => { if (x !== d) x.open = false; }); } else if (msA === d.dataset.k) msA = ''; }, true);
-  fil.addEventListener('click', e => { const b = e.target.closest('[data-fk]'); if (!b) return; const k = b.dataset.fk; F[k] = b.dataset.v; desenha(); const q = fil.querySelector('[data-fk="' + k + '"][data-v="' + b.dataset.v + '"]'); if (q) q.focus({ preventScroll: true }); });
   fil.addEventListener('limpar', () => { if (pronto) AC.limpa(); });
 
   /* ---------- envio das bases: cartões na tela Atualizar com o SIGA (só administrador) ---------- */
