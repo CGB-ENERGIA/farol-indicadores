@@ -243,7 +243,7 @@
     for (const r in P) if (!eqs[r] && Object.values(P[r].p).some(v => v)) L.push({ r, ar: 'GOMAN', cod: '', b: r.split('-')[1] || '', te: 'EXTRA SEM CADASTRO', sub: '', td: '', tp: 'PROD', co: '', ct: '', sp: 'Demais equipes', f: '', ok: true, prod: P[r] });
     return L.sort((a, b) => a.b.localeCompare(b.b) || a.te.localeCompare(b.te) || a.r.localeCompare(b.r));
   }
-  const passaFiltro = q => q.ok && bate('ar', q.ar) && bate('base', q.b) && bate('tp', q.tp) && bate('te', q.te) && bate('co', q.co) && bate('ct', q.ct) && bate('sp', q.sp) && bate('eq', q.r) && (!F.busca || String(q.r).toUpperCase().includes(F.busca.trim().toUpperCase()));
+  const passaFiltro = q => q.ok && bate('ar', q.ar) && bate('base', q.b) && bate('tp', q.tp) && bate('te', q.te) && bate('co', q.co) && bate('ger', q.ger) && bate('sup', q.sup) && bate('ct', q.ct) && bate('sp', q.sp) && bate('eq', q.r) && (!F.busca || String(q.r).toUpperCase().includes(F.busca.trim().toUpperCase()));
   /* uma linha por equipe e dia; comEsc = trocar a frequência pela escala onde houver escala */
   function linhasDo(ym, comEsc) {
     const D = diasDe(ym), H = hoje(), P = prodDoMes(ym), Q = equipesDo(ym, P), metas = Object.fromEntries(Object.entries((MET && MET.m) || {}).map(([k, v]) => [limpo(k), v])), fal = (CAD && CAD.fal && CAD.fal[ym]) || {}, falj = (CAD && CAD.falj && CAD.falj[ym]) || {};
@@ -251,6 +251,8 @@
     /* gerente e supervisor vêm da hierarquia das equipes, a mesma dos outros indicadores */
     const HI = (window.FAROL_HIER && window.FAROL_HIER()) || {};
     Q.forEach(q => { const h = (HI.itens || {})[String(q.r).replace(/\s+/g, '').toUpperCase()] || {}; q.ger = h.ger || ''; q.sup = h.sup || ''; });
+    /* quem não tem vira opção própria: senão, com um supervisor só, marcá-lo seria o mesmo que "Todos" */
+    for (const [k, t] of [['ger', 'Sem gerente'], ['sup', 'Sem supervisor']]) if (Q.some(q => q[k])) Q.forEach(q => { q[k] = q[k] || t; });
     const L = Q.filter(passaFiltro).map(q => {
       /* como no Power BI, o subtipo casa sem diferenciar maiúsculas */
       const mm = (metas[limpo(q.sub)] || {})[ym], metaM = typeof mm === 'number' ? mm : 0, T = limpo(q.td), todos = T === 'TODOS OS DIAS', ss = T === 'DU SEG SEX';
@@ -570,7 +572,7 @@
   function pintaFil(R) {
     const Q = R ? R.Q.filter(q => q.ok) : [], un = f => [...new Set(Q.map(f))].filter(Boolean).sort((a, b) => a.localeCompare(b));
     const outros = k => q => FILT.every(([j]) => j === k || j === 'eq' || bate(j, j === 'base' ? q.b : q[j]));
-    const op = { ar: un(q => q.ar), base: un(q => q.b), tp: un(q => q.tp), te: un(q => q.te), co: un(q => q.co), ct: un(q => q.ct), sp: ['Spot BDC', 'Spot STI', 'Demais equipes'], eq: Q.filter(q => outros('eq')(q) || lst('eq').includes(q.r)).map(q => q.r) };
+    const op = { ar: un(q => q.ar), base: un(q => q.b), tp: un(q => q.tp), te: un(q => q.te), co: un(q => q.co), ger: un(q => q.ger), sup: un(q => q.sup), ct: un(q => q.ct), sp: ['Spot BDC', 'Spot STI', 'Demais equipes'], eq: Q.filter(q => outros('eq')(q) || lst('eq').includes(q.r)).map(q => q.r) };
     const a = document.activeElement, fo = a && fil.contains(a) ? a.id : '', D = diasDe(F.mes), D0 = R ? R.D0 : '';
     const sel = (id, t, v, ops) => '<div class="fld"><label for="' + id + '">' + t + '</label><select id="' + id + '">' + ops.map(([k, x]) => '<option value="' + esc(k) + '"' + (k === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></div>';
     /* mesmo molde dos outros filtros do site: título cinza, um campo por linha e lista com busca e "Selecionar todos" */
