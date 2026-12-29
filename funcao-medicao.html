@@ -4705,6 +4705,7 @@ const DVF = { sub: "tri", q: "", dev: "", set: "", sit: "", pend: false, apcl: f
 let DV = null;
 /* datas do Lab 3C (planilha MED.DATAS GERAL, inserida em Bases): [medidor, motivo, dias baixa×Lab, empresa, situação do prazo, grupo de tensão, recebimento Lab 3C, depósito atual, depósito anterior, material, nota, baixa do serviço] */
 let DVD = null;
+let DVL = null; /* datas por devolução (planilha DATA ATUALIZADAS) */
 const dvdMapa = () => DVD ? (DVD._m || (DVD._m = new Map(DVD.rows.map(r => [String(r[0]), r])))) : null;
 const DVD_H = ["Medidor", "Motivo", "Dias baixa x Lab 3C", "Empresa de devolução", "Situação do prazo", "Grupo de tensão", "Recebimento no Lab 3C", "Depósito atual", "Depósito anterior", "Material", "Nota", "Data da baixa do serviço"];
 const dvBlk = (n, id, t, p) => `<div data-b="${n}" class="pblk" id="${id}"><span class="pblk-n">${n}</span><div><h2>${t}</h2><p>${p}</p></div></div>`;
@@ -4755,6 +4756,16 @@ function dvPrepara() {
       DVF.dvdN = lig.filter(Boolean).length;
     }
   } catch (e) { console.error("Devolvidos · datas do Lab 3C:", e); }
+  /* datas por lote (planilha DATA ATUALIZADAS): só completa o que está vazio no medidor */
+  try {
+    if (DVL) {
+      const n = G.n, dec = c => { if (c.v) return c.v.slice(); const out = new Array(n).fill(null); if (c.e) return out; let p = 0; for (let k = 0; k < c.x.length; k += 2) for (let q = 0; q < c.x[k + 1]; q++) out[p++] = c.u[c.x[k]]; return out; };
+      const tri = new Map(DVL.rows.filter(x => x.tipo === "TRI").map(x => [x.n, x.d])), ver = new Map(DVL.rows.filter(x => x.tipo === "VER").map(x => [x.n, x.d]));
+      const lig = dec(G.c.find(c => c.n === "DEV")).map(v => tri.get(bdNumLote(v)) || null);
+      G.c.forEach(c => { const k = bdNz(c.n); if (c.n === "DEV" || !lig.some(d => d && d[k] != null)) return; const v = dec(c); lig.forEach((d, i) => { if (d && d[k] != null && (v[i] == null || v[i] === "")) v[i] = d[k]; }); delete c.u; delete c.x; delete c.e; c.v = v; c.t = "d"; });
+      VER.forEach(r => { const d = ver.get(bdNumLote(r[0])); if (!d) return; [[9, "SOL. PLAN"], [10, "SOL. FRETE"], [11, "ENVIO/TRANSPORTE"], [12, "AGENDAMENTO REC. LAB-3C"], [13, "RECEB. LAB-3C VIA SISTEMA"]].forEach(([i, c]) => { if ((r[i] == null || r[i] === "") && d[c] != null) r[i] = new Date(d[c] * 864e5).toISOString().slice(0, 10); }); });
+    }
+  } catch (e) { console.error("Devolvidos · datas por lote:", e); }
   /* colunas em vetores + coluna DEPÓSITO (L3C1 / L3C2 pelo palete) */
   const N = G.n, C = G.c;
   C.forEach(c => { if (c.x) { const a = new Uint16Array(N); let p = 0; for (let k = 0; k < c.x.length; k += 2) { a.fill(c.x[k], p, p + c.x[k + 1]); p += c.x[k + 1]; } c.a = a; } });
@@ -6998,13 +7009,47 @@ function bdDevAplica(lote, linhas) {
   });
   G.n += novos.length - saiu; DV = null; return { novo: novos.length, mudou, saiu };
 }
+const bdNz = v => String(v == null ? "" : v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+const bdNumLote = v => { const m = /(\d+)/.exec(String(v == null ? "" : v)); return m ? String(+m[1]).padStart(2, "0") : ""; };
+const bdDiaDe = v => v instanceof Date && !isNaN(v) ? Math.floor(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate()) / 864e5) : null;
+/* verificação: troca os lotes que vieram na planilha e guarda o que o medidor já tinha preenchido e veio vazio */
+function bdVerAplica(rows) {
+  const lotes = new Set(rows.map(r => bdNumLote(r[0]))), novos = new Set(rows.map(r => String(r[3]))), velho = new Map(DV0.ver.map(r => [String(r[3]), r]));
+  const juntas = rows.map(r => { const a = velho.get(String(r[3])); return a ? r.map((v, i) => v == null || v === "" ? a[i] : v) : r; });
+  DV0.ver = DV0.ver.filter(r => !novos.has(String(r[3])) && !lotes.has(bdNumLote(r[0]))).concat(juntas); DV = null;
+}
+/* planilha MED. DEV. nova: abas TRIAGEM e VERIFICAÇÃO, com o lote na coluna DEVOLUÇÃO */
+async function bdImportaDevNova(f, wb, abaT, abaV) {
+  const le = n => n ? XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: "", raw: true }) : [];
+  const cl = (r, ...ns) => { const ks = Object.keys(r); for (const n of ns) { const k = ks.find(k => bdNz(k) === n) || ks.find(k => bdNz(k).startsWith(n)); if (k) return r[k]; } return ""; };
+  const porLote = {}; for (const r of le(abaT)) { const n = bdNumLote(cl(r, "DEVOLUCAO")), m = bdTx(cl(r, "MEDIDORES", "MEDIDOR")); if (!n || !m) continue;
+    (porLote["DEV " + n] = porLote["DEV " + n] || []).push({ DEV: "DEV " + n, CAIXA: cl(r, "CAIXA") || null, PALETE: bdTx(cl(r, "PALETE")) || null, COD_MATERIAL: bdTx(cl(r, "MATERIAL")) || null, MEDIDOR: m, "STATUS_USUÁRIO": bdTx(cl(r, "STATUS")) || "TRIA", SETOR: bdTx(cl(r, "SETOR")) || null, "ENTREGA ALMOX BCB": bdDiaDe(cl(r, "ENTREGA")) }); }
+  const iso = v => { const d = bdDiaDe(v); return d == null ? null : new Date(d * 864e5).toISOString().slice(0, 10); };
+  const ver = []; for (const r of le(abaV)) { const n = bdNumLote(cl(r, "DEVOLUCOES", "DEVOLUCAO")), m = bdTx(cl(r, "MEDIDORES", "MEDIDOR")); if (!n || !m) continue;
+    ver.push(["DEV. " + n, cl(r, "CAIXA") || null, Number(cl(r, "MATERIAL")) || null, m, null, bdTx(cl(r, "STATUS")) || "VERI", bdTx(cl(r, "BASE/SETOR")) || null, iso(cl(r, "REC/ALMOX", "REC. ALMOX")), null, null, null, null, iso(cl(r, "AGENDAMENTO")), null, bdTx(cl(r, "OBSERVACAO")) || null, iso(cl(r, "DATA DE BAIXA"))]); }
+  const lotes = Object.keys(porLote).sort(); if (!lotes.length && !ver.length) throw new Error("nenhum medidor com o número da devolução nas abas");
+  const txt = []; const K = {};
+  if (ver.length) { bdVerAplica(ver); txt.push(`${fmt(ver.length)} medidores em verificação`); }
+  for (const l of lotes) { K[l] = bdDevAplica(l, porLote[l]); txt.push(`${l}: ${fmt(porLote[l].length)} na triagem`); }
+  const at = bdHoje(); DV0.at = at; DV0.arq = f.name; mostrarPagina(true);
+  let fim = txt.join(" · ") + ".";
+  if (DB) {
+    try {
+      const por = await bdQuem(), m = await DB.doc("bases/devol").get(), L = m.exists ? (m.data().lotes || []) : [];
+      for (const l of lotes) { await bdSalva("dev-" + l.replace(" ", ""), porLote[l], { lote: l, at, arq: f.name, n: porLote[l].length, por }); if (!L.includes(l)) L.push(l); }
+      if (ver.length) await bdSalva("dev-ver", ver, { at, arq: f.name, n: ver.length, por });
+      const em = new Date().toISOString(); await DB.doc("bases/devol").set({ lotes: L, at, arq: f.name, por, em }); BD_VIU.devol = em; await bdAvisa(em); bdResumoFarol(); fim += " Salvo para todos.";
+    } catch (e) { fim += " Sem permissão para salvar para os demais: vale só nesta tela."; }
+  } else fim += " Vale só nesta tela (abra pelo link publicado para salvar para todos).";
+  bdMsg("devol", fim);
+}
 async function bdImportaDev(f) {
   bdMsg("devol", "Lendo " + f.name + "…");
   try {
     await loadXLSX();
     const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true });
     const aba = wb.SheetNames.find(n => /MED\.?\s*DEV\.?\s*\d+\s*GERAL/i.test(n));
-    if (!aba) throw new Error("não encontrei a aba “MED.DEV.NN GERAL”");
+    if (!aba) { const t = wb.SheetNames.find(n => bdNz(n).includes("TRIAGEM")), v = wb.SheetNames.find(n => bdNz(n).includes("VERIFICA")); if (t || v) return await bdImportaDevNova(f, wb, t, v); throw new Error("não encontrei a aba “MED.DEV.NN GERAL” nem as abas TRIAGEM e VERIFICAÇÃO"); }
     const lote = "DEV " + String(/(\d+)/.exec(aba)[1]).padStart(2, "0");
     const raw = XLSX.utils.sheet_to_json(wb.Sheets[aba], { defval: "", raw: true });
     const dia = v => v instanceof Date && !isNaN(v) ? Math.floor(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate()) / 864e5) : null;
@@ -7026,6 +7071,24 @@ async function bdImportaDev(f) {
   } catch (er) { bdMsg("devol", "Erro ao importar: " + (er.message || er)); }
 }
 
+/* planilha DATA ATUALIZADAS: uma linha por devolução (triagem e verificação), com as datas de cada etapa */
+function bdLeLotes(wb) {
+  const rows = [];
+  for (const sn of wb.SheetNames) {
+    const T = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null }); let H = null;
+    for (const r of T) {
+      if (!r) continue; const h = r.map(bdNz);
+      if (h[0] === "DEVOLUCAO" && h.some(x => x.startsWith("QUANT"))) { H = h; continue; }
+      const n = bdNumLote(r[0]); if (!H || !n || !/^DEV/.test(bdNz(r[0]))) continue;
+      const tipo = bdNz(r[1]).startsWith("VERIF") ? "VER" : bdNz(r[1]).startsWith("TRIA") ? "TRI" : ""; if (!tipo) continue;
+      const d = {}; H.forEach((c, i) => { const v = bdDiaDe(r[i]); if (c && v != null) d[c] = v; });
+      rows.push({ n, tipo, d });
+    }
+  }
+  return rows;
+}
+function dvlAplica(x) { DVL = x; DV = null; delete DV_IND.tri; delete DV_IND.ver; try { dvPrepara(); } catch (e) {} if (curId === "bases") renderBases(); else mostrarPagina(true); }
+
 /* planilha MED.DATAS GERAL: data de recebimento no Lab 3C de cada medidor devolvido (uma linha por medidor) */
 async function bdImportaDatas(f) {
   const k = "devdatas"; bdMsg(k, "Lendo " + f.name + "…");
@@ -7035,7 +7098,13 @@ async function bdImportaDatas(f) {
     const nz = v => String(v == null ? "" : v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
     let A = null, hi = -1;
     for (const sn of wb.SheetNames) { const T = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: null }); const i = T.findIndex(r => r && r.some(x => nz(x) === "MEDIDOR_RETIRADO") && r.some(x => /^RECEB/.test(nz(x)))); if (i >= 0) { A = T; hi = i; break; } }
-    if (!A) throw new Error("não encontrei as colunas MEDIDOR_RETIRADO e RECEB. LAB-3C VIA SISTEMA");
+    if (!A) {
+      const L = bdLeLotes(wb); if (!L.length) throw new Error("não encontrei as colunas MEDIDOR_RETIRADO e RECEB. LAB-3C VIA SISTEMA, nem o quadro por DEVOLUÇÃO");
+      const at = f.lastModified ? new Date(f.lastModified).toLocaleDateString("pt-BR") : bdHoje();
+      dvlAplica({ at, arq: f.name, rows: L });
+      bdMsg(k, `Datas de ${fmt(L.filter(x => x.tipo === "TRI").length)} devoluções de triagem e ${fmt(L.filter(x => x.tipo === "VER").length)} de verificação.` + await bdSalvaTxt("devlotes", L, { at, arq: f.name, n: L.length }));
+      return;
+    }
     const H = A[hi].map(nz), ix = (...ns) => { for (const n of ns) { const i = H.indexOf(n); if (i >= 0) return i; } return H.findIndex(h => ns.some(n => h.startsWith(n))); };
     const iM = ix("MEDIDOR_RETIRADO"), iMo = ix("MOTIVO_DEVOLVIDO"), iDi = ix("BAIXA X LAB3C - DIAS"), iEm = ix("EMPRESA_DEVOLUCAO"), iSi = ix("SITUACAO PRAZO"), iGt = ix("GRUPO_TENSAO"), iRe = ix("RECEB. LAB-3C VIA SISTEMA", "RECEB"), iDa = ix("DEPOSITO ATUAL"), iDb = ix("DEPOS_ANTES"), iMa = ix("MATERIAL"), iNo = ix("NOTA"), iBx = ix("DATA - BAIXA DO SERVICO", "DATA - BAIXA");
     const dia = v => { if (v instanceof Date && !isNaN(v)) return Math.floor(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate()) / 864e5); if (typeof v === "number" && v > 30000 && v < 80000) return Math.round(v - 25569); const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v || "")); return m ? Math.floor(Date.UTC(+m[3], +m[2] - 1, +m[1]) / 864e5) : null; };
@@ -7075,7 +7144,9 @@ async function bdCarrega() {
   await tenta("Devolvidos", async () => { const m = await meta("devol"); if (!m) return false; let n = 0;
     const tem = new Set(DV0.ger.c.find(c => c.n === "DEV").u || []);
     for (const lote of m.lotes || []) { const k = "dev-" + lote.replace(" ", ""), mt = await meta(k); if (!mt || !mt.partes || tem.has(lote) && BD_EM0 && mt.em && mt.em <= BD_EM0) continue; const x = bdDevAplica(lote, await bdLe(k, mt)); n += x.novo + x.mudou + x.saiu; viu(k, mt); }
+    const mv = await meta("dev-ver"); if (mv && mv.partes) { bdVerAplica(await bdLe("dev-ver", mv)); viu("dev-ver", mv); n++; }
     viu("devol", m); if (n) { DV0.at = m.at || DV0.at; DV0.arq = m.arq || DV0.arq; } return n > 0; });
+  await tenta("Datas por lote", async () => { const m = await meta("devlotes"); if (!m || !m.partes) return false; const rows = await bdLe("devlotes", m); viu("devlotes", m); dvlAplica({ at: m.at, arq: m.arq, rows }); return true; });
   /* datas do Lab 3C (planilha MED.DATAS GERAL) */
   await tenta("Datas do Lab 3C", async () => { const m = await meta("devdatas"); if (!m || !m.partes) return false; const rows = await bdLe("devdatas", m); viu("devdatas", m); dvdAplica({ at: m.at, arq: m.arq, por: m.por || "", rows }); return true; });
   if (mudou) { prCalc(); mostrarPagina(true); if (curId === "bases") renderBases(); }
