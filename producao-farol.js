@@ -364,7 +364,7 @@
     /* painel de comando: a resposta primeiro, os três medidores logo abaixo */
     const ok = M.pPj >= 0.99999, falta = Math.max(0, M.mPj - M.rAc), feito = M.mPj ? M.rAc / M.mPj : 0;
     const med = (p, nome, re, meta) => '<div class="pg-md' + (p >= 0.99999 ? '' : p >= 0.9 ? ' at' : ' ab') + '">' + gauge(p, nome, pCor(p, C.gOk, C.gAb)) + '<p><b>' + mil(re) + '</b> de ' + mil(meta) + '</p></div>';
-    return '<section class="pg-cmd' + (ok ? '' : ' ab') + '"><p class="pg-cmd-q">Posição em ' + dSem(D0) + ' · ' + num(dus) + ' de ' + num(duM) + ' dias úteis · ' + num(+D0.slice(8) - +R.D[0].slice(8) + 1) + ' de ' + num(R.D.length) + ' dias corridos</p>' +
+    return '<section class="pg-cmd' + (ok ? '' : ' ab') + '"><p class="pg-cmd-q">Posição em ' + dSem(D0) + ' · ' + num(dus) + ' de ' + num(duM) + ' dias úteis (sábado conta meio) · ' + num(+D0.slice(8) - +R.D[0].slice(8) + 1) + ' de ' + num(R.D.length) + ' dias corridos</p>' +
       '<div class="pg-cmd-v"><div><small>' + (R.D[0].slice(8) === '01' ? 'Meta do mês' : 'Meta do período') + '</small><b>' + mil(M.mPj) + '</b></div><div><small>Projetado no ritmo atual</small><b>' + mil(M.rPj) + '</b></div></div>' +
       '<small>Ritmo</small><strong>' + pct(M.pPj) + '</strong><span class="pg-cmd-s ' + (ok ? 'ok' : 'ab') + '">' + (ok ? '▲ na meta' : '▼ abaixo da meta') + '</span>' +
       '<i class="pg-cmd-b" role="img" aria-label="' + pct(feito) + ' da meta do mês feita"><em style="width:' + Math.min(100, feito * 100).toFixed(1) + '%"></em></i>' +
@@ -557,6 +557,13 @@
   }
 
   /* ---------- tela ---------- */
+  /* a área mais atrasada segura a data dos totais: dizer isso na tela */
+  function avisoCorte(R) {
+    const c = Object.entries(R.corte || {}), depois = c.filter(x => x[1] > R.D0), presas = c.filter(x => x[1] <= R.D0);
+    if (!depois.length || !presas.length) return '';
+    const nomes = l => l.map(x => AREA_NM[x[0]] || x[0]).join(' e ');
+    return '<p class="pg-mt" role="note"><b>Atenção</b>Os totais vão até ' + dSem(R.D0) + ' porque ' + nomes(presas) + (presas.length > 1 ? ' só têm' : ' só tem') + ' dados até essa data. ' + nomes(depois) + (depois.length > 1 ? ' já têm' : ' já tem') + ' dados até ' + dSem(depois.map(x => x[1]).sort().pop()) + ', que ainda não entram.</p>';
+  }
   function desenha() {
     if (!sec.isConnected) return; const pg = aqui() || inicial();
     const topo = '<div class="ubar es-bar"><div class="ubar-l"><span class="ubar-ic">' + svg(IC.prd) + '</span><div class="ubar-t"><span class="ubar-tag">PRODUÇÃO CGB · ' + pg.sub.split(' · ')[0].toUpperCase() + '</span><h2>' + pg.t + '</h2><span><b>' + mesTxt(F.mes) + '</b> · visão ' + (F.vis === 'real' ? 'REAL' : 'PREVISTO') + ' · ' + (F.esc === 'sim' ? 'meta pela escala' : 'igual ao Power BI') + '</span>' + (pronto ? '<span>' + atualizadoEm() + '</span>' : '') + '</div></div>' + (pronto && !ocup ? '<div class="ubar-r"><button type="button" class="uprint es-mb" data-pg="novo">' + svg(IC.ref) + '<span>Ler de novo</span></button></div>' : '') + '</div>';
@@ -566,7 +573,7 @@
     const R = calcula(), n = el('filtrosN');
     const at = FILT.filter(x => F[x[0]]).map(x => [x[0], x[1], lst(x[0]).map(v => AREA_NM[v] || v).join(', ')]).concat(F.busca ? [['busca', 'Prefixo', F.busca]] : [], F.sit ? [['sit', 'Situação', SIT[F.sit]]] : [], F.de ? [['de', 'A partir de', dSem(F.de)]] : [], F.dia ? [['dia', 'Data', dSem(F.dia)]] : [], F.vis === 'real' ? [['vis', 'Visão', 'REAL']] : [], F.esc === 'nao' ? [['esc', 'Meta', 'igual ao Power BI']] : []);
     if (aqui() && n) { n.hidden = !at.length; n.textContent = at.length; }
-    const barra = '<div class="pg-fb"><button type="button" class="pg-fbt" data-pg="filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filtros' + (at.length ? '<b>' + at.length + '</b>' : '') + '</button><span>' + mesTxt(F.mes) + ' · até ' + dSem(R.D0) + ' · ' + pl(R.L.length, 'equipe', 'equipes') + '</span></div>';
+    const barra = '<div class="pg-fb"><button type="button" class="pg-fbt" data-pg="filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>Filtros' + (at.length ? '<b>' + at.length + '</b>' : '') + '</button><span>' + mesTxt(F.mes) + ' · até ' + dSem(R.D0) + ' · ' + pl(R.L.length, 'equipe', 'equipes') + '</span></div>' + avisoCorte(R);
     const ch = at.length ? '<div class="ct-fat"><span class="ct-fat-t">Filtros ativos:</span>' + at.map(x => '<button type="button" class="chipf ge-cx" data-pg="tira" data-v="' + x[0] + '" aria-label="Tirar o filtro ' + x[1] + '">' + x[1] + ': ' + esc(x[2]) + '<span class="ge-x"> ✕</span></button>').join('') + '<button type="button" class="btn sm" data-pg="limpa">Limpar filtros</button></div>' : '';
         const corpo = !R.L.length ? '<div class="dcard"><p>' + (CAD && MET ? 'Nenhuma equipe com esses filtros em ' + mesTxt(F.mes) + '.' : 'Envie as bases em <b>Atualizar com o SIGA</b> (planilhas de produção, EQUIPES E FREQUÊNCIA, METAS e FERIADOS) para a produção aparecer.') + '</p></div>' : ({ par: x => window.CGB.cobranca(x, 'par'), rx: x => window.CGB.cobranca(x, 'rx'), rt: x => window.CGB.cobranca(x, 'rt'), cf: x => window.CGB.cobranca(x, 'cf'), res: x => window.CGB.painel ? window.CGB.painel(x) : pagPro(x), eqs: x => window.CGB.equipes(x), sv: x => window.CGB.servicos(x), mon: pagMon, gra: pagGra, tab: pagTab, pai: x => window.CGB.destaques(x) })[pg.v](R);
     sec.innerHTML = topo + abas(pg.id) + barra + manut + (['res', 'eqs', 'pai', 'mon', 'sv', 'par', 'rx', 'rt', 'cf'].includes(pg.v) && pg.id !== ID + '-graf' ? '' : '<p class="ge-nt ge-sit" role="status">' + fontes() + '</p>' + faixaEscala(R) + ch + '<p class="pg-ctx">' + pl(R.L.length, 'equipe', 'equipes') + ' · data escolhida <b>' + dSem(R.D0) + '</b> · troque a data, a visão e os filtros no botão Filtros</p>') + (['res', 'eqs', 'pai', 'mon', 'sv'].includes(pg.v) ? ch : '') + corpo + (pg.v === 'pai' ? '<details class="dcard pg-conf"><summary>Conferência dos dados das planilhas</summary><p class="ge-nt">' + fontes() + '</p>' + pagPai(R) + apontamento(R) + conferencia(R) + '<p class="pg-mais"><a class="btn sm" href="#prod-goman">Tabela meta x real</a> <a class="btn sm" href="#prod-goman-tab">Grade equipe × dia</a> <a class="btn sm" href="#esc-equipes">Calendário das equipes</a></p></details>' : '');
