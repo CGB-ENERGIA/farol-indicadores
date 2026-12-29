@@ -1291,3 +1291,25 @@
   document.head.appendChild(css);
   if (!sec.hidden) G.desenha();
 })();
+
+/* Visão geral: cartão da Produção CGB, com as mesmas contas da tela de Produção */
+(function () {
+  let html = '', ocupado = false, tentou = 0;
+  async function monta() {
+    if (ocupado || html || !window.CGB_DADOS || Date.now() - tentou < 15000) return;
+    ocupado = true; tentou = Date.now();
+    try {
+      const R = await window.CGB_DADOS('', ''), C = window.CGB, T = R.medidas(R.L, R.D0);
+      if (!T.mPj) return;
+      const pc = v => C.pct1(v), cor = v => v >= 0.99999 ? 'ate' : v >= 0.9 ? 'par' : 'nao';
+      const es = R.porEquipe(R).filter(e => e.m > 0), ok = es.filter(e => e.re >= e.m * 0.99999).length;
+      const linha = (n, v) => '<div class="ic-l"><span>' + n + '</span><b>' + v + '</b></div>';
+      const areas = C.AREAS.map(a => { const ls = R.L.filter(l => l.q.ar === a); if (!ls.length) return ''; const m = R.medidas(ls, R.D0); return m.mPj ? linha(R.AREA_NM[a] || a, pc(m.pPj)) : ''; }).join('');
+      html = '<a class="icard" href="#prod-goman"><div class="ic-hd"><span class="ic-k">Produção CGB</span><span class="ic-m">até ' + C.dataBR(R.D0) + '</span></div><div class="ic-v ' + cor(T.pPj) + '">' + pc(T.pPj) + '</div><div><span class="pill ' + cor(T.pPj) + '">' + (T.pPj >= 0.99999 ? 'No ritmo da meta' : 'Abaixo do ritmo') + '</span></div>' +
+        linha('Realizado / meta do mês', C.mil(T.rAc) + ' / ' + C.mil(T.mPj)) + areas + linha('Equipes na meta', ok + ' de ' + es.length) + '<span class="ic-go">Abrir painel →</span></a>';
+      document.dispatchEvent(new Event('farol:cartao'));
+    } catch (e) { console.warn('cartão da Produção CGB:', e.message); }
+    finally { ocupado = false; }
+  }
+  window.CGB_CARD = () => { if (!html) setTimeout(monta, 800); return html; };
+})();
