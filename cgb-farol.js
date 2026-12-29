@@ -229,7 +229,7 @@
     return (borda ? '<path d="M' + P([2, 0], [4, 2], [4, 4], [2, 6], [0, 4], [0, 2]) + 'z" fill="#fefefe" stroke="#fefefe" stroke-width="' + borda + '" stroke-linejoin="round"/>' : '')
       + '<g class="ia-simb">' + T('#711424', [2, 0], [3, 1], [2, 2], [1, 1]) + T('#7d162a', [3, 1], [4, 2], [3, 3], [2, 2]) + T('#a4183e', [4, 2], [4, 4], [3, 3]) + T('#7d162a', [3, 3], [4, 4], [3, 5], [2, 4]) + T('#711424', [2, 4], [3, 5], [2, 6], [1, 5]) + T('#9f183c', [1, 3], [2, 4], [1, 5], [0, 4]) + T('#b92454', [0, 2], [1, 3], [0, 4]) + T('#9f183c', [1, 1], [2, 2], [1, 3], [0, 2]) + '</g><path d="M' + P([2, 2], [3, 3], [2, 4], [1, 3]) + 'z" fill="#fefefe"/>';
   }
-  const B = { nome: 'CGB', svg: '<path d="M60 14V5" stroke="#d9cfc9" stroke-width="4"/><circle class="ia-luz" cx="60" cy="5" r="5" fill="#ffd94a"/><path d="M34 72Q16 76 16 96M86 72q18 4 18 24" fill="none" stroke="#d9cfc9" stroke-width="8" stroke-linecap="round"/><path d="M34 66q0-6 6-6h40q6 0 6 6v36q0 16-16 16H50q-16 0-16-16z" fill="#fefefe"/><rect x="22" y="13" width="76" height="47" rx="19" fill="#fefefe"/><rect x="29" y="22" width="62" height="30" rx="13" fill="#4a0b16"/>' + olhos(47, 73, 35, 4.6, '#ffd94a') + '<path class="ia-boca" d="M53 42q7 5.500 14 0" fill="none" stroke="#ffd94a" stroke-width="3" stroke-linecap="round"/>' + simbolo(44, 65, 8, 0) };
+  const B = { nome: 'CGB', svg: '<path d="M60 14V5" stroke="#d9cfc9" stroke-width="4"/><circle class="ia-luz" cx="60" cy="5" r="5" fill="#ffd94a"/><path d="M34 72Q16 76 16 96" fill="none" stroke="#d9cfc9" stroke-width="8" stroke-linecap="round"/><path d="M34 66q0-6 6-6h40q6 0 6 6v36q0 16-16 16H50q-16 0-16-16z" fill="#fefefe"/><rect x="22" y="13" width="76" height="47" rx="19" fill="#fefefe"/><rect x="29" y="22" width="62" height="30" rx="13" fill="#4a0b16"/>' + olhos(47, 73, 35, 4.6, '#ffd94a') + '<path class="ia-boca" d="M53 42q7 5.500 14 0" fill="none" stroke="#ffd94a" stroke-width="3" stroke-linecap="round"/>' + simbolo(44, 65, 8, 0) + '<g class="ia-braco"><path d="M86 72q18 4 18 24" fill="none" stroke="#d9cfc9" stroke-width="8" stroke-linecap="round"/><circle class="ia-mao" cx="104" cy="96" r="6.5" fill="#fefefe"/></g>' };
   const boneco = c => '<svg class="ia-bon ' + (c || '') + '" viewBox="0 0 120 120" aria-hidden="true">' + B.svg + '</svg>';
 
   /* ---------- visual ---------- */
@@ -238,6 +238,11 @@
 .ia-bt:hover{transform:translateY(-4px)}.ia-bt:active{transform:scale(.96)}.ia-bt[aria-expanded="true"]{visibility:hidden}
 .ia-bon{display:block;width:100%;height:100%;overflow:visible}
 .ia-olho{transform-box:fill-box;transform-origin:center;animation:iaPisca 5.2s infinite}
+/* passou o mouse: ele levanta o braço e acena */
+.ia-braco{transform-box:view-box;transform-origin:86px 72px;transition:transform .2s ease-out}
+.ia-bt:hover .ia-braco,.ia-bt:focus-visible .ia-braco{animation:iaAcena .55s ease-in-out infinite alternate}
+@keyframes iaAcena{from{transform:rotate(-90deg)}to{transform:rotate(-132deg)}}
+@media (prefers-reduced-motion:reduce){.ia-bt:hover .ia-braco,.ia-bt:focus-visible .ia-braco{animation:none;transform:rotate(-110deg)}}
 @keyframes iaPisca{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}
 /* pensando: pisca a antena e os olhos; o símbolo da marca nunca muda (manual, p. 13) */
 .ia-pensa .ia-luz{animation:iaLuz .55s ease-in-out infinite alternate}@keyframes iaLuz{from{opacity:.35}to{opacity:1}}
