@@ -669,7 +669,7 @@
     const L = tem.map(e => ({ e, p: e.par.filter(vale) })).filter(o => o.p.length && (!cbD || o.p.some(x => x.d === cbD))).map(o => (o.v = v(o.p), o)).sort((a, b) => b.v - a.v);
     const ver = cbTodas ? L : L.slice(0, 20), col = 'grid-template-columns:150px repeat(' + datas.length + ',minmax(0,1fr)) 92px';
     const chip = (k, t, n, val, cls) => '<button type="button" class="' + cls + '" data-cbf="' + k + '" aria-pressed="' + (cbF === k) + '"><small>' + t + '</small><strong>' + mil(val) + '</strong><span>' + n + ' dias de equipe</span></button>';
-    const cel = (l, d) => { const x = l.ds.find(y => y.d === d); if (!x || !(x.m > 0 || x.r > 0)) return '<i></i>'; if (x.r > 0) return '<i class="dpc-ok" title="' + esc(cbDia(d) + ' · produziu ' + mil(x.r)) + '"></i>'; const p = { viu: G.viu(l.q.r, d.slice(8)) }; return l.q.tp === 'DISP' || !vale(p) ? '<i class="dpc-off"></i>' : '<i class="' + (p.viu ? 'cb-am' : 'cb-vm') + (d === cbD ? ' dpc-sel' : '') + '" title="' + esc(cbDia(d) + ' · zero · meta ' + mil(x.m) + (p.viu ? ' · no SIGA, sem valor lançado' : ' · nada no SGPO nem no SIGA')) + '"></i>'; };
+    const cel = (l, d) => { const x = l.ds.find(y => y.d === d); if (!x || !(x.m > 0 || x.r > 0)) return '<i></i>'; if (x.r > 0) return '<i class="dpc-ok" title="' + esc(cbDia(d) + ' · produziu ' + mil(x.r)) + '"></i>'; const p = { viu: G.viu(l.q.r, d.slice(8)) }; if (cbEspera(l.q.ar, d)) return '<i class="dpc-off" title="' + esc(cbDia(d) + ' · aguardando lançamento') + '"></i>'; return l.q.tp === 'DISP' || !vale(p) ? '<i class="dpc-off"></i>' : '<i class="' + (p.viu ? 'cb-am' : 'cb-vm') + (d === cbD ? ' dpc-sel' : '') + '" title="' + esc(cbDia(d) + ' · zero · meta ' + mil(x.m) + (p.viu ? ' · no SIGA, sem valor lançado' : ' · nada no SGPO nem no SIGA')) + '"></i>'; };
     const linhaDe = new Map(cbR.L.map(l => [l.q.r, l]));
     return cbTopo('Dias parados · meta no dia e produção zero', pior.length ? pior.map(x => cbDia(x.d)).join(', ') : 'Nenhum', pior.length ? (pior.length > 1 ? 'são os dias que mais pesam: ' : 'é o dia que mais pesa: ') + mil(pior.reduce((a, x) => a + x.v, 0)) + ' de ' + mil(totF) : 'nenhum dia parado neste filtro') +
       '<div class="dpc-chips">' + chip(0, 'Tudo', todos.length, v(todos), '') + chip(1, 'Nada no SGPO nem no SIGA · conferir falta', sem.length, v(sem), 'dpc-vm') + chip(2, 'No SIGA, sem valor no SGPO · cobrar lançamento', todos.length - sem.length, v(todos) - v(sem), 'dpc-am') + '</div>' +
@@ -686,7 +686,7 @@
     const L = E.filter(e => e.par.length).map(e => {
       const D = linha.get(e.r).ds.filter(x => x.d <= D0), m = D.reduce((a, x) => a + x.m, 0), r = D.reduce((a, x) => a + x.r, 0);
       const forte = (y, z) => y && y.r > 0 && y.r >= 1.5 * (y.m || z.m);
-      const z = D.map((x, i) => x.m > 0 && !(x.r > 0) ? { d: x.d, m: x.m, colado: forte(D[i - 1], x) || forte(D[i + 1], x) } : null).filter(Boolean);
+      const z = D.map((x, i) => x.m > 0 && !(x.r > 0) && !cbEspera(e.q.ar, x.d) ? { d: x.d, m: x.m, colado: forte(D[i - 1], x) || forte(D[i + 1], x) } : null).filter(Boolean);
       const soltos = z.filter(x => !x.colado), col = z.filter(x => x.colado), ok = r >= m, soma1 = a => a.reduce((t, x) => t + x.m, 0);
       const ult = D.slice().reverse().find(x => x.r > 0);
       return { e, D, m, r, z, soltos, ult, v: [ok ? 0 : soma1(soltos), ok ? 0 : soma1(col), ok ? soma1(z) : 0] };
@@ -1087,13 +1087,46 @@
       cbTab(['Base', 'Equipes sem meta', 'Dias sem sinal', 'Dias sem apontamento', 'Equipes de valor fixo'], Object.entries(o).sort((a, b) => (b[1][1] + b[1][2]) - (a[1][1] + a[1][2])).map(([b, g]) => ['<b>' + esc(b) + '</b>', g[0], g[1], g[2], g[3]]));
   }
   const cbSec = (id, h) => h ? '<article class="vs-sec" id="vs-' + id + '">' + h + '</article>' : '';
+  /* Dias parados por área: cada uma com o seu nome para o dia zerado */
+  let cbArea = '', cbLim = '';
+  const cbEspera = (ar, d) => ar === 'GOMAN' && !!cbLim && d > cbLim;
+  const DPA = [['', 'Todas'], ['GOMAN', 'GOMAN · falta apontamento'], ['GSTC', 'GSTC · ausente'], ['GERE', 'Fiscalização · falta']];
+  const TERMOS = {
+    GOMAN: [['Dias parados · meta no dia e produção zero', 'Falta apontamento · meta no dia e nada lançado'], ['quem parou de verdade', 'quem está sem apontamento'], ['Equipes paradas por dia', 'Equipes sem apontamento por dia'], ['ver quem parou', 'ver quem está sem apontamento'], ['quem parou', 'quem está sem apontamento'], ['nenhum dia parado', 'nenhum dia sem apontamento'], ['Dias parados', 'Dias sem apontamento'], ['dias parados', 'dias sem apontamento'], ['dia parado', 'dia sem apontamento'], ['equipes paradas', 'equipes sem apontamento'], ['Zerou ', 'Sem apontamento em '], ['paradas há', 'sem apontamento há'], ['Parada agora há', 'Sem apontamento há'], ['valor parado', 'valor sem apontamento'], ['VALOR PARADO', 'VALOR SEM APONTAMENTO'], ['mil parados', 'mil sem apontamento'], ['zero a cobrar', 'apontamento a cobrar']],
+    GSTC: [['Dias parados · meta no dia e produção zero', 'Ausente · meta no dia e nada registrado'], ['quem parou de verdade', 'quem ficou ausente'], ['Equipes paradas por dia', 'Equipes ausentes por dia'], ['ver quem parou', 'ver quem ficou ausente'], ['quem parou', 'quem ficou ausente'], ['nenhum dia parado', 'nenhuma ausência'], ['Dias parados', 'Dias ausentes'], ['dias parados', 'dias ausentes'], ['dia parado', 'dia ausente'], ['equipes paradas', 'equipes ausentes'], ['Zerou ', 'Ausente em '], ['paradas há', 'ausentes há'], ['Parada agora há', 'Ausente há'], ['valor parado', 'valor ausente'], ['mil parados', 'mil ausentes'], ['zero a cobrar', 'ausência a cobrar']]
+  };
+  const cbTermos = h => (TERMOS[cbArea] || []).reduce((t, x) => t.split(x[0]).join(x[1]), h);
+  const cbAreaBt = () => '<nav class="vs-nav" aria-label="Área">' + DPA.map(a => '<button type="button" data-dpa="' + a[0] + '" aria-pressed="' + (cbArea === a[0]) + '">' + a[1] + '</button>').join('') + '</nav>';
+  /* fiscalização é valor fixo: o dia parado é a falta que o site já recebe */
+  function cbFaltasGere(E, D0) {
+    const linha = new Map(cbR.L.map(l => [l.q.r, l]));
+    const L = E.map(e => { const d = linha.get(e.r).ds.filter(x => x.d <= D0 && x.fal > 0); return { e, d, v: d.reduce((a, x) => a + Math.max(0, x.m - x.r), 0) }; }).filter(o => o.d.length).sort((a, b) => b.v - a.v);
+    return cbTopo('Faltas · lançadas no site', mil(L.reduce((a, o) => a + o.v, 0)), L.length + ' equipes com falta até ' + G.dSem(D0)) +
+      (L.length ? cbTab(['Equipe', 'Faltas em', 'Dias com falta', 'Valor que deixou de contar'], L.map(o => [cbEqBt(o.e), o.d.map(x => x.d.slice(8)).join(', '), o.d.length, mil(o.v)])) : cbNota('Nenhuma falta lançada.'));
+  }
+  function cbDiasArea(X) {
+    const d = new Date(X.D0 + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 3); cbLim = d.toISOString().slice(0, 10);
+    const todos = cbR, E0 = X.E.filter(e => !cbArea || e.q.ar === cbArea);
+    if (cbArea === 'GERE') return cbAreaBt() + cbSec(0, cbFaltasGere(E0, X.D0));
+    let n = 0, v = 0;
+    const E = E0.map(e => { if (e.q.ar !== 'GOMAN') return e; const esp = e.par.filter(x => x.d > cbLim); n += esp.length; v += esp.reduce((a, x) => a + x.m, 0); return Object.assign({}, e, { par: e.par.filter(x => x.d <= cbLim) }); });
+    try {
+      cbR = Object.assign({}, todos, { L: todos.L.filter(l => !cbArea || l.q.ar === cbArea) });
+      const Y = Object.assign({}, X, { E }), L = [['Cobrar primeiro', cbFila], ['Calendário', cbParados], ['Onde para', cbOnde], ['Quem concentra', cbPareto], ['Dia da semana', cbSemana], ['Semana a semana', cbEvol], ['Reincidentes', cbReinc]].map(a => [a[0], a[1](Y)]).filter(a => a[1]);
+      return cbAreaBt() + (n ? cbNota('GOMAN: ' + n + ' dias de equipe dos últimos 3 dias (' + mil(v) + ') estão aguardando lançamento e não entram na cobrança.') : '') +
+        cbTermos('<nav class="vs-nav" aria-label="Ir para">' + L.map((a, k) => '<button type="button" data-vsj="' + k + '">' + a[0] + '</button>').join('') + '</nav>' + L.map((a, k) => cbSec(k, a[1])).join(''));
+    } finally { cbR = todos; }
+  }
+  document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('#prdGPag [data-dpa]'); if (!t) return; cbArea = t.dataset.dpa; cbD = ''; cbTodas = false; cbFilTodas = false; cbPinta(); });
   function cbTela(v, X) {
+    if (v === 'par') return cbDiasArea(X);
+    cbLim = '';
     let L;
     if (v === 'rx') {
       const r = cbRaio(X), cab = r.split('<div class="cb-qs">')[0];
       if (!X.E.some(e => e.m > 0)) return r;
       L = [['Resumo', r], ['Turno', cbTopo('Turno', esc(cbEq), 'para onde vai o tempo, pela Jornada em Campo') + cbRxTurno(X)], ['Dia a dia', cbTopo('Dia a dia', esc(cbEq), 'o que a equipe fez em cada dia, contra a meta') + cbRxDia(X)], ['Acumulado', cbRxAcum(X)], ['Dia da semana', cbRxSem(X)], ['Serviços', cbRxServ(X)], ['Comparação', cbTopo('Comparação com o grupo', esc(cbEq), 'contra as equipes do mesmo tipo') + cbRxComp(X)]];
-    } else L = { par: [['Cobrar primeiro', cbFila], ['Calendário', cbParados], ['Onde para', cbOnde], ['Quem concentra', cbPareto], ['Dia da semana', cbSemana], ['Semana a semana', cbEvol], ['Reincidentes', cbReinc]],
+    } else L = {
       rt: [['Fechamento', cbGeral], ['Faixas', cbFaixas], ['Bases', cbBasesR], ['Lista', cbRitmo], ['Mapa de risco', cbMapa], ['Simulador', cbSim]],
       cf: [['Lista', cbConf], ['Completude', cbFontes], ['Fora do comum', cbFora], ['Sem apontamento', cbAtraso], ['Por base', cbPorBase], ['Impacto', cbImpacto], ['Para enviar', cbTexto]] }[v].map(a => [a[0], a[1](X)]);
     L = L.filter(a => a[1]);
