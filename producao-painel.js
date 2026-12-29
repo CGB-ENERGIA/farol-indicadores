@@ -926,7 +926,7 @@
       const L = j.partes.map(k => ({ n: k[1], cor: k[2], v: j.pt[k[0]] || 0 })).filter(x => x.v > 0), tot = L.reduce((a, x) => a + x.v, 0), sv = j.pt.sv || 0;
       c.innerHTML = '<p class="cb-fr">De cada turno, <b>' + pct1(sv / tot) + '</b> é serviço: ' + j.dur(sv) + '</p><div class="vs-pt">' + L.map(x => '<i style="flex:' + x.v + ';background:' + x.cor + '" title="' + esc(x.n + ' · ' + j.dur(x.v)) + '"></i>').join('') + '</div>' +
         L.slice().sort((a, b) => b.v - a.v).map(x => '<div class="vs-b"><span>' + esc(x.n) + '</span><i><u style="width:' + (x.v / tot * 100).toFixed(1) + '%;background:' + x.cor + '"></u></i><b>' + j.dur(x.v) + '</b></div>').join('') +
-        '<p class="cb-nt">Valor do meio (mediana) de ' + j.nt + ' turnos; por isso a soma pode não fechar um turno exato.</p>';
+        '<p class="cb-nt">Média de ' + j.nt + ' turnos com serviço no período.</p>';
     } catch (er) { c.innerHTML = '<p class="cb-nt">Não consegui ler a jornada: ' + esc(er.message) + '</p>'; }
   }
   const cbAbertas = E => E.filter(e => e.q.tp !== 'DISP' && e.mMes > 0 && e.falta > .5);
