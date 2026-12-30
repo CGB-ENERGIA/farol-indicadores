@@ -2199,6 +2199,7 @@ body.em-hub .wrap main > .patm{margin:22px 24px 0}
 .dvc-b{width:100%;height:180px;display:flex;flex-direction:column;justify-content:flex-end;background:var(--sunken);border-radius:8px;overflow:hidden}
 .dvc-b span{display:block;width:100%;flex:none;transition:height .5s ease}
 .dvc-b span:first-child{border-radius:7px 7px 0 0}
+.dvc.dvd{gap:4px}.dvd-c{flex:1 0 54px}.dvd-b{display:flex;gap:3px;width:100%;height:200px;align-items:flex-end}.dvd-b>div{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}.dvd-b b{font-size:11.5px;white-space:nowrap;letter-spacing:-.2px}@media (max-width:1540px){.dv-2[data-b="4"]{grid-template-columns:1fr}}.dvd-b span{display:block;width:100%;flex:none;border-radius:5px 5px 0 0;transition:height .5s ease}
 .dvc-c small{color:var(--muted);font-size:12px;white-space:nowrap}
 .dvc-c em{font-style:normal;font-size:11.5px;font-weight:700}
 .dvh{display:grid;gap:7px}
@@ -4840,10 +4841,10 @@ function renderDevol() {
   el.innerHTML = `<div class="vgh alm-h"><div class="vgh-top"><div class="ubar-l"><div><span class="ubar-tag">Função Medição · Lab 3C</span><h2>Medidores devolvidos</h2>
       <span class="vgh-ate">Arquivo <b>${esc(DV0.arq)}</b> de <b>${esc(DV0.at)}</b>${DVD ? ` · datas do Lab 3C de <b>${esc(DVD.at)}</b>` : ""} · ${fmt(DV.N)} em triagem · ${fmt(DV.VER.length)} em verificação${DVF.addT || DVF.addV ? ` · inclui ${fmt((DVF.addT || 0) + (DVF.addV || 0))} retirados ainda sem devolução` : ""}</span></div></div></div></div>
     <div class="dv-abas" role="group" aria-label="Seções do Lab 3C"><button type="button" class="btn${ver ? "" : " primary"}" data-dvsub="tri" aria-pressed="${!ver}">Medidores em triagem <b>${fmt(DV.N)}</b></button><button type="button" class="btn${ver ? " primary" : ""}" data-dvsub="ver" aria-pressed="${ver}">Medidores em verificação <b>${fmt(DV.VER.length)}</b></button></div>
-    ${ver ? "" : `<nav class="pblk-nav" aria-label="Blocos dos devolvidos">${[[1, "Como está o prazo"], [2, "Quem cobrar"], [3, "Tempo até o Lab 3C"], [4, "Evolução"], [5, "Lista de medidores"]].map(([n, t]) => `<a href="#dv-b${n}" data-b="${n}" data-pblk="dv-b${n}"><b>${n}</b>${t}</a>`).join("")}</nav>${dvBlk(1, "dv-b1", "Como está o prazo", "Envios, pendências e a situação do prazo de 60 dias da triagem.")}`}
+    ${`<nav class="pblk-nav" aria-label="Blocos dos devolvidos">${[[1, "Como está o prazo"], [2, "Quem cobrar"], [3, "Tempo até o Lab 3C"], [4, "Evolução"], [5, "Lista de medidores"]].map(([n, t]) => `<a href="#dv-b${n}" data-b="${n}" data-pblk="dv-b${n}"><b>${n}</b>${t}</a>`).join("")}</nav>${dvBlk(1, "dv-b1", "Como está o prazo", ver ? "Envios, pendências e a situação do prazo de 30 dias da verificação." : "Envios, pendências e a situação do prazo de 60 dias da triagem.")}`}
     <div class="k6 dv-k">${cards}</div>
     <div id="dv-ind-slot"></div>
-    ${ver ? "" : dvBlk(5, "dv-b5", "Lista de medidores", "Todos os medidores da triagem, com busca, filtros e exportação.")}
+    ${dvBlk(5, "dv-b5", "Lista de medidores", `Todos os medidores da ${ver ? "verificação" : "triagem"}, com busca, filtros e exportação.`)}
     <div class="panel">${fil}
       <div class="phd"><h3>${ver ? "Medidores em verificação" : "Medidores em triagem"}</h3><small>${fmt(L.length)} de ${fmt(tot)} medidores</small><span class="tools pr-exp">${ver ? `<button type="button" class="btn sm${DVF.apcl ? " primary" : ""}" data-dvapcl aria-pressed="${DVF.apcl}">APCL · prioridade (${fmt(DV.VER.filter(dvPri).length)})</button>` : ""}<button type="button" class="btn sm primary" data-dvexp><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Exportar Excel</button></span></div>
       <div class="tw dv-tw"><table class="utab dv-t"><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${V.map(linha).join("") || `<tr><td colspan="${cab.length}" class="muted">Nenhum medidor encontrado.</td></tr>`}</tbody></table></div>
@@ -4888,7 +4889,7 @@ function dvIndicadores(sub) {
   const iso2d = v => v ? Math.floor(Date.parse(v + "T00:00:00Z") / 864e5) : null, num = v => typeof v === "number" && isFinite(v) ? v : null;
   const nf = n => n.toLocaleString("pt-BR"), pc = (a, b) => b ? (a / b * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" : "0%";
   let items, prazo, nome, multa, perMeter;
-  if (sub === "ver") { items = DV.VER.map(r => ({ dev: r[0], m: r[3], b: r[6], o: r[14], s: iso2d(r[15]), e: iso2d(r[13]), v: iso2d(r[11]), p: dvPri(r) })); prazo = 30; nome = "verificação"; multa = 500; perMeter = true; }
+  if (sub === "ver") { items = DV.VER.map(r => ({ dev: r[0], m: r[3], b: r[6], o: r[14], s: iso2d(r[15]), e: iso2d(r[13]), v: iso2d(r[11]), p: dvPri(r), mt: r[2] })); prazo = 30; nome = "verificação"; multa = 500; perMeter = true; }
   else { const c = n => DV.col(n), cD = c("DEV"), cB = c("DATA - BAIXA DO SERVIÇO"), cR = c("RECEB. LAB-3C VIA SISTEMA"), cM = c("MEDIDOR"), cS = c("SETOR"), cO = c("OBSERVAÇÃO"), cE = c("ENVIO/TRANSPORTE"); items = [];
     for (let r = 0; r < DV.N; r++) { const o = cO ? DV.val(cO, r) : null; items.push({ dev: DV.val(cD, r), s: num(DV.val(cB, r)), e: cR ? num(DV.val(cR, r)) : null, m: DV.val(cM, r), b: DV.val(cS, r), o, v: num(DV.val(cE, r)), p: /PRIORIDADE/i.test(String(o || "")) }); }
     prazo = 60; nome = "triagem"; multa = 1000; perMeter = false; }
@@ -4905,7 +4906,7 @@ function dvIndicadores(sub) {
     else { okN++; d.ok++; cls = "ok"; }
     d.all++; if (hasV) d.tot++;
     let kk = null; if (hasV) { const dt0 = new Date(it.v * 864e5); kk = dt0.getUTCFullYear() * 12 + dt0.getUTCMonth(); }
-    recs.push({ dev: it.dev, m: it.m, b: it.b, o: it.o, s: it.s, e: it.e, v: it.v, p: it.p, c: cls, k: kk });
+    recs.push({ dev: it.dev, m: it.m, b: it.b, o: it.o, s: it.s, e: it.e, v: it.v, p: it.p, mt: it.mt, c: cls, k: kk });
     if (!hasV) { semEnv++; return; }
     const m = bm[kk] || (bm[kk] = { n: 0, devs: {} }); m.n++;
     const dd = m.devs[it.dev] || (m.devs[it.dev] = { ok: 0, fora: 0, tot: 0, day: it.v }); dd.tot++; if (cls) dd[cls]++;
@@ -4951,50 +4952,51 @@ function dvIndicadores(sub) {
     `<small>Multa potencial: ${brl(pot)}${perMeter ? " (" + nf(risk.length) + (risk.length === 1 ? " medidor)" : " medidores)") : " (" + nf(nDevs) + (nDevs === 1 ? " devolução)" : " devoluções)")}</small></div>` +
     `<button type="button" class="btn" data-exp="1"${risk.length ? "" : " disabled"}>Exportar medidores em risco</button></div><span class="muted alr-msg"></span>` +
     `<p class="ind-note">Contagem de dias da data de baixa até hoje.${semS ? " " + nf(semS) + " medidores sem data de baixa não entram no alerta." : ""}</p></div>`;
-  /* ===== visão com as datas do Lab 3C (planilha MED.DATAS GERAL) · triagem ===== */
+  /* ===== visão com as datas do Lab 3C (planilha MED.DATAS GERAL) · triagem e verificação ===== */
   let extraFx = null;
-  if (sub === "tri") {
+  {
     const MD = dvdMapa(), EQ = new Map((typeof EQUIPES !== "undefined" ? EQUIPES : []).map(e => [String(e.d), e]));
     const RC = recs.filter(r => r.c), dd = RC.map(r => r.e - r.s).sort((a, b) => a - b);
     const qt = p => dd.length ? dd[Math.min(dd.length - 1, Math.floor(p * (dd.length - 1)))] : null, med = qt(.5), p90 = qt(.9), avg = dd.length ? Math.round(dd.reduce((a, b) => a + b, 0) / dd.length) : null;
     const vz = t => `<div class="vx-vazio">${t}</div>`, semD = MD ? "" : vz("Insira a planilha <b>MED.DATAS GERAL</b> em <b>Bases → Datas do Lab 3C</b> para ver este gráfico.");
     const leg2 = `<div class="hb-l"><span><i style="background:var(--s-d)"></i>Dentro do prazo</span><span><i style="background:var(--s-f)"></i>Fora do prazo</span></div>`;
     /* tempo da baixa até o Lab 3C (faixas de dias) */
-    const FX = [[0, 15], [16, 30], [31, 45], [46, 60], [61, 90], [91, 180], [181, 1e9]].map(([a, b]) => ({ a, b, n: dd.filter(d => d >= a && d <= b).length })), mxF = Math.max(1, ...FX.map(x => x.n));
-    const corF = x => x.b <= 45 ? "var(--s-d)" : x.b <= 60 ? "var(--s-c)" : "var(--s-f)", fxNm = x => x.b > 1e8 ? "+180" : x.a + "–" + x.b;
+    const perto = perMeter ? 20 : 45, FX = (perMeter ? [[0, 10], [11, 20], [21, 30], [31, 45], [46, 60], [61, 90], [91, 1e9]] : [[0, 15], [16, 30], [31, 45], [46, 60], [61, 90], [91, 180], [181, 1e9]]).map(([a, b]) => ({ a, b, n: dd.filter(d => d >= a && d <= b).length })), mxF = Math.max(1, ...FX.map(x => x.n));
+    const corF = x => x.b <= perto ? "var(--s-d)" : x.b <= prazo ? "var(--s-c)" : "var(--s-f)", fxNm = x => x.b > 1e8 ? "+" + (x.a - 1) : x.a + "–" + x.b;
     const kp = (v, l, c) => `<div class="dvk"><b${c ? ` style="color:var(${c})"` : ""}>${v}</b><span>${l}</span></div>`;
-    const tempo = `<div class="ind-c" data-b="3"><h3>Quanto tempo o medidor leva até o Lab 3C</h3><p class="sub">Dias entre a baixa do serviço e o recebimento no Lab 3C. Verde até 45 dias, laranja de 46 a 60 (perto do limite) e vermelho acima de ${prazo} (fora do prazo).</p>` +
+    const tempo = `<div class="ind-c" data-b="3"><h3>Quanto tempo o medidor leva até o Lab 3C</h3><p class="sub">Dias entre a baixa do serviço e o recebimento no Lab 3C. Verde até ${perto} dias, laranja de ${perto + 1} a ${prazo} (perto do limite) e vermelho acima de ${prazo} (fora do prazo).</p>` +
       (dd.length ? `<div class="dvks">${kp(nf(med) + " dias", "metade dos medidores chega em até")}${kp(nf(avg) + " dias", "tempo médio")}${kp(nf(p90) + " dias", "9 em cada 10 chegam em até", p90 > prazo ? "--s-f" : null)}${kp(pc(okN, okN + foraN), "chegaram dentro do prazo", "--s-d")}</div>` +
-        `<div class="dvc">${FX.map(x => `<div class="dvc-c" title="${x.b > 1e8 ? "Mais de 180" : x.a + " a " + x.b} dias: ${nf(x.n)} medidores (${pc(x.n, dd.length)})"><b>${nf(x.n)}</b><div class="dvc-b"><span style="height:${(x.n / mxF * 100).toFixed(1)}%;background:${corF(x)}"></span></div><small>${fxNm(x)} dias</small><em>${pc(x.n, dd.length)}</em></div>`).join("")}</div>`
+        `<div class="dvc">${FX.map(x => `<div class="dvc-c" title="${x.b > 1e8 ? "Mais de " + (x.a - 1) : x.a + " a " + x.b} dias: ${nf(x.n)} medidores (${pc(x.n, dd.length)})"><b>${nf(x.n)}</b><div class="dvc-b"><span style="height:${(x.n / mxF * 100).toFixed(1)}%;background:${corF(x)}"></span></div><small>${fxNm(x)} dias</small><em>${pc(x.n, dd.length)}</em></div>`).join("")}</div>`
         : (semD || vz("Nenhum medidor com data de recebimento."))) + `</div>`;
     /* recebimentos por mês (dentro × fora) e dias da metade dos medidores */
     const bmR = {}; RC.forEach(r => { const t = new Date(r.e * 864e5), k = t.getUTCFullYear() * 12 + t.getUTCMonth(), o = bmR[k] || (bmR[k] = { ok: 0, fora: 0, d: [] }); o[r.c]++; o.d.push(r.e - r.s); });
-    const ksR = Object.keys(bmR).map(Number).sort((a, b) => a - b).slice(-12), mxR = Math.max(1, ...ksR.map(k => bmR[k].ok + bmR[k].fora));
+    const ksR = Object.keys(bmR).map(Number).sort((a, b) => a - b).slice(-12), mxR = Math.max(1, ...ksR.map(k => Math.max(bmR[k].ok, bmR[k].fora)));
+    const colR = (n, c) => `<div><b>${nf(n)}</b><span style="height:${(n / mxR * 88).toFixed(1)}%;background:var(${c})${n ? ";min-height:3px" : ""}"></span></div>`;
     const mlb = k => MES[k % 12] + "/" + String(Math.floor(k / 12)).slice(2), mdn = a => { const x = a.slice().sort((u, v) => u - v); return x[Math.floor((x.length - 1) / 2)]; };
-    const recMes = `<div class="ind-c"><h3>Recebimentos no Lab 3C por mês</h3><p class="sub">Medidores recebidos no Lab 3C em cada mês (últimos 12 meses), por situação do prazo. Embaixo: em quantos dias chegou a metade dos medidores do mês.</p>` +
-      (ksR.length ? leg2 + `<div class="dvc">${ksR.map(k => { const o = bmR[k], t = o.ok + o.fora; return `<div class="dvc-c" title="${mlb(k)}: ${nf(t)} recebidos · ${nf(o.ok)} dentro · ${nf(o.fora)} fora do prazo"><b>${nf(t)}</b><div class="dvc-b"><span style="height:${(o.fora / mxR * 100).toFixed(1)}%;background:var(--s-f)"></span><span style="height:${(o.ok / mxR * 100).toFixed(1)}%;background:var(--s-d)"></span></div><small>${mlb(k)}</small><em>${nf(mdn(o.d))} d</em></div>`; }).join("")}</div>`
+    const recMes = `<div class="ind-c"><h3>Recebimentos no Lab 3C por mês</h3><p class="sub">Medidores recebidos no Lab 3C em cada mês (últimos 12 meses), em duas colunas: verde dentro do prazo e vermelha fora do prazo. Embaixo: em quantos dias chegou a metade dos medidores do mês.</p>` +
+      (ksR.length ? leg2 + `<div class="dvc dvd">${ksR.map(k => { const o = bmR[k], t = o.ok + o.fora; return `<div class="dvc-c dvd-c" title="${mlb(k)}: ${nf(t)} recebidos · ${nf(o.ok)} dentro · ${nf(o.fora)} fora do prazo"><div class="dvd-b">${colR(o.ok, "--s-d")}${colR(o.fora, "--s-f")}</div><small>${mlb(k)}</small><em>${nf(mdn(o.d))} d</em></div>`; }).join("")}</div>`
         : (semD || vz("Nenhum medidor com data de recebimento."))) + `</div>`;
     /* barras por empresa e por equipe */
     const grp = f => { const m = {}; RC.forEach(r => { const x = MD && MD.get(String(r.m)), k = f(x, r); if (k == null) return; const o = m[k] || (m[k] = { k, ok: 0, fora: 0 }); o[r.c]++; }); return Object.values(m); };
     const hbar = (Lh, nm) => { const mx = Math.max(1, ...Lh.map(o => o.ok + o.fora)); return Lh.map(o => { const t = o.ok + o.fora; return `<div class="dvh-r" title="${esc(nm(o))}: ${nf(t)} recebidos · ${nf(o.ok)} dentro · ${nf(o.fora)} fora do prazo (${pc(o.fora, t)})"><span class="dvh-k">${esc(nm(o))}</span><div class="hb-t"><span style="width:${(o.ok / mx * 100).toFixed(2)}%;background:var(--s-d)"></span><span style="width:${(o.fora / mx * 100).toFixed(2)}%;background:var(--s-f)"></span></div><b>${nf(t)}</b><em${o.fora ? ' class="mal"' : ""}>${pc(o.fora, t)} fora</em></div>`; }).join(""); };
-    const MAT = grp(x => x && x[9] ? x[9] : null).sort((a, b) => b.fora - a.fora || (b.ok + b.fora) - (a.ok + a.fora)).slice(0, 10);
+    const MAT = grp((x, r) => perMeter && r.mt ? r.mt : x && x[9] ? x[9] : null).sort((a, b) => b.fora - a.fora || (b.ok + b.fora) - (a.ok + a.fora)).slice(0, 10);
     const MN = {}; try { for (const t of ["novos", "retirados"]) for (const r of (SETS[t] || [])) if (r.matCod && r.material && !MN[r.matCod]) MN[String(r.matCod)] = r.material; } catch (e) {}
     const matNm = o => MN[o.k] ? title(MN[o.k]) + " · " + o.k : "Material " + o.k;
     const emp = `<div class="ind-c" data-b="2"><h3>Prazo por tipo de medidor</h3><p class="sub">Medidores recebidos no Lab 3C por material, com quanto chegou fora do prazo de ${prazo} dias. Ordem: mais medidores fora do prazo.</p>` + (MAT.length ? leg2 + `<div class="dvh">${hbar(MAT, matNm)}</div>` : (semD || vz("Sem material informado."))) + `</div>`;
-    const EQF = grp((x, r) => r.b == null || String(r.b).trim() === "" ? "Sem setor" : String(r.b)).sort((a, b) => b.fora - a.fora || (b.ok + b.fora) - (a.ok + a.fora));
+    const EQF = grp((x, r) => r.b == null || String(r.b).trim() === "" ? (perMeter ? "Sem base/setor" : "Sem setor") : String(r.b)).sort((a, b) => b.fora - a.fora || (b.ok + b.fora) - (a.ok + a.fora));
     const eqNm = o => o.k;
     const foraT = RC.filter(r => r.c === "fora").length;
-    const eqc = `<div class="ind-c" data-b="2"><h3>Setores com mais medidores fora do prazo</h3><p class="sub">Setor que devolveu o medidor (coluna SETOR da devolução). Ordem: mais medidores que chegaram ao Lab 3C depois de ${prazo} dias.</p>` +
+    const eqc = `<div class="ind-c" data-b="2"><h3>Setores com mais medidores fora do prazo</h3><p class="sub">Setor que devolveu o medidor (coluna ${perMeter ? "BASE/SETOR" : "SETOR"} da devolução). Ordem: mais medidores que chegaram ao Lab 3C depois de ${prazo} dias.</p>` +
       (EQF.length ? leg2 + `<div class="dvh">${hbar(EQF, eqNm)}</div><div class="mf-act"><button type="button" class="btn" data-dvfx="1">Exportar medidores fora do prazo (${nf(foraT)})</button></div><span class="muted dvfx-msg"></span>` : (semD || vz("Nenhum medidor fora do prazo."))) + `</div>`;
     extraFx = () => {
-      const rows = RC.filter(r => r.c === "fora").map(r => { const x = MD && MD.get(String(r.m)), e = x && EQ.get(String(x[8])); return [r.dev == null ? "Sem devolução" : r.dev, r.m, r.b || "", x ? x[9] : "", x ? x[10] : "", x ? x[7] : "", dstr(r.s), dstr(r.e), r.e - r.s, r.e - r.s - prazo]; }).sort((a, b) => b[8] - a[8]);
-      salvaXlsx(["Devolução", "Medidor", "Setor", "Material", "Nota", "Depósito no Lab 3C", "Data da baixa", "Recebimento no Lab 3C", "Dias até o Lab 3C", "Dias além do prazo"], rows, "medidores-fora-do-prazo-triagem-" + hoje() + ".xlsx", "Fora do prazo", ".dvfx-msg");
+      const rows = RC.filter(r => r.c === "fora").map(r => { const x = MD && MD.get(String(r.m)), e = x && EQ.get(String(x[8])); return [r.dev == null ? "Sem devolução" : r.dev, r.m, r.b || "", perMeter && r.mt ? r.mt : x ? x[9] : "", x ? x[10] : "", x ? x[7] : "", dstr(r.s), dstr(r.e), r.e - r.s, r.e - r.s - prazo]; }).sort((a, b) => b[8] - a[8]);
+      salvaXlsx(["Devolução", "Medidor", "Setor", "Material", "Nota", "Depósito no Lab 3C", "Data da baixa", "Recebimento no Lab 3C", "Dias até o Lab 3C", "Dias além do prazo"], rows, "medidores-fora-do-prazo-" + (perMeter ? "verificacao" : "triagem") + "-" + hoje() + ".xlsx", "Fora do prazo", ".dvfx-msg");
     };
     el.innerHTML = `<div class="dv-2" data-b="1">${alertCard}${pie}</div>` +
       dvBlk(2, "dv-b2", "Quem cobrar", "Setores e tipos de medidor que mais chegaram fora do prazo ao Lab 3C.") + `<div class="dv-2">${eqc}${emp}</div>` +
       dvBlk(3, "dv-b3", "Tempo até o Lab 3C", "Quantos dias o medidor leva da baixa do serviço até o recebimento no Lab 3C.") + tempo +
       dvBlk(4, "dv-b4", "Evolução", "Envios e recebimentos mês a mês e a situação de cada devolução.") + `<div class="dv-2" data-b="4">${mcard}${recMes}</div><div class="dv-1" data-b="4">${dcard}</div>`;
-  } else el.innerHTML = alertCard + pie + mcard + dcard;
+  }
   const say = (sel, t) => { const m = el.querySelector(sel); if (m) { m.textContent = t; setTimeout(() => { m.textContent = ""; }, 4500); } };
   async function salvaXlsx(head, data, nomeArq, aba, sel) {
     try { await loadXLSX(); const T = [head].concat(data), ws = XLSX.utils.aoa_to_sheet(T); ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: T.length - 1, c: head.length - 1 } }) };
